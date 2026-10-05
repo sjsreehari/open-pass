@@ -25,9 +25,9 @@ export async function GET(
 
   // Find highest tier
   let highestTier: BadgeLevel = "bronze";
-  if (user?.credentials.some((c) => c.level === "platinum")) highestTier = "platinum";
-  else if (user?.credentials.some((c) => c.level === "gold")) highestTier = "gold";
-  else if (user?.credentials.some((c) => c.level === "silver")) highestTier = "silver";
+  if (user?.credentials.some((c: { level: string }) => c.level === "platinum")) highestTier = "platinum";
+  else if (user?.credentials.some((c: { level: string }) => c.level === "gold")) highestTier = "gold";
+  else if (user?.credentials.some((c: { level: string }) => c.level === "silver")) highestTier = "silver";
 
   const tierColors = {
     bronze: "#cd7f32",

@@ -140,7 +140,14 @@ export default async function PublicProfilePage({ params }: ProfilePageProps) {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {user.credentials.map((cred) => (
+              {user.credentials.map((cred: {
+                id: string;
+                level: string;
+                badgeType: string;
+                criteriaKey: string;
+                issuedAt: Date;
+                repo?: { fullName: string } | null;
+              }) => (
                 <Link
                   key={cred.id}
                   href={`/v/${cred.id}`}
