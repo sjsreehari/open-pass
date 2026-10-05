@@ -1,0 +1,48 @@
+name: "Hallmark Contributor Badge Action"
+description: "Automatically comments on newly merged pull requests inviting contributors to claim their cryptographically verified badge."
+author: "Hallmark"
+branding:
+  icon: "award"
+  color: "blue"
+
+inputs:
+  github-token:
+    description: "GitHub token (defaults to secrets.GITHUB_TOKEN)"
+    required: true
+    default: ${{ github.token }}
+  app-url:
+    description: "URL of your Hallmark deployment"
+    required: false
+    default: "https://hallmark.dev"
+  message-template:
+    description: "Custom comment template"
+    required: false
+    default: "🎉 Congrats @{author}! Your pull request was merged. Claim your verified contributor badge: {claim_url}"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Comment on Merged PR
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        APP_URL: ${{ inputs.app-url }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        REPO_NAME: ${{ github.repository }}
+        IS_MERGED: ${{ github.event.pull_request.merged }}
+      run: |
+        if [ "$IS_MERGED" = "true" ]; then
+          CLAIM_URL="${APP_URL}/r/${REPO_NAME}"
+          COMMENT="🎉 **Congrats @${PR_AUTHOR}!** Your pull request was successfully merged into \`${REPO_NAME}\`.
+
+You've earned a **cryptographically verifiable contributor badge** signed with Ed25519.
+
+👉 **[Claim your verified badge](${CLAIM_URL})** to embed it in your GitHub profile or share on LinkedIn!
+
+[![Hallmark](https://img.shields.io/badge/Hallmark-Claim%20Badge-blue)](${CLAIM_URL})"
+
+          gh pr comment "$PR_NUMBER" --repo "$REPO_NAME" --body "$COMMENT"
+        else
+          echo "PR not merged, skipping badge comment."
+        fi
