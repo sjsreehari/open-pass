@@ -165,7 +165,7 @@ export async function GET(
     const pngData = resvg.render();
     const pngBuffer = pngData.asPng();
 
-    return new NextResponse(pngBuffer, {
+    return new NextResponse(pngBuffer as unknown as BodyInit, {
       status: 200,
       headers: {
         "Content-Type": "image/png",

@@ -42,7 +42,7 @@ function serializeString(str: string): string {
   let result = '"';
   for (let i = 0; i < str.length; i++) {
     const code = str.charCodeAt(i);
-    const char = str[i];
+    const char = str.charAt(i);
 
     if (code === 0x22) {
       result += '\\"';
@@ -63,9 +63,9 @@ function serializeString(str: string): string {
       result += "\\u" + code.toString(16).padStart(4, "0");
     } else if (code >= 0xd800 && code <= 0xdbff) {
       // High surrogate — handle surrogate pair
-      const next = str.charCodeAt(i + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        result += char + str[i + 1];
+      const nextCode = str.charCodeAt(i + 1);
+      if (nextCode >= 0xdc00 && nextCode <= 0xdfff) {
+        result += char + str.charAt(i + 1);
         i++;
       } else {
         result += "\\u" + code.toString(16).padStart(4, "0");

@@ -52,7 +52,7 @@ export async function GET(
   }
 
   // Pick highest earned tier
-  const highest = credentials.reduce((prev, current) => {
+  const highest = credentials.reduce((prev: (typeof credentials)[number], current: (typeof credentials)[number]) => {
     const prevWeight = LEVEL_HIERARCHY[prev.level as BadgeLevel] ?? 0;
     const currWeight = LEVEL_HIERARCHY[current.level as BadgeLevel] ?? 0;
     return currWeight > prevWeight ? current : prev;
