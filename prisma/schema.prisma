@@ -1,0 +1,214 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  githubId     Int      @unique
+  githubLogin  String   @unique
+  avatarUrl    String
+  name         String?
+  email        String?
+  /// Encrypted GitHub OAuth access token (AES-GCM, key from env)
+  encryptedToken String?
+  tokenIv        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  credentials  Credential[]
+  repoOptIns   RepoOptIn[]
+  accounts     Account[]
+  sessions     Session[]
+
+  @@index([githubLogin])
+}
+
+// ─── Auth.js (NextAuth) adapter tables ───────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─── Repositories ────────────────────────────────────────────────────────────
+
+model Repo {
+  id            String   @id @default(cuid())
+  githubId      Int      @unique
+  fullName      String   @unique  // "owner/name"
+  ownerLogin    String
+  stars         Int      @default(0)
+  forks         Int      @default(0)
+  openIssues    Int      @default(0)
+  description   String?
+  isArchived    Boolean  @default(false)
+  isFork        Boolean  @default(false)
+  defaultBranch String   @default("main")
+  lastSyncedAt  DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  credentials   Credential[]
+  optIns        RepoOptIn[]
+
+  @@index([ownerLogin])
+  @@index([fullName])
+}
+
+// ─── Credentials (Verifiable Badges) ─────────────────────────────────────────
+
+model Credential {
+  id            String    @id  // nanoid(12)
+  userId        String
+  repoId        String?
+  badgeType     BadgeType
+  level         BadgeLevel
+  criteriaKey   String    // references BadgeRule.key
+  /// Full signed Verifiable Credential JSON
+  json          Json
+  /// SHA-256 hex digest of the canonical (JCS) credential without proof
+  contentHash   String
+  /// Key ID used for signing, e.g. "key-1"
+  keyId         String    @default("key-1")
+  issuedAt      DateTime  @default(now())
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  revokedReason String?
+  /// User can hide from public profile (still verifiable)
+  isPublic      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repo          Repo?     @relation(fields: [repoId], references: [id])
+  verificationLogs VerificationLog[]
+
+  /// One credential per user+repo+badgeType+level combo
+  @@unique([userId, repoId, badgeType, level])
+  @@index([userId])
+  @@index([repoId])
+  @@index([badgeType])
+  @@index([issuedAt])
+}
+
+enum BadgeType {
+  contributor
+  maintainer
+  repo
+  event
+}
+
+enum BadgeLevel {
+  bronze
+  silver
+  gold
+  platinum
+}
+
+// ─── Badge Rules (data-driven) ────────────────────────────────────────────────
+
+model BadgeRule {
+  key         String    @id  // e.g. "contributor_bronze"
+  badgeType   BadgeType
+  level       BadgeLevel
+  /// JSON: { mergedPRs: number, reviews: number, months: number, ... }
+  thresholds  Json
+  /// Human-readable criteria string for the credential
+  criteriaText String
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// ─── Verification Logs ────────────────────────────────────────────────────────
+
+model VerificationLog {
+  id            String   @id @default(cuid())
+  credentialId  String
+  checkedAt     DateTime @default(now())
+  /// "valid" | "invalid_signature" | "hash_mismatch" | "evidence_stale" | "revoked"
+  result        String
+  /// SHA-256 of (ip + rotating_salt), NOT the raw IP
+  ipHash        String?
+  userAgent     String?
+
+  credential    Credential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId])
+  @@index([checkedAt])
+}
+
+// ─── Repo Opt-In (owner opts repo in for contributor badges) ──────────────────
+
+model RepoOptIn {
+  id            String   @id @default(cuid())
+  repoId        String   @unique
+  ownerUserId   String
+  /// JSON: { allowedBadgeTypes: BadgeType[], minPRs: number, allowDocsPRs: boolean, ... }
+  settings      Json     @default("{}")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  repo          Repo @relation(fields: [repoId], references: [id], onDelete: Cascade)
+  owner         User @relation(fields: [ownerUserId], references: [id])
+
+  @@index([ownerUserId])
+}
+
+// ─── Event Badges (time-boxed, e.g. Hacktoberfest) ───────────────────────────
+
+model EventBadge {
+  id          String   @id @default(cuid())
+  slug        String   @unique   // "hacktoberfest-2026"
+  name        String
+  description String
+  startDate   DateTime
+  endDate     DateTime
+  /// JSON criteria config
+  config      Json     @default("{}")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
