@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverComponentsExternalPackages: ["@resvg/resvg-js", "@prisma/client", "prisma"],
+  },
   images: {
     remotePatterns: [
       {
@@ -12,11 +15,6 @@ const nextConfig = {
         hostname: "github.com",
       },
     ],
-  },
-  webpack: (config) => {
-    // Required for @resvg/resvg-js and satori native modules or wasm
-    config.externals = [...(config.externals || []), "@resvg/resvg-js"];
-    return config;
   },
 };
 
