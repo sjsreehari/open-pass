@@ -70,13 +70,21 @@ export default async function AdminPage() {
                   <th className="p-4">Recipient</th>
                   <th className="p-4">Badge</th>
                   <th className="p-4">Repository</th>
-                  <th className="p-4">Issued At</th>
                   <th className="p-4">Status</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {credentials.map((c) => {
+                {credentials.map((c: {
+                  id: string;
+                  badgeType: string;
+                  level: string;
+                  issuedAt: Date;
+                  revokedAt?: Date | null;
+                  revokedReason?: string | null;
+                  user: { githubLogin: string };
+                  repo?: { fullName: string } | null;
+                }) => {
                   const isRevoked = Boolean(c.revokedAt);
                   return (
                     <tr key={c.id} className="hover:bg-slate-900/50">

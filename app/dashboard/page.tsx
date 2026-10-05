@@ -39,14 +39,25 @@ export default async function DashboardPage() {
     });
   }
 
-  const credentials = user?.credentials ?? [];
+  interface DashboardCredentialItem {
+    id: string;
+    badgeType: string;
+    level: string;
+    criteriaKey: string;
+    contentHash: string;
+    issuedAt: Date;
+    isPublic: boolean;
+    repo?: { fullName: string } | null;
+  }
+
+  const credentials = (user?.credentials ?? []) as DashboardCredentialItem[];
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   // Tier counts
-  const bronzeCount = credentials.filter((c) => c.level === "bronze").length;
-  const silverCount = credentials.filter((c) => c.level === "silver").length;
-  const goldCount = credentials.filter((c) => c.level === "gold").length;
-  const platinumCount = credentials.filter((c) => c.level === "platinum").length;
+  const bronzeCount = credentials.filter((c: DashboardCredentialItem) => c.level === "bronze").length;
+  const silverCount = credentials.filter((c: DashboardCredentialItem) => c.level === "silver").length;
+  const goldCount = credentials.filter((c: DashboardCredentialItem) => c.level === "gold").length;
+  const platinumCount = credentials.filter((c: DashboardCredentialItem) => c.level === "platinum").length;
 
   return (
     <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8">
@@ -146,7 +157,7 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {credentials.map((cred) => (
+              {credentials.map((cred: DashboardCredentialItem) => (
                 <BadgeCard
                   key={cred.id}
                   id={cred.id}
