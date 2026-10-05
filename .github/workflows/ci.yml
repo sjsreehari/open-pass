@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hallmark
+          POSTGRES_PASSWORD: hallmark_dev_password
+          POSTGRES_DB: hallmark
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Approve pnpm builds
+        run: pnpm approve-builds --all
+
+      - name: Check TypeScript types
+        run: pnpm typecheck
+
+      - name: Run Unit Tests (Cryptographic & Tamper suites)
+        run: pnpm test
+        env:
+          SIGNING_PRIVATE_KEY: e98NIHGzz6PA8DtlRC_f9ZYIC5esdL7EmVtQnQfx0_w
+          SIGNING_PUBLIC_KEY: ZgNPlzYINH3YkfIzDbzZ-pFw05D0X1TpaukLiB6e7oE
+          TOKEN_ENCRYPTION_KEY: 554bd236dc632d4a78e38e7b85c254c2d7c1a6cd08a8d8f23e9c30ae4d9fcb8b
+          DATABASE_URL: postgresql://hallmark:hallmark_dev_password@localhost:5432/hallmark
