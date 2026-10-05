@@ -71,7 +71,7 @@ export default async function RepoClaimPage({ params }: ClaimPageProps) {
               Recent Verified Contributors
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {verifiedContributors.map((c) => (
+              {verifiedContributors.map((c: { id: string; level: string; user: { avatarUrl: string; githubLogin: string } }) => (
                 <Link
                   key={c.id}
                   href={`/v/${c.id}`}
