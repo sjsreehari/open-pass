@@ -11,62 +11,44 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
-        },
+        ink: "var(--ink)",
+        paper: "var(--paper)",
+        canvas: "var(--canvas)",
+        hazard: "var(--hazard)",
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          foreground: "var(--primary-foreground)",
         },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+        status: {
+          verified: "var(--status-verified)",
+          unchecked: "var(--status-unchecked)",
+          revoked: "var(--status-revoked)",
         },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        // Badge tier custom colors
         badge: {
           bronze: "#cd7f32",
-          "bronze-dark": "#7c471b",
           silver: "#c0c0c0",
-          "silver-dark": "#6b7280",
           gold: "#f59e0b",
-          "gold-dark": "#b45309",
           platinum: "#06b6d4",
-          "platinum-dark": "#0e7490",
         },
       },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+      boxShadow: {
+        brutal: "4px 4px 0px var(--ink)",
+        "brutal-lg": "6px 6px 0px var(--ink)",
+        "brutal-xl": "8px 8px 0px var(--ink)",
+        "brutal-sm": "2px 2px 0px var(--ink)",
+        "brutal-canvas": "6px 6px 0px var(--canvas)",
+        "brutal-hazard": "6px 6px 0px var(--hazard)",
+        "brutal-paper": "6px 6px 0px var(--paper)",
+        "brutal-primary": "6px 6px 0px var(--primary)",
       },
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "gradient-bronze": "linear-gradient(135deg, #cd7f32 0%, #a0522d 100%)",
-        "gradient-silver": "linear-gradient(135deg, #e5e7eb 0%, #9ca3af 100%)",
-        "gradient-gold": "linear-gradient(135deg, #fbbf24 0%, #d97706 100%)",
-        "gradient-platinum": "linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)",
+      borderWidth: {
+        "3": "3px",
+      },
+      fontFamily: {
+        display: ["var(--font-display)", '"Pixelify Sans"', "monospace"],
+        sans: ["var(--font-body)", '"Space Grotesk"', "sans-serif"],
+        mono: ["var(--font-mono)", '"Space Mono"', "monospace"],
       },
     },
   },
