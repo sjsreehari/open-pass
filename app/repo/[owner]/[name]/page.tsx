@@ -1,10 +1,10 @@
 import { Metadata } from "next";
 import { auth } from "@/auth";
 import db from "@/lib/db";
-import { APP_CONFIG } from "@/config/app";
-import { Shield, Settings, Copy, Check, GitPullRequest, Award } from "lucide-react";
 import Link from "next/link";
 import { RepoOptInForm } from "@/components/repo/RepoOptInForm";
+import { Window } from "@/components/ui/Window";
+import { Button } from "@/components/ui/Button";
 
 interface RepoSettingsPageProps {
   params: { owner: string; name: string };
@@ -39,61 +39,60 @@ export default async function RepoSettingsPage({ params }: RepoSettingsPageProps
   const optIn = repo?.optIns[0];
 
   return (
-    <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="glass-panel rounded-3xl p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+    <div className="space-y-10 py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto overflow-hidden">
+      {/* Header Window */}
+      <Window
+        title="PROJECT OWNER SETTINGS"
+        id="repo-owner-win"
+        className="bg-paper text-ink shadow-brutal-xl"
+        headerBg="bg-ink text-paper"
+      >
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 p-2 font-mono">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">
-                Project Owner Settings
+              <span className="px-2 py-0.5 border border-ink bg-hazard text-ink text-[10px] font-black uppercase">
+                COMMUNITY CONFIG
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-outfit text-white mt-1">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold uppercase text-ink mt-1">
               {repoFullName}
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Configure automated badge issuance, custom thresholds, and claim links for your community.
+            <p className="text-xs text-ink/75 uppercase mt-1">
+              Configure automated badge issuance, custom thresholds, and claim links.
             </p>
           </div>
 
-          <Link
-            href={`https://github.com/${repoFullName}`}
-            target="_blank"
-            className="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white"
-          >
-            GitHub Repo ↗
+          <Link href={`/r/${params.owner}/${params.name}`}>
+            <Button variant="secondary" size="md">
+              CLAIM PAGE ↗
+            </Button>
           </Link>
         </div>
+      </Window>
 
-        {/* Claim Link & README Snippet */}
-        <div className="glass-panel rounded-2xl p-6 space-y-4">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <GitPullRequest className="w-4 h-4 text-cyan-400" />
-            Contributor Claim Banner
-          </h2>
-          <p className="text-xs text-slate-400">
-            Paste this snippet into your repository&apos;s README to invite contributors to claim their verified badges:
+      {/* Main Settings Form */}
+      <RepoOptInForm
+        repoFullName={repoFullName}
+        repoId={repo?.id}
+        initialSettings={optIn?.settings as Record<string, unknown>}
+        isActive={optIn?.isActive ?? false}
+      />
+
+      {/* README Snippet Window */}
+      <Window
+        title="README EMBED SNIPPET"
+        id="readme-embed-win"
+        className="bg-paper text-ink shadow-brutal-lg"
+      >
+        <div className="space-y-3 font-mono text-xs">
+          <p className="text-ink/80">
+            Paste this markdown badge into your repository&apos;s <code>README.md</code> to encourage contributors:
           </p>
-
-          <div className="space-y-2">
-            <div className="p-3 rounded-xl bg-black/60 border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto">
-              <code>{readmeSnippet}</code>
-            </div>
-            <div className="text-[11px] font-mono text-slate-400">
-              Claim URL: <a href={claimUrl} className="text-cyan-400 hover:underline">{claimUrl}</a>
-            </div>
+          <div className="p-3 border-2 border-ink bg-[#0C0C10] text-[#00E58F] font-mono text-xs select-all">
+            {readmeSnippet}
           </div>
         </div>
-
-        {/* Opt-In & Custom Thresholds Form */}
-        <RepoOptInForm
-          repoFullName={repoFullName}
-          repoId={repo?.id}
-          initialSettings={optIn?.settings as Record<string, unknown> | undefined}
-          isActive={optIn?.isActive ?? false}
-        />
-      </div>
+      </Window>
     </div>
   );
 }

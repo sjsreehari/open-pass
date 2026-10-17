@@ -3,12 +3,14 @@ import { auth } from "@/auth";
 import db from "@/lib/db";
 import { BadgeCard } from "@/components/dashboard/BadgeCard";
 import { ScanButton } from "@/components/dashboard/ScanButton";
-import { APP_CONFIG, BadgeLevel, BadgeType } from "@/config/app";
-import { ShieldCheck, Award, GitPullRequest, ExternalLink } from "lucide-react";
+import { Window } from "@/components/ui/Window";
+import { Button } from "@/components/ui/Button";
+import { Ribbon } from "@/components/ui/Ribbon";
+import { BadgeLevel, BadgeType } from "@/config/app";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Dashboard",
+  title: "Dashboard — Hallmark",
   description: "Manage your cryptographically verifiable open source badges.",
 };
 
@@ -60,121 +62,142 @@ export default async function DashboardPage() {
   const platinumCount = credentials.filter((c: DashboardCredentialItem) => c.level === "platinum").length;
 
   return (
-    <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* User Header & Stats Bar */}
-        <div className="glass-panel rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="relative">
-              <img
-                src={user?.avatarUrl ?? "https://github.com/ghost.png"}
-                alt={user?.githubLogin ?? "Developer"}
-                className="w-16 h-16 rounded-2xl border-2 border-cyan-500/40 object-cover shadow-lg shadow-cyan-500/10"
-              />
-              <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-cyan-500 flex items-center justify-center text-slate-950">
-                <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+    <div className="space-y-10 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
+      {/* ─── Header Window ─────────────────────────────────────────────────── */}
+      <section>
+        <Window
+          title="DEVELOPER DASHBOARD"
+          id="dashboard-header-win"
+          className="bg-paper text-ink shadow-brutal-xl"
+          headerBg="bg-ink text-paper"
+        >
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 p-2">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 border-3 border-ink bg-hazard text-ink font-display font-black text-2xl flex items-center justify-center shrink-0 shadow-brutal-sm">
+                ❖
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold uppercase text-ink">
+                    @{user?.githubLogin || "octocat"}
+                  </h1>
+                  <span className="px-2 py-0.5 border border-ink bg-status-verified font-mono text-[10px] font-black uppercase text-ink">
+                    AUTHENTICATED
+                  </span>
+                </div>
+                <p className="font-mono text-xs text-ink/75 uppercase tracking-wide">
+                  {credentials.length} Cryptographically Verified Credentials Earned
+                </p>
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold font-outfit text-white">
-                  {user?.name ?? user?.githubLogin ?? "Open Source Contributor"}
-                </h1>
-                <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded-full">
-                  @{user?.githubLogin ?? "demo-contributor"}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-1">
-                Your credentials are signed with Ed25519 and publicly verifiable.
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={`/u/${user?.githubLogin || "octocat"}`}>
+                <Button variant="secondary" size="md">
+                  PUBLIC PROFILE ↗
+                </Button>
+              </Link>
+              <ScanButton />
             </div>
           </div>
+        </Window>
+      </section>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full md:w-auto justify-between md:justify-end">
-            {/* Quick Tier Stats Pills */}
-            <div className="flex items-center gap-2">
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-900/40 text-xs font-mono text-amber-500">
-                🥉 {bronzeCount}
-              </div>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/40 text-xs font-mono text-slate-300">
-                🥈 {silverCount}
-              </div>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-yellow-700/40 text-xs font-mono text-yellow-400">
-                🥇 {goldCount}
-              </div>
-              <div className="px-3 py-1.5 rounded-xl bg-slate-900 border border-cyan-800/40 text-xs font-mono text-cyan-400">
-                💎 {platinumCount}
-              </div>
-            </div>
-
-            <ScanButton />
-          </div>
+      {/* ─── Tier Count Bento Windows ──────────────────────────────────────── */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 border-3 border-ink bg-[#cd7f32] text-ink shadow-brutal-md space-y-1">
+          <span className="font-mono text-xs font-black uppercase block">BRONZE</span>
+          <span className="font-display text-3xl font-extrabold block">{bronzeCount}</span>
+          <span className="font-mono text-[10px] uppercase font-bold opacity-80">1+ Merged PR</span>
         </div>
 
-        {/* Public Profile Link Ribbon */}
-        {user?.githubLogin && (
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-400 font-mono">
-              Public Profile URL:{" "}
-              <Link
-                href={`/u/${user.githubLogin}`}
-                className="text-cyan-400 hover:underline font-semibold"
-              >
-                {appUrl}/u/{user.githubLogin}
-              </Link>
-            </span>
-            <Link
-              href={`/u/${user.githubLogin}`}
-              className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-semibold"
-            >
-              View Public Showcase <ExternalLink className="w-3.5 h-3.5" />
-            </Link>
+        <div className="p-4 border-3 border-ink bg-[#c0c0c0] text-ink shadow-brutal-md space-y-1">
+          <span className="font-mono text-xs font-black uppercase block">SILVER</span>
+          <span className="font-display text-3xl font-extrabold block">{silverCount}</span>
+          <span className="font-mono text-[10px] uppercase font-bold opacity-80">5+ Merged PRs</span>
+        </div>
+
+        <div className="p-4 border-3 border-ink bg-[#FFD600] text-ink shadow-brutal-md space-y-1">
+          <span className="font-mono text-xs font-black uppercase block">GOLD</span>
+          <span className="font-display text-3xl font-extrabold block">{goldCount}</span>
+          <span className="font-mono text-[10px] uppercase font-bold opacity-80">15+ PRs + Reviews</span>
+        </div>
+
+        <div className="p-4 border-3 border-ink bg-[#06b6d4] text-ink shadow-brutal-md space-y-1">
+          <span className="font-mono text-xs font-black uppercase block">PLATINUM</span>
+          <span className="font-display text-3xl font-extrabold block">{platinumCount}</span>
+          <span className="font-mono text-[10px] uppercase font-bold opacity-80">30+ PRs Sustained</span>
+        </div>
+      </section>
+
+      {/* ─── Credentials Grid ──────────────────────────────────────────────── */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-mono text-sm font-black uppercase tracking-widest text-ink dark:text-paper flex items-center gap-2">
+            <span className="w-3 h-3 bg-hazard border-2 border-ink inline-block" />
+            <span>ISSUED CREDENTIALS ({credentials.length})</span>
+          </h2>
+          <span className="font-mono text-xs text-ink/75 dark:text-paper/75 uppercase">
+            Click embed to export badges
+          </span>
+        </div>
+
+        {credentials.length === 0 ? (
+          <Window title="NO CREDENTIALS FOUND" className="bg-paper text-ink shadow-brutal-lg">
+            <div className="p-10 text-center space-y-4">
+              <span className="font-display text-5xl">❖</span>
+              <h3 className="font-display text-xl font-bold uppercase">No Badges Claimed Yet</h3>
+              <p className="font-mono text-xs text-ink/75 max-w-md mx-auto uppercase">
+                Scan your public GitHub contributions to generate Ed25519-signed credentials.
+              </p>
+              <ScanButton />
+            </div>
+          </Window>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {credentials.map((cred) => (
+              <BadgeCard
+                key={cred.id}
+                id={cred.id}
+                badgeType={cred.badgeType as BadgeType}
+                level={cred.level as BadgeLevel}
+                repoFullName={cred.repo?.fullName ?? null}
+                criteriaText={cred.criteriaKey.replace(/_/g, " ").toUpperCase()}
+                issuedAt={cred.issuedAt.toISOString()}
+                isPublic={cred.isPublic}
+                contentHash={cred.contentHash}
+                appUrl={appUrl}
+              />
+            ))}
           </div>
         )}
+      </section>
 
-        {/* Badges Grid */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold font-outfit text-white flex items-center gap-2">
-              <Award className="w-5 h-5 text-cyan-400" />
-              Verified Badges ({credentials.length})
-            </h2>
-            <span className="text-xs text-slate-400 font-mono">
-              Auto-updating dynamic SVG embeds
-            </span>
+      {/* ─── Embed & Sync Window ───────────────────────────────────────────── */}
+      <section>
+        <Window
+          title="AUTOMATED GITHUB WORKFLOW"
+          id="github-workflow-win"
+          className="bg-paper text-ink shadow-brutal-lg"
+        >
+          <div className="p-4 space-y-3 font-mono text-xs">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 border border-ink bg-hazard font-bold text-[10px]">
+                CI / GITHUB ACTION
+              </span>
+              <span className="font-bold uppercase">Automate badge issuance in your repo</span>
+            </div>
+            <p className="text-ink/75 leading-relaxed">
+              Add the Hallmark verification step to your repository CI to automatically issue signed OpenBadges to your contributors upon pull request merge.
+            </p>
+            <div className="p-3 border-2 border-ink bg-[#0C0C10] text-[#00E58F] font-mono text-xs select-all">
+              - uses: hallmark-dev/action@v1<br />
+              &nbsp;&nbsp;with:<br />
+              &nbsp;&nbsp;&nbsp;&nbsp;github_token: &#36;&#123;&#123; secrets.GITHUB_TOKEN &#125;&#125;
+            </div>
           </div>
-
-          {credentials.length === 0 ? (
-            <div className="glass-panel rounded-2xl p-12 text-center space-y-4">
-              <div className="w-12 h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center mx-auto text-slate-500">
-                <GitPullRequest className="w-6 h-6" />
-              </div>
-              <h3 className="text-base font-bold text-white">No Badges Found Yet</h3>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Click &quot;Scan Eligible Badges&quot; above to inspect your GitHub pull requests and issue your first cryptographically signed badge!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {credentials.map((cred: DashboardCredentialItem) => (
-                <BadgeCard
-                  key={cred.id}
-                  id={cred.id}
-                  badgeType={cred.badgeType as BadgeType}
-                  level={cred.level as BadgeLevel}
-                  repoFullName={cred.repo?.fullName ?? null}
-                  criteriaText={cred.criteriaKey.replace(/_/g, " ")}
-                  issuedAt={cred.issuedAt.toISOString()}
-                  isPublic={cred.isPublic}
-                  contentHash={cred.contentHash}
-                  appUrl={appUrl}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        </Window>
+      </section>
     </div>
   );
 }

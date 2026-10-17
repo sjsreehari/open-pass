@@ -360,18 +360,25 @@ export async function signCredential(
  * Decodes a proofValue string from multibase base58-btc ('z...'), multibase base64url ('u...'),
  * or plain base64url.
  */
-function decodeProofValue(proofValue: string): Uint8Array {
-  if (proofValue.startsWith("z")) {
+function decodeProofValue(proofValue: string, isDataIntegrity = false): Uint8Array {
+  if (isDataIntegrity && proofValue.startsWith("z")) {
     return base58BtcToBytes(proofValue.slice(1));
   }
-  if (proofValue.startsWith("u")) {
+  if (isDataIntegrity && proofValue.startsWith("u")) {
     return base64urlToBytes(proofValue.slice(1));
   }
-  // Try base64url first, fallback to base58 if invalid
+  // Try base64url first (standard 64-byte Ed25519 signature in base64url)
   try {
-    return base64urlToBytes(proofValue);
+    const bytes = base64urlToBytes(proofValue);
+    if (bytes.length === 64) return bytes;
   } catch {
-    return base58BtcToBytes(proofValue);
+    // Ignore and try base58
+  }
+  // Fallback to base58
+  try {
+    return base58BtcToBytes(proofValue.startsWith("z") ? proofValue.slice(1) : proofValue);
+  } catch {
+    return base64urlToBytes(proofValue);
   }
 }
 
@@ -412,7 +419,8 @@ export async function verifyCredential(
 
   try {
     const publicKeyBytes = base64urlToBytes(publicKeyB64);
-    const signatureBytes = decodeProofValue(proof.proofValue);
+    const isDataIntegrity = proof.type === "DataIntegrityProof";
+    const signatureBytes = decodeProofValue(proof.proofValue, isDataIntegrity);
 
     if (proof.type === "DataIntegrityProof" && proof.cryptosuite === "eddsa-jcs-2022") {
       // Data Integrity Proof verification: verify combined proofConfigHash || docHashBytes

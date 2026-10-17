@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { ShieldAlert, RotateCcw, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { useToast } from "@/components/ui/Toast";
 import { useRouter } from "next/navigation";
 
 interface RevokeButtonProps {
@@ -15,53 +17,127 @@ export const RevokeButton: React.FC<RevokeButtonProps> = ({
   isRevoked,
   revokedReason,
 }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [typedConfirm, setTypedConfirm] = useState("");
+  const [reasonInput, setReasonInput] = useState(
+    revokedReason || "Evidence pull request deleted or found fraudulent"
+  );
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
   const router = useRouter();
 
-  const handleRevoke = async () => {
-    const reason = prompt(
-      isRevoked ? "Un-revoke this credential? Enter 'confirm':" : "Enter revocation reason (e.g. 'Trivial commit farming detected'):",
-      isRevoked ? "confirm" : "Suspected gaming or invalid PR evidence"
-    );
-
-    if (!reason) return;
+  const handleExecute = async () => {
+    if (!isRevoked && typedConfirm.trim().toUpperCase() !== "REVOKE") {
+      showToast("TYPE 'REVOKE' TO CONFIRM", "hazard");
+      return;
+    }
 
     setLoading(true);
     try {
-      await fetch("/api/v1/admin/revoke", {
+      const res = await fetch("/api/v1/admin/revoke", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           credentialId,
           revoke: !isRevoked,
-          reason: isRevoked ? null : reason,
+          reason: isRevoked ? null : reasonInput,
         }),
       });
-      router.refresh();
+
+      if (res.ok) {
+        showToast(
+          isRevoked ? "CREDENTIAL REACTIVATED" : "CREDENTIAL REVOKED IN CRL",
+          "success"
+        );
+        setIsOpen(false);
+        router.refresh();
+      } else {
+        showToast("ADMIN ACTION FAILED", "danger");
+      }
     } catch {
-      alert("Failed to update credential status.");
+      showToast("NETWORK ERROR DURING REVOCATION", "danger");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <button
-      onClick={handleRevoke}
-      disabled={loading}
-      className={`px-3 py-1 rounded-lg text-[11px] font-mono transition-colors ${
-        isRevoked
-          ? "bg-slate-800 hover:bg-slate-700 text-slate-300"
-          : "bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800 text-rose-300"
-      }`}
-    >
-      {loading ? (
-        <Loader2 className="w-3 h-3 animate-spin inline" />
-      ) : isRevoked ? (
-        "Reactivate"
-      ) : (
-        "Revoke"
-      )}
-    </button>
+    <>
+      <Button
+        variant={isRevoked ? "secondary" : "danger"}
+        size="sm"
+        onClick={() => {
+          setTypedConfirm("");
+          setIsOpen(true);
+        }}
+        className="text-[10px] px-2 py-0.5"
+      >
+        {isRevoked ? "REACTIVATE" : "REVOKE"}
+      </Button>
+
+      <Dialog
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title={isRevoked ? "CONFIRM REACTIVATION" : "CONFIRM CRYPTOGRAPHIC REVOCATION"}
+        maxWidth="max-w-md"
+        footer={
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setIsOpen(false)}>
+              CANCEL
+            </Button>
+            <Button
+              variant={isRevoked ? "hazard" : "danger"}
+              size="sm"
+              disabled={loading || (!isRevoked && typedConfirm.trim().toUpperCase() !== "REVOKE")}
+              onClick={handleExecute}
+            >
+              {loading ? "PROCESSING..." : isRevoked ? "REACTIVATE" : "CONFIRM REVOKE"}
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4 font-mono text-xs text-ink">
+          <div className="p-2 border-2 border-ink bg-hazard font-bold">
+            ⚠ TARGET CREDENTIAL: {credentialId}
+          </div>
+
+          {!isRevoked ? (
+            <>
+              <div className="space-y-1">
+                <label className="font-bold uppercase text-[11px] block">
+                  Revocation Reason (Published to CRL):
+                </label>
+                <input
+                  type="text"
+                  value={reasonInput}
+                  onChange={(e) => setReasonInput(e.target.value)}
+                  className="w-full px-2 py-1.5 border-2 border-ink bg-white font-mono text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold uppercase text-[11px] text-status-revoked block">
+                  Type &quot;REVOKE&quot; to confirm:
+                </label>
+                <input
+                  type="text"
+                  value={typedConfirm}
+                  onChange={(e) => setTypedConfirm(e.target.value)}
+                  placeholder="REVOKE"
+                  className="w-full px-2 py-1.5 border-2 border-ink bg-white font-mono text-xs font-bold uppercase tracking-wider"
+                  autoFocus
+                />
+              </div>
+            </>
+          ) : (
+            <p>
+              Reactivating this credential will restore its status in the signed revocation list.
+            </p>
+          )}
+        </div>
+      </Dialog>
+    </>
   );
 };
+
+export default RevokeButton;

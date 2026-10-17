@@ -1,8 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { APP_CONFIG } from "@/config/app";
-import { ShieldCheck, GitPullRequest, ArrowRight, Award } from "lucide-react";
 import db from "@/lib/db";
+import { Window } from "@/components/ui/Window";
+import { Button } from "@/components/ui/Button";
 
 interface ClaimPageProps {
   params: { owner: string; repo: string };
@@ -11,14 +11,13 @@ interface ClaimPageProps {
 export async function generateMetadata({ params }: ClaimPageProps): Promise<Metadata> {
   const repoFullName = `${params.owner}/${params.repo}`;
   return {
-    title: `Claim your Contributor Badge for ${repoFullName}`,
+    title: `Claim Contributor Badge for ${repoFullName} — Hallmark`,
     description: `Did you contribute to ${repoFullName}? Claim your cryptographically verified badge now on Hallmark.`,
   };
 }
 
 export default async function RepoClaimPage({ params }: ClaimPageProps) {
   const repoFullName = `${params.owner}/${params.repo}`;
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   // Look up repo if stored
   const repo = await db.repo.findFirst({
@@ -35,60 +34,67 @@ export default async function RepoClaimPage({ params }: ClaimPageProps) {
   const verifiedContributors = repo?.credentials ?? [];
 
   return (
-    <div className="min-h-screen py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
-      <div className="w-full max-w-2xl mx-auto glass-panel rounded-3xl p-8 sm:p-12 text-center space-y-8 shadow-2xl border-cyan-500/20">
-        <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-400">
-          <GitPullRequest className="w-8 h-8" />
-        </div>
-
-        <div className="space-y-2">
-          <span className="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">
-            Contributor Claim
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold font-outfit text-white">
-            Contributed to <span className="text-cyan-400">{repoFullName}</span>?
-          </h1>
-          <p className="text-sm text-slate-300 max-w-md mx-auto">
-            Connect your GitHub account to verify your merged pull requests and receive your signed Open Badge credential.
-          </p>
-        </div>
-
-        {/* Claim Call-to-action */}
-        <div className="pt-2">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold font-outfit text-sm shadow-xl shadow-cyan-500/25 transition-all"
-          >
-            <span>Claim Your Verified Badge</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {/* Existing verified contributors showcase */}
-        {verifiedContributors.length > 0 && (
-          <div className="pt-8 border-t border-slate-800 space-y-3">
-            <div className="text-xs font-mono text-slate-400 uppercase">
-              Recent Verified Contributors
+    <div className="min-h-[80vh] py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div className="w-full max-w-2xl mx-auto">
+        <Window
+          title="CONTRIBUTOR CLAIM"
+          id="repo-claim-win"
+          className="bg-paper text-ink shadow-brutal-xl"
+          headerBg="bg-ink text-paper"
+        >
+          <div className="p-6 sm:p-10 text-center space-y-6">
+            <div className="w-16 h-16 border-3 border-ink bg-hazard text-ink flex items-center justify-center mx-auto text-2xl font-black font-display shadow-brutal-sm">
+              ⑂
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {verifiedContributors.map((c: { id: string; level: string; user: { avatarUrl: string; githubLogin: string } }) => (
-                <Link
-                  key={c.id}
-                  href={`/v/${c.id}`}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 hover:border-cyan-500 transition-colors"
-                >
-                  <img
-                    src={c.user.avatarUrl}
-                    alt={c.user.githubLogin}
-                    className="w-4 h-4 rounded-full"
-                  />
-                  <span>@{c.user.githubLogin}</span>
-                  <span className="text-[10px] text-cyan-400">({c.level})</span>
-                </Link>
-              ))}
+
+            <div className="space-y-2">
+              <span className="px-2.5 py-0.5 border border-ink bg-hazard font-mono text-[10px] font-black uppercase tracking-wider text-ink">
+                PUBLIC REPOSITORY
+              </span>
+              <h1 className="text-3xl sm:text-4xl font-display font-extrabold uppercase text-ink">
+                CONTRIBUTED TO<br />
+                <span className="bg-ink text-hazard px-2 py-0.5 inline-block border-2 border-ink shadow-brutal-sm mt-1">
+                  {repoFullName}
+                </span>
+                ?
+              </h1>
+              <p className="font-mono text-xs text-ink/75 max-w-md mx-auto uppercase">
+                Connect your GitHub account to verify your merged pull requests and receive your signed Open Badge credential.
+              </p>
             </div>
+
+            <div className="pt-2">
+              <Link href="/dashboard">
+                <Button variant="hazard" size="lg">
+                  CLAIM YOUR VERIFIED BADGE →
+                </Button>
+              </Link>
+            </div>
+
+            {/* Existing verified contributors */}
+            {verifiedContributors.length > 0 && (
+              <div className="pt-8 border-t-2 border-ink space-y-3 font-mono">
+                <div className="text-xs font-bold uppercase text-ink">
+                  Recent Verified Contributors
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {verifiedContributors.map((c) => (
+                    <Link
+                      key={c.id}
+                      href={`/v/${c.id}`}
+                      className="flex items-center gap-2 px-3 py-1 bg-white border-2 border-ink text-xs font-bold uppercase hover:bg-hazard transition-colors shadow-brutal-sm text-ink"
+                    >
+                      <span>@{c.user.githubLogin}</span>
+                      <span className="text-[10px] px-1 bg-ink text-hazard font-black">
+                        {c.level}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </Window>
       </div>
     </div>
   );

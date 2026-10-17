@@ -1,16 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { APP_CONFIG } from "@/config/app";
-import {
-  BookOpen,
-  ShieldCheck,
-  Terminal,
-  Cpu,
-  Server,
-  FileCode2,
-  ExternalLink,
-  ArrowRight,
-} from "lucide-react";
+import { Window } from "@/components/ui/Window";
+import { CodeBlock } from "@/components/ui/CodeBlock";
 
 export const metadata: Metadata = {
   title: "Documentation — Hallmark",
@@ -19,106 +11,175 @@ export const metadata: Metadata = {
 };
 
 export default function DocsPage() {
-  const docs = [
+  const docSections = [
     {
       title: "Verification Specification",
-      desc: "W3C Verifiable Credentials 2.0 and Open Badges 3.0 document schemas, RFC 8785 JCS canonicalization, and Ed25519 signing flow.",
+      desc: "W3C Verifiable Credentials 2.0, Open Badges 3.0 data models, RFC 8785 JCS canonicalization, and Ed25519 signing.",
       href: "/docs/verification-spec",
-      icon: ShieldCheck,
-      tag: "Spec",
+      tag: "W3C SPEC",
     },
     {
       title: "Public API Reference",
-      desc: "OpenAPI-style documentation for /api/v1/verify, credentials, user lookups, and dynamic SVG badge endpoints.",
+      desc: "OpenAPI-compliant endpoints for /api/v1/verify, credentials, user lookups, and dynamic SVG badges.",
       href: "/docs/api",
-      icon: Terminal,
       tag: "REST API",
     },
     {
       title: "System Architecture",
-      desc: "Detailed architectural diagram, data flow, key rotation strategy, anti-gaming engine, and caching layers.",
+      desc: "Subsystem breakdowns, cryptographic boundaries, key rotation runbook, and caching mechanics.",
       href: "/docs/architecture",
-      icon: Cpu,
-      tag: "Architecture",
+      tag: "ARCH",
     },
     {
       title: "Self-Hosting Guide",
-      desc: "Run your own independent Hallmark instance with Docker Compose, PostgreSQL, and custom GitHub OAuth credentials.",
+      desc: "Deploy your own independent Hallmark instance with Docker Compose, PostgreSQL, and custom OAuth.",
       href: "/docs/self-hosting",
-      icon: Server,
-      tag: "DevOps",
-    },
-    {
-      title: "Security & Threat Model",
-      desc: "Analysis of image forgery mitigations, tamper resistance, live GitHub re-check audits, and IP anonymization.",
-      href: "https://github.com/your-org/hallmark/blob/main/SECURITY.md",
-      icon: FileCode2,
-      tag: "Security",
-    },
-    {
-      title: "GitHub Action Integration",
-      desc: "Automatically congratulate contributors on merged pull requests and provide direct links to claim verified badges.",
-      href: "https://github.com/your-org/hallmark/tree/main/action",
-      icon: BookOpen,
-      tag: "CI/CD",
+      tag: "DEVOPS",
     },
   ];
 
   return (
-    <div className="min-h-screen py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-12">
-        <div className="space-y-3">
-          <span className="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">
-            Documentation Portal
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white">
-            Hallmark Documentation
+    <div className="space-y-10 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
+      {/* Header Window */}
+      <Window
+        title="DOCUMENTATION &amp; PROTOCOL SPECS"
+        id="docs-header-win"
+        className="bg-paper text-ink shadow-brutal-xl"
+        headerBg="bg-ink text-paper"
+      >
+        <div className="p-4 space-y-2 font-mono">
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold uppercase text-ink">
+            Hallmark Protocol Docs
           </h1>
-          <p className="text-slate-300 text-sm max-w-2xl">
-            Explore the cryptographic specifications, public REST endpoints, architecture diagrams, and guides for embedding verifiable badges across open source projects.
+          <p className="text-xs text-ink/75 uppercase max-w-2xl leading-relaxed">
+            Technical documentation for developers, verifiers, and open-source maintainers integrating cryptographically verifiable badges.
           </p>
         </div>
+      </Window>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {docs.map((doc, i) => {
-            const Icon = doc.icon;
-            const isExternal = doc.href.startsWith("http");
-            return (
-              <a
-                key={i}
-                href={doc.href}
-                target={isExternal ? "_blank" : undefined}
-                rel={isExternal ? "noopener noreferrer" : undefined}
-                className="glass-panel rounded-3xl p-6 sm:p-8 hover:border-cyan-500/40 transition-all flex flex-col justify-between space-y-6 group"
+      {/* 2-Column Documentation Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Sidebar Nav Window */}
+        <div className="lg:col-span-4 space-y-4">
+          <Window title="NAVIGATION" id="docs-nav-win" className="bg-paper text-ink shadow-brutal-lg">
+            <nav className="space-y-2 font-mono text-xs">
+              <Link
+                href="/docs"
+                className="block p-2 border-2 border-ink bg-hazard text-ink font-bold uppercase shadow-brutal-sm"
               >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
-                      {doc.tag}
-                    </span>
-                  </div>
+                ▸ Overview &amp; Guides
+              </Link>
+              <Link
+                href="/docs/verification-spec"
+                className="block p-2 border-2 border-ink bg-white text-ink font-bold uppercase hover:bg-paper transition-colors"
+              >
+                W3C Verification Spec
+              </Link>
+              <Link
+                href="/docs/api"
+                className="block p-2 border-2 border-ink bg-white text-ink font-bold uppercase hover:bg-paper transition-colors"
+              >
+                Public API Reference
+              </Link>
+              <Link
+                href="/docs/architecture"
+                className="block p-2 border-2 border-ink bg-white text-ink font-bold uppercase hover:bg-paper transition-colors"
+              >
+                System Architecture
+              </Link>
+              <Link
+                href="/docs/self-hosting"
+                className="block p-2 border-2 border-ink bg-white text-ink font-bold uppercase hover:bg-paper transition-colors"
+              >
+                Self-Hosting Guide
+              </Link>
+              <Link
+                href="/design"
+                className="block p-2 border-2 border-ink bg-ink text-hazard font-bold uppercase hover:bg-black transition-colors"
+              >
+                ⚡ Design System Catalog
+              </Link>
+            </nav>
+          </Window>
 
-                  <div>
-                    <h3 className="text-xl font-bold font-outfit text-white group-hover:text-cyan-400 transition-colors flex items-center gap-2">
+          {/* Quick CLI Window */}
+          <Window title="QUICK VERIFY CLI" className="bg-paper text-ink shadow-brutal-md">
+            <div className="space-y-2 font-mono text-xs">
+              <span className="text-[10px] text-ink/70 font-bold uppercase">Run offline:</span>
+              <CodeBlock code="npx hallmark-verify https://hallmark.dev/v/octo-react-gold" maxHeight="100px" />
+            </div>
+          </Window>
+        </div>
+
+        {/* Right Column: Readable Prose Area */}
+        <div className="lg:col-span-8 space-y-6">
+          <Window title="CORE PROTOCOL MANUAL" className="bg-paper text-ink shadow-brutal-lg">
+            <div className="p-4 sm:p-6 space-y-6 font-mono text-xs leading-relaxed">
+              <div className="space-y-2">
+                <span className="px-2 py-0.5 border border-ink bg-hazard font-black text-[10px] uppercase">
+                  PHILOSOPHY
+                </span>
+                <h2 className="text-xl font-display font-black uppercase text-ink">
+                  &quot;The Badge Image is Not the Proof&quot;
+                </h2>
+                <p className="text-ink/80">
+                  Hallmark treats visual SVG and PNG badges strictly as cosmetic presentations.
+                  The cryptographic proof resides in an RFC 8785 canonical JSON document signed with an Ed25519 private key seed, verified against issuer public keys hosted at <code>/.well-known/keys.json</code>.
+                </p>
+              </div>
+
+              {/* Documentation Topic Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                {docSections.map((doc) => (
+                  <Link
+                    key={doc.href}
+                    href={doc.href}
+                    className="p-4 border-2 border-ink bg-white hover:bg-hazard/15 shadow-brutal-sm space-y-2 transition-all block group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="px-1.5 py-0.5 border border-ink bg-ink text-paper text-[10px] font-black uppercase">
+                        {doc.tag}
+                      </span>
+                      <span className="font-black group-hover:translate-x-1 transition-transform">
+                        →
+                      </span>
+                    </div>
+                    <div className="font-bold text-sm text-ink uppercase">
                       {doc.title}
-                      {isExternal && <ExternalLink className="w-4 h-4 opacity-50" />}
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                    </div>
+                    <p className="text-[11px] text-ink/75 leading-tight">
                       {doc.desc}
                     </p>
-                  </div>
-                </div>
+                  </Link>
+                ))}
+              </div>
 
-                <div className="flex items-center gap-1.5 text-xs font-mono text-cyan-400 group-hover:translate-x-1 transition-transform">
-                  <span>Read Guide</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
-              </a>
-            );
-          })}
+              {/* Sample Document JSON */}
+              <div className="space-y-2 pt-4 border-t-2 border-ink">
+                <h3 className="font-black text-sm uppercase text-ink">
+                  Sample W3C Verifiable Credential Structure
+                </h3>
+                <CodeBlock
+                  code={`{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://w3id.org/security/data-integrity/v2"
+  ],
+  "id": "https://hallmark.dev/v/octo-react-gold",
+  "type": ["VerifiableCredential", "OpenBadgeCredential"],
+  "issuer": { "id": "https://hallmark.dev", "name": "Hallmark" },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "eddsa-jcs-2022",
+    "verificationMethod": "https://hallmark.dev/.well-known/keys.json#key-1"
+  }
+}`}
+                  language="json"
+                  maxHeight="220px"
+                />
+              </div>
+            </div>
+          </Window>
         </div>
       </div>
     </div>
