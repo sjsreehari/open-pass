@@ -125,9 +125,23 @@ describe("signCredential", () => {
     publicKey = kp.publicKey;
   });
 
-  it("attaches a proof to the credential", async () => {
+  it("attaches a DataIntegrityProof by default", async () => {
     const cred = makeUnsignedCredential();
     const { signed } = await signCredential(cred, privateKey, KEY_ID, APP_URL);
+    expect(signed.proof).toBeDefined();
+    expect(signed.proof.type).toBe("DataIntegrityProof");
+    if (signed.proof.type === "DataIntegrityProof") {
+      expect(signed.proof.cryptosuite).toBe("eddsa-jcs-2022");
+      expect(signed.proof.proofPurpose).toBe("assertionMethod");
+      expect(signed.proof.proofValue.startsWith("z")).toBe(true);
+    }
+  });
+
+  it("attaches a legacy Ed25519Signature2020 proof when requested", async () => {
+    const cred = makeUnsignedCredential();
+    const { signed } = await signCredential(cred, privateKey, KEY_ID, APP_URL, {
+      suite: "Ed25519Signature2020",
+    });
     expect(signed.proof).toBeDefined();
     expect(signed.proof.type).toBe("Ed25519Signature2020");
     expect(signed.proof.proofValue).toBeTruthy();

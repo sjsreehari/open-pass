@@ -65,6 +65,7 @@ export function buildUnsignedCredential(
     "@context": [
       "https://www.w3.org/ns/credentials/v2",
       "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json",
+      "https://w3id.org/security/data-integrity/v2",
     ],
     id: `${params.appUrl}/v/${credentialId}`,
     type: ["VerifiableCredential", "OpenBadgeCredential"],
@@ -74,6 +75,7 @@ export function buildUnsignedCredential(
     },
     validFrom: new Date().toISOString(),
     credentialSubject: {
+      id: `https://github.com/${params.githubLogin}`,
       githubLogin: params.githubLogin,
       githubId: params.githubId,
       achievement,

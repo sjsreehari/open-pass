@@ -22,13 +22,28 @@ ed.etc.sha512Sync = (...m) => sha512(ed.etc.concatBytes(...m));
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** The proof object attached to a signed credential. */
-export interface CredentialProof {
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+/** Legacy proof format (VC 1.1 era). */
+export interface LegacyCredentialProof {
   type: "Ed25519Signature2020";
   created: string;
   verificationMethod: string;
   proofValue: string; // base64url-encoded Ed25519 signature
 }
+
+/** W3C Data Integrity Proof format (VC 2.0 / eddsa-jcs-2022 cryptosuite). */
+export interface DataIntegrityProof {
+  type: "DataIntegrityProof";
+  cryptosuite: "eddsa-jcs-2022";
+  created: string;
+  verificationMethod: string;
+  proofPurpose: "assertionMethod";
+  proofValue: string; // multibase-encoded signature (e.g. z... for base58-btc)
+}
+
+/** The proof object attached to a signed credential (supports Data Integrity & legacy). */
+export type CredentialProof = DataIntegrityProof | LegacyCredentialProof;
 
 /** A Hallmark Verifiable Credential (unsigned — no proof field). */
 export interface UnsignedCredential {
@@ -38,6 +53,12 @@ export interface UnsignedCredential {
   issuer: { id: string; name: string };
   validFrom: string;
   credentialSubject: CredentialSubject;
+  credentialStatus?: {
+    id: string;
+    type: string;
+    statusPurpose?: string;
+    [key: string]: unknown;
+  };
 }
 
 /** A fully signed Hallmark Verifiable Credential. */
@@ -47,6 +68,7 @@ export interface SignedCredential extends UnsignedCredential {
 
 /** The subject of a credential — the badge holder. */
 export interface CredentialSubject {
+  id?: string;
   githubLogin: string;
   githubId: number;
   achievement: Achievement;
@@ -87,7 +109,67 @@ export interface VerificationResult {
   };
 }
 
-// ─── Key Utilities ────────────────────────────────────────────────────────────
+// ─── Key & Encoding Utilities ──────────────────────────────────────────────────
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/**
+ * Encodes a Uint8Array to base58-btc string.
+ */
+export function bytesToBase58Btc(bytes: Uint8Array): string {
+  if (bytes.length === 0) return "";
+  const digits: number[] = [0];
+  for (let i = 0; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = 0; j < digits.length; j++) {
+      carry += digits[j] << 8;
+      digits[j] = carry % 58;
+      carry = (carry / 58) | 0;
+    }
+    while (carry > 0) {
+      digits.push(carry % 58);
+      carry = (carry / 58) | 0;
+    }
+  }
+  let str = "";
+  for (let i = 0; i < bytes.length && bytes[i] === 0; i++) {
+    str += BASE58_ALPHABET[0];
+  }
+  for (let i = digits.length - 1; i >= 0; i--) {
+    str += BASE58_ALPHABET[digits[i]];
+  }
+  return str;
+}
+
+/**
+ * Decodes a base58-btc string to a Uint8Array.
+ */
+export function base58BtcToBytes(str: string): Uint8Array {
+  if (str.length === 0) return new Uint8Array(0);
+  const bytes: number[] = [0];
+  for (let i = 0; i < str.length; i++) {
+    const char = str[i];
+    const value = BASE58_ALPHABET.indexOf(char);
+    if (value === -1) {
+      throw new Error(`Invalid base58 character: ${char}`);
+    }
+    let carry = value;
+    for (let j = 0; j < bytes.length; j++) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  const leadingZeros: number[] = [];
+  for (let i = 0; i < str.length && str[i] === BASE58_ALPHABET[0]; i++) {
+    leadingZeros.push(0);
+  }
+  return new Uint8Array([...leadingZeros, ...bytes.reverse()]);
+}
 
 /**
  * Decodes a base64url string to a Uint8Array.
@@ -146,39 +228,83 @@ export function hashCredential(credential: UnsignedCredential): {
 
 // ─── Signing ──────────────────────────────────────────────────────────────────
 
+export interface SignOptions {
+  /**
+   * Cryptographic proof suite to use:
+   * - "eddsa-jcs-2022" (default): W3C Data Integrity 1.0 proof
+   * - "Ed25519Signature2020": VC 1.1-era legacy signature suite
+   */
+  suite?: "eddsa-jcs-2022" | "Ed25519Signature2020";
+  created?: string;
+}
+
 /**
- * Signs an unsigned credential with the Ed25519 private key from environment.
+ * Signs an unsigned credential with the Ed25519 private key.
+ * By default creates a W3C Data Integrity Proof (eddsa-jcs-2022 cryptosuite).
  *
- * @param credential  - The credential WITHOUT a proof field
+ * @param credential    - The credential WITHOUT a proof field
  * @param privateKeyB64 - base64url-encoded 32-byte Ed25519 private key seed
- * @param keyId       - Key identifier for rotation tracking (e.g. "key-1")
- * @param appUrl      - Base URL of the issuer (e.g. "https://hallmark.dev")
+ * @param keyId         - Key identifier for rotation tracking (e.g. "key-1")
+ * @param appUrl        - Base URL of the issuer (e.g. "https://hallmark.dev")
+ * @param options       - Optional proof suite configuration
  * @returns { signed, contentHash } — the signed credential and its content hash
  */
 export async function signCredential(
   credential: UnsignedCredential,
   privateKeyB64: string,
   keyId: string,
-  appUrl: string
+  appUrl: string,
+  options?: SignOptions
 ): Promise<{ signed: SignedCredential; contentHash: string }> {
   const privateKeyBytes = base64urlToBytes(privateKeyB64);
+  const suite = options?.suite ?? "eddsa-jcs-2022";
+  const created = options?.created ?? new Date().toISOString();
+  const verificationMethod = `${appUrl}/.well-known/keys.json#${keyId}`;
 
-  // 1. Canonicalize + hash
+  // 1. Canonicalize document + compute SHA-256 contentHash
   const { canonical, hash: contentHash } = hashCredential(credential);
 
-  // 2. Sign the canonical bytes (NOT the hash — sign the full canonical form)
-  const signatureBytes = await ed.signAsync(canonical, privateKeyBytes);
-  const proofValue = bytesToBase64url(signatureBytes);
+  let proof: CredentialProof;
 
-  // 3. Build the proof object
-  const proof: CredentialProof = {
-    type: "Ed25519Signature2020",
-    created: new Date().toISOString(),
-    verificationMethod: `${appUrl}/.well-known/keys.json#${keyId}`,
-    proofValue,
-  };
+  if (suite === "eddsa-jcs-2022") {
+    // W3C Data Integrity Proof (eddsa-jcs-2022)
+    // 2a. Canonicalize proofConfig (proof without proofValue) and hash it
+    const proofConfig = {
+      type: "DataIntegrityProof" as const,
+      cryptosuite: "eddsa-jcs-2022" as const,
+      created,
+      verificationMethod,
+      proofPurpose: "assertionMethod" as const,
+    };
+    const proofConfigBytes = Buffer.from(canonicalize(proofConfig), "utf-8");
+    const proofConfigHash = createHash("sha256").update(proofConfigBytes).digest();
+    const docHashBytes = createHash("sha256").update(canonical).digest();
 
-  // 4. Return signed credential (proof appended last, per VC spec)
+    // 2b. Sign combined hash (proofConfigHash || docHashBytes)
+    const combinedBytes = Buffer.concat([proofConfigHash, docHashBytes]);
+    const signatureBytes = await ed.signAsync(combinedBytes, privateKeyBytes);
+
+    // 2c. Multibase base58-btc encoding (prefixed with 'z')
+    const proofValue = "z" + bytesToBase58Btc(signatureBytes);
+
+    proof = {
+      ...proofConfig,
+      proofValue,
+    };
+  } else {
+    // Legacy Ed25519Signature2020: sign canonical document bytes directly
+    const signatureBytes = await ed.signAsync(canonical, privateKeyBytes);
+    const proofValue = bytesToBase64url(signatureBytes);
+
+    proof = {
+      type: "Ed25519Signature2020",
+      created,
+      verificationMethod,
+      proofValue,
+    };
+  }
+
+  // 3. Return signed credential (proof appended per VC spec)
   const signed: SignedCredential = { ...credential, proof };
 
   return { signed, contentHash };
@@ -187,10 +313,31 @@ export async function signCredential(
 // ─── Verification ─────────────────────────────────────────────────────────────
 
 /**
+ * Decodes a proofValue string from multibase base58-btc ('z...'), multibase base64url ('u...'),
+ * or plain base64url.
+ */
+function decodeProofValue(proofValue: string): Uint8Array {
+  if (proofValue.startsWith("z")) {
+    return base58BtcToBytes(proofValue.slice(1));
+  }
+  if (proofValue.startsWith("u")) {
+    return base64urlToBytes(proofValue.slice(1));
+  }
+  // Try base64url first, fallback to base58 if invalid
+  try {
+    return base64urlToBytes(proofValue);
+  } catch {
+    return base58BtcToBytes(proofValue);
+  }
+}
+
+/**
  * Verifies a signed credential against a public key.
+ * Supports both modern Data Integrity (eddsa-jcs-2022) proofs and legacy
+ * Ed25519Signature2020 credentials without breaking existing badges.
  *
  * Checks:
- *   (a) signature is valid for the canonical credential bytes
+ *   (a) signature is valid for the canonical credential data
  *   (b) stored contentHash matches freshly computed hash
  *
  * @param credential    - The full signed credential (with proof)
@@ -221,8 +368,27 @@ export async function verifyCredential(
 
   try {
     const publicKeyBytes = base64urlToBytes(publicKeyB64);
-    const signatureBytes = base64urlToBytes(proof.proofValue);
-    signatureValid = await ed.verifyAsync(signatureBytes, canonical, publicKeyBytes);
+    const signatureBytes = decodeProofValue(proof.proofValue);
+
+    if (proof.type === "DataIntegrityProof" && proof.cryptosuite === "eddsa-jcs-2022") {
+      // Data Integrity Proof verification: verify combined proofConfigHash || docHashBytes
+      const proofConfig = {
+        type: proof.type,
+        cryptosuite: proof.cryptosuite,
+        created: proof.created,
+        verificationMethod: proof.verificationMethod,
+        proofPurpose: proof.proofPurpose,
+      };
+      const proofConfigBytes = Buffer.from(canonicalize(proofConfig), "utf-8");
+      const proofConfigHash = createHash("sha256").update(proofConfigBytes).digest();
+      const docHashBytes = createHash("sha256").update(canonical).digest();
+      const combinedBytes = Buffer.concat([proofConfigHash, docHashBytes]);
+
+      signatureValid = await ed.verifyAsync(signatureBytes, combinedBytes, publicKeyBytes);
+    } else {
+      // Legacy Ed25519Signature2020: verify canonical document bytes directly
+      signatureValid = await ed.verifyAsync(signatureBytes, canonical, publicKeyBytes);
+    }
   } catch (err) {
     error = err instanceof Error ? err.message : "Signature verification failed";
     signatureValid = false;
