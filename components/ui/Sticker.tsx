@@ -3,7 +3,7 @@
 import React from "react";
 
 export interface StickerProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   variant?: "tag" | "stamp" | "hazard" | "folded" | "crosshair";
   color?: "hazard" | "ink" | "paper" | "primary" | "verified" | "revoked";
   rotate?: number;
