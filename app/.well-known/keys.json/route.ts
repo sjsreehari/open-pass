@@ -1,32 +1,19 @@
-import { NextResponse } from "next/server";
-import { APP_CONFIG } from "@/config/app";
+import { defaultKeyRegistry } from "@/lib/crypto/signer";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const publicKey = process.env.SIGNING_PUBLIC_KEY;
-  const keyId = process.env.SIGNING_KEY_ID ?? APP_CONFIG.ACTIVE_KEY_ID;
+  const keys = await defaultKeyRegistry.getAllPublicKeys();
 
-  if (!publicKey) {
+  if (keys.length === 0) {
     return NextResponse.json(
-      { error: "Public key not configured on server" },
+      { error: "No public keys configured on server" },
       { status: 500 }
     );
   }
 
   // JWK Set format for Ed25519 (RFC 8037)
-  const jwks = {
-    keys: [
-      {
-        kid: keyId,
-        kty: "OKP",
-        crv: "Ed25519",
-        x: publicKey,
-        use: "sig",
-        alg: "EdDSA",
-      },
-    ],
-  };
+  const jwks = { keys };
 
   return NextResponse.json(jwks, {
     headers: {

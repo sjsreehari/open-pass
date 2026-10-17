@@ -19,6 +19,7 @@ import {
   Achievement,
   EvidenceRecord,
 } from "@/lib/crypto/signing";
+import { Signer, getActiveSigner, EnvEd25519Signer } from "@/lib/crypto/signer";
 import db from "@/lib/db";
 
 export interface IssueCredentialParams {
@@ -34,6 +35,7 @@ export interface IssueCredentialParams {
   evidence: EvidenceRecord;
   appUrl?: string;
   privateKeyB64?: string;
+  signer?: Signer;
   keyId?: string;
 }
 
@@ -99,12 +101,20 @@ export async function issueAndStoreCredential(
   contentHash: string;
 }> {
   const appUrl = params.appUrl ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const privateKey = params.privateKeyB64 ?? process.env.SIGNING_PRIVATE_KEY;
-  const keyId = params.keyId ?? process.env.SIGNING_KEY_ID ?? APP_CONFIG.ACTIVE_KEY_ID;
+  let signer: Signer;
 
-  if (!privateKey) {
-    throw new Error("Cannot issue credential: SIGNING_PRIVATE_KEY is missing from environment");
+  if (params.signer) {
+    signer = params.signer;
+  } else if (params.privateKeyB64) {
+    signer = new EnvEd25519Signer(
+      params.privateKeyB64,
+      params.keyId ?? APP_CONFIG.ACTIVE_KEY_ID
+    );
+  } else {
+    signer = await getActiveSigner();
   }
+
+  const keyId = signer.keyId;
 
   // Generate 12-char unique nanoid for URL brevity: /v/<id>
   const credentialId = nanoid(APP_CONFIG.CREDENTIAL_ID_LENGTH);
@@ -122,7 +132,7 @@ export async function issueAndStoreCredential(
   });
 
   // 2. Canonicalize & sign
-  const { signed, contentHash } = await signCredential(unsigned, privateKey, keyId, appUrl);
+  const { signed, contentHash } = await signCredential(unsigned, signer, appUrl);
 
   // 3. Persist to database (upsert to handle re-issuance cleanly)
   await db.credential.upsert({

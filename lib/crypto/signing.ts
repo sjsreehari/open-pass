@@ -239,24 +239,36 @@ export interface SignOptions {
 }
 
 /**
- * Signs an unsigned credential with the Ed25519 private key.
+ * Signs an unsigned credential with a Signer instance or Ed25519 private key seed.
  * By default creates a W3C Data Integrity Proof (eddsa-jcs-2022 cryptosuite).
  *
- * @param credential    - The credential WITHOUT a proof field
- * @param privateKeyB64 - base64url-encoded 32-byte Ed25519 private key seed
- * @param keyId         - Key identifier for rotation tracking (e.g. "key-1")
- * @param appUrl        - Base URL of the issuer (e.g. "https://hallmark.dev")
- * @param options       - Optional proof suite configuration
+ * @param credential         - The credential WITHOUT a proof field
+ * @param signerOrPrivateKey - Signer instance OR base64url-encoded 32-byte Ed25519 private key seed
+ * @param keyIdOrAppUrl      - Key ID (when using privateKey string) OR appUrl (when using Signer)
+ * @param maybeAppUrl        - Base URL of the issuer (when using privateKey string)
+ * @param options            - Optional proof suite configuration
  * @returns { signed, contentHash } — the signed credential and its content hash
  */
 export async function signCredential(
   credential: UnsignedCredential,
-  privateKeyB64: string,
-  keyId: string,
-  appUrl: string,
+  signerOrPrivateKey:
+    | { keyId: string; sign: (data: Uint8Array) => Promise<Uint8Array> }
+    | string,
+  keyIdOrAppUrl?: string,
+  maybeAppUrl?: string,
   options?: SignOptions
 ): Promise<{ signed: SignedCredential; contentHash: string }> {
-  const privateKeyBytes = base64urlToBytes(privateKeyB64);
+  const isSignerObject =
+    typeof signerOrPrivateKey === "object" && "sign" in signerOrPrivateKey;
+
+  const keyId = isSignerObject
+    ? signerOrPrivateKey.keyId
+    : keyIdOrAppUrl ?? "key-1";
+
+  const appUrl = isSignerObject
+    ? keyIdOrAppUrl ?? "http://localhost:3000"
+    : maybeAppUrl ?? "http://localhost:3000";
+
   const suite = options?.suite ?? "eddsa-jcs-2022";
   const created = options?.created ?? new Date().toISOString();
   const verificationMethod = `${appUrl}/.well-known/keys.json#${keyId}`;
@@ -265,6 +277,16 @@ export async function signCredential(
   const { canonical, hash: contentHash } = hashCredential(credential);
 
   let proof: CredentialProof;
+
+  // Sign helper function dispatching to Signer or raw private key
+  const doSign = async (data: Uint8Array): Promise<Uint8Array> => {
+    if (isSignerObject) {
+      return signerOrPrivateKey.sign(data);
+    } else {
+      const privateKeyBytes = base64urlToBytes(signerOrPrivateKey);
+      return ed.signAsync(data, privateKeyBytes);
+    }
+  };
 
   if (suite === "eddsa-jcs-2022") {
     // W3C Data Integrity Proof (eddsa-jcs-2022)
@@ -282,7 +304,7 @@ export async function signCredential(
 
     // 2b. Sign combined hash (proofConfigHash || docHashBytes)
     const combinedBytes = Buffer.concat([proofConfigHash, docHashBytes]);
-    const signatureBytes = await ed.signAsync(combinedBytes, privateKeyBytes);
+    const signatureBytes = await doSign(combinedBytes);
 
     // 2c. Multibase base58-btc encoding (prefixed with 'z')
     const proofValue = "z" + bytesToBase58Btc(signatureBytes);
@@ -293,7 +315,7 @@ export async function signCredential(
     };
   } else {
     // Legacy Ed25519Signature2020: sign canonical document bytes directly
-    const signatureBytes = await ed.signAsync(canonical, privateKeyBytes);
+    const signatureBytes = await doSign(canonical);
     const proofValue = bytesToBase64url(signatureBytes);
 
     proof = {
