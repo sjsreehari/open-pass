@@ -80,6 +80,11 @@ export function buildUnsignedCredential(
       githubId: params.githubId,
       achievement,
     },
+    credentialStatus: {
+      id: `${params.appUrl}/.well-known/revocations.json`,
+      type: "SignedRevocationList2026",
+      statusPurpose: "revocation",
+    },
   };
 }
 

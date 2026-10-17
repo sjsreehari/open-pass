@@ -108,27 +108,153 @@ function printDivider() {
   console.log(`${DIM}${"─".repeat(52)}${RESET}`);
 }
 
+interface RevocationResult {
+  checked: boolean;
+  status: "active" | "revoked" | "unreachable" | "skipped";
+  revokedAt?: string;
+  reason?: string;
+  error?: string;
+}
+
+async function checkRevocation(
+  credential: SignedCredential,
+  fetchPubKey: (url: string) => Promise<string>,
+  forceCheck: boolean
+): Promise<RevocationResult> {
+  const statusEndpoint =
+    credential.credentialStatus?.id ??
+    (forceCheck
+      ? `${credential.issuer.id.replace(/\/$/, "")}/.well-known/revocations.json`
+      : null);
+
+  if (!statusEndpoint) {
+    return { checked: false, status: "skipped" };
+  }
+
+  console.log(`${DIM}[4/4] Checking signed revocation list (${statusEndpoint})...${RESET}`);
+
+  let resp: Response;
+  try {
+    resp = await fetch(statusEndpoint, {
+      headers: { Accept: "application/json" },
+    });
+  } catch (err) {
+    return {
+      checked: true,
+      status: "unreachable",
+      error: `Network error connecting to revocation endpoint: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    };
+  }
+
+  if (!resp.ok) {
+    return {
+      checked: true,
+      status: "unreachable",
+      error: `Revocation status endpoint returned HTTP ${resp.status} ${resp.statusText}`,
+    };
+  }
+
+  let listDoc: SignedCredential;
+  try {
+    listDoc = (await resp.json()) as SignedCredential;
+  } catch (err) {
+    return {
+      checked: true,
+      status: "unreachable",
+      error: `Failed to parse revocation list response: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    };
+  }
+
+  // Cryptographically verify the revocation list itself
+  try {
+    const listPubKey = await fetchPubKey(listDoc.proof.verificationMethod);
+    const listVerify = await verifyCredential(
+      listDoc,
+      listPubKey,
+      hashCredential(listDoc).hash
+    );
+    if (!listVerify.valid) {
+      return {
+        checked: true,
+        status: "unreachable",
+        error: "Revocation list signature or hash validation failed (tampered list)",
+      };
+    }
+  } catch (err) {
+    return {
+      checked: true,
+      status: "unreachable",
+      error: `Could not verify revocation list authenticity: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    };
+  }
+
+  // Check if credential is in the revoked list
+  const evidence = listDoc.credentialSubject?.achievement?.evidence as
+    | {
+        revokedCredentials?: Array<{
+          id?: string;
+          credentialId?: string;
+          revokedAt?: string;
+          reason?: string;
+        }>;
+      }
+    | undefined;
+
+  const revokedList = evidence?.revokedCredentials ?? [];
+  const credentialId = credential.id.split("/").pop() ?? credential.id;
+
+  const match = revokedList.find(
+    (item) =>
+      item.id === credential.id ||
+      item.credentialId === credentialId ||
+      item.id?.endsWith(`/${credentialId}`)
+  );
+
+  if (match) {
+    return {
+      checked: true,
+      status: "revoked",
+      revokedAt: match.revokedAt,
+      reason: match.reason ?? "Revoked by issuer",
+    };
+  }
+
+  return { checked: true, status: "active" };
+}
+
 async function main() {
-  const args = process.argv.slice(2);
+  const rawArgs = process.argv.slice(2);
+  const checkRevocationFlag =
+    rawArgs.includes("--check-revocation") || rawArgs.includes("-r");
+  const args = rawArgs.filter((a) => a !== "--check-revocation" && a !== "-r");
 
   if (args.length === 0 || args[0] === "--help" || args[0] === "-h") {
     console.log(`
 ${BOLD}Hallmark Credential Verifier${RESET}
 
 ${BOLD}Usage:${RESET}
-  pnpm verify <url|file>
+  pnpm verify <url|file> [options]
+
+${BOLD}Options:${RESET}
+  --check-revocation, -r   Check status against the issuer's signed revocation list
 
 ${BOLD}Arguments:${RESET}
   url    HTTPS URL to a credential (e.g. https://hallmark.dev/v/abc123)
   file   Path to a local credential JSON file
 
 ${BOLD}Examples:${RESET}
-  pnpm verify https://hallmark.dev/v/abc123def456
-  pnpm verify ./my-credential.json
+  pnpm verify https://hallmark.dev/v/octo-react-gold
+  pnpm verify ./my-credential.json --check-revocation
 
 ${BOLD}Exit codes:${RESET}
-  0  Valid credential
-  1  Invalid credential or error
+  0  Valid active credential
+  1  Invalid signature, content hash mismatch, revoked, or unreachable status endpoint
   2  Usage error
 `);
     process.exit(2);
@@ -140,6 +266,9 @@ ${BOLD}Exit codes:${RESET}
   console.log(`${BOLD}${CYAN}🔍 Hallmark Credential Verifier${RESET}`);
   printDivider();
   console.log(`${DIM}Input: ${input}${RESET}`);
+  if (checkRevocationFlag) {
+    console.log(`${DIM}Revocation check: enabled (--check-revocation)${RESET}`);
+  }
   console.log("");
 
   // Step 1: Fetch credential
@@ -174,9 +303,15 @@ ${BOLD}Exit codes:${RESET}
     process.exit(1);
   }
 
-  // Step 3: Verify
-  console.log(`${DIM}[3/3] Verifying credential...${RESET}`);
+  // Step 3: Verify cryptographic signature & hash
+  console.log(`${DIM}[3/3] Verifying cryptographic integrity...${RESET}`);
   const result = await verifyCredential(credential, publicKeyB64, contentHash);
+
+  // Step 4: Revocation status check (if enabled or credentialStatus present)
+  let revocation: RevocationResult = { checked: false, status: "skipped" };
+  if (checkRevocationFlag || credential.credentialStatus) {
+    revocation = await checkRevocation(credential, fetchPublicKey, checkRevocationFlag);
+  }
 
   console.log("");
   printDivider();
@@ -195,6 +330,9 @@ ${BOLD}Exit codes:${RESET}
   );
   console.log(`  Criteria:   ${achievement.criteria}`);
   console.log(`  Issued:     ${credential.validFrom}`);
+  console.log(`  Proof Type: ${credential.proof.type}${
+    "cryptosuite" in credential.proof ? ` (${credential.proof.cryptosuite})` : ""
+  }`);
 
   console.log("");
   console.log(`${BOLD}Verification Checks:${RESET}`);
@@ -207,21 +345,25 @@ ${BOLD}Exit codes:${RESET}
   console.log(`  Hash:       ${result.details.contentHash}`);
   console.log(`  Key ID:     ${result.details.keyId}`);
 
+  if (revocation.checked) {
+    if (revocation.status === "active") {
+      console.log(`  Revocation: ${GREEN}✓ ACTIVE (Not on signed revocation list)${RESET}`);
+    } else if (revocation.status === "revoked") {
+      console.log(
+        `  Revocation: ${RED}✗ REVOKED at ${revocation.revokedAt} (Reason: ${revocation.reason})${RESET}`
+      );
+    } else if (revocation.status === "unreachable") {
+      console.log(`  Revocation: ${YELLOW}⚠️ UNREACHABLE (${revocation.error})${RESET}`);
+    }
+  }
+
   if (result.error) {
     console.log(`${YELLOW}  Warning:    ${result.error}${RESET}`);
   }
 
   printDivider();
 
-  if (result.valid) {
-    console.log("");
-    console.log(`${BOLD}${GREEN}✅  CREDENTIAL IS VALID${RESET}`);
-    console.log(
-      `${DIM}The signature is authentic and the credential has not been tampered with.${RESET}`
-    );
-    console.log("");
-    process.exit(0);
-  } else {
+  if (!result.valid) {
     console.log("");
     console.log(`${BOLD}${RED}❌  CREDENTIAL IS INVALID${RESET}`);
     if (!result.signatureValid) {
@@ -235,6 +377,39 @@ ${BOLD}Exit codes:${RESET}
     console.log("");
     process.exit(1);
   }
+
+  // Handle revocation outcomes distinctly
+  if (revocation.checked && revocation.status === "revoked") {
+    console.log("");
+    console.log(`${BOLD}${RED}❌  CREDENTIAL HAS BEEN REVOKED${RESET}`);
+    console.log(
+      `${RED}This credential was revoked by the issuer on ${revocation.revokedAt}.${RESET}`
+    );
+    console.log(`${RED}Reason: ${revocation.reason}${RESET}`);
+    console.log("");
+    process.exit(1);
+  }
+
+  if (revocation.checked && revocation.status === "unreachable") {
+    console.log("");
+    console.log(
+      `${BOLD}${RED}❌  REVOCATION CHECK FAILED: STATUS ENDPOINT UNREACHABLE${RESET}`
+    );
+    console.log(
+      `${YELLOW}The credential's cryptographic proof is authentic, but the revocation status list could not be checked.${RESET}`
+    );
+    console.log(`${DIM}Error: ${revocation.error}${RESET}`);
+    console.log("");
+    process.exit(1);
+  }
+
+  console.log("");
+  console.log(`${BOLD}${GREEN}✅  CREDENTIAL IS VALID & ACTIVE${RESET}`);
+  console.log(
+    `${DIM}The signature is authentic, hash matches, and credential is verified active.${RESET}`
+  );
+  console.log("");
+  process.exit(0);
 }
 
 main().catch((err) => {
