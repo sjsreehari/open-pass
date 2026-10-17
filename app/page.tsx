@@ -2,7 +2,6 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { APP_CONFIG } from "@/config/app";
 import { Button } from "@/components/ui/Button";
-import { Ribbon } from "@/components/ui/Ribbon";
 import { LiveHeroAuditWidget } from "@/components/landing/LiveHeroAuditWidget";
 import { TamperLab } from "@/components/landing/TamperLab";
 import { StandardsBento, WhyHallmarkBento } from "@/components/landing/StandardsBento";
@@ -16,26 +15,33 @@ export const metadata: Metadata = {
 
 export default function LandingPage() {
   return (
-    <div className="space-y-12 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
+    <div className="space-y-10 py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
       {/* ─── Hero Section ─────────────────────────────────────────────────── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4">
-        {/* Left Column: Giant Headline & Pitch */}
-        <div className="lg:col-span-6 space-y-6">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-2">
+        {/* Left Column: Giant Headline & Pitch in Neo-Brutalist White Card */}
+        <div className="lg:col-span-6 border-3 border-ink bg-paper p-6 sm:p-8 shadow-brutal-xl relative">
+          <div
+            className="absolute top-4 right-4 text-ink font-mono text-2xl select-none"
+            aria-hidden="true"
+          >
+            ⌖
+          </div>
+
           <div className="space-y-2">
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-display font-extrabold uppercase text-ink dark:text-paper leading-[1.02] tracking-tight">
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-display font-extrabold uppercase text-ink leading-[1.0] tracking-tight">
               THE BADGE<br />
-              <span className="bg-ink text-hazard px-3 py-1 inline-block border-3 border-ink shadow-brutal-sm mt-1">
+              <span className="bg-hazard text-ink px-3 py-0.5 inline-block border-3 border-ink shadow-brutal-sm my-1">
                 IS NOT
               </span><br />
               THE PROOF.
             </h1>
           </div>
 
-          <p className="font-mono text-xs sm:text-sm text-ink dark:text-paper uppercase tracking-wider max-w-xl leading-relaxed">
-            <strong className="text-ink dark:text-hazard font-black">HALLMARK</strong> is an open-source platform for cryptographically verifiable badges and credentials. Prove skills. Build trust. Own your story.
+          <p className="mt-6 font-mono text-xs sm:text-sm text-ink uppercase tracking-wider max-w-xl leading-relaxed">
+            <strong className="text-ink font-black">HALLMARK</strong> is an open-source platform for cryptographically verifiable badges and credentials. Prove skills. Build trust. Own your story.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="flex flex-wrap items-center gap-4 mt-6">
             <Link href="/v/octo-react-gold">
               <Button variant="hazard" size="lg">
                 VERIFY A BADGE →
@@ -50,17 +56,17 @@ export default function LandingPage() {
           </div>
 
           {/* Quick specs ticker pills */}
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <span className="px-2 py-1 bg-ink text-hazard font-mono text-[10px] font-bold uppercase border-2 border-ink">
+          <div className="flex flex-wrap items-center gap-2 mt-6 pt-4 border-t-2 border-ink">
+            <span className="px-2 py-0.5 bg-ink text-hazard font-mono text-[10px] font-bold uppercase border border-ink">
               W3C VC 2.0
             </span>
-            <span className="px-2 py-1 bg-paper text-ink font-mono text-[10px] font-bold uppercase border-2 border-ink">
+            <span className="px-2 py-0.5 bg-white text-ink font-mono text-[10px] font-bold uppercase border border-ink">
               OPEN BADGES 3.0
             </span>
-            <span className="px-2 py-1 bg-primary text-paper font-mono text-[10px] font-bold uppercase border-2 border-ink">
+            <span className="px-2 py-0.5 bg-primary text-paper font-mono text-[10px] font-bold uppercase border border-ink">
               ED25519 CRYPTOSUITE
             </span>
-            <span className="px-2 py-1 bg-status-verified text-ink font-mono text-[10px] font-bold uppercase border-2 border-ink">
+            <span className="px-2 py-0.5 bg-status-verified text-ink font-mono text-[10px] font-bold uppercase border border-ink">
               RFC 8785 JCS
             </span>
           </div>
@@ -70,23 +76,6 @@ export default function LandingPage() {
         <div className="lg:col-span-6">
           <LiveHeroAuditWidget />
         </div>
-      </section>
-
-      {/* ─── Tilted Counter-Directional Ribbon ─────────────────────────────── */}
-      <section className="py-2 overflow-hidden -mx-4 sm:-mx-6 lg:-mx-8">
-        <Ribbon
-          items={[
-            "@OCTOCAT VERIFIED GOLD IN FACEBOOK/REACT",
-            "128,400+ VERIFIED SIGNATURES",
-            "ED25519 DATA INTEGRITY PROOF",
-            "CANONICAL JCS CONTENT HASH",
-            "NO TRUST REQUIRED",
-          ]}
-          direction="right"
-          speed={22}
-          tilt={-2.2}
-          bg="bg-primary text-paper"
-        />
       </section>
 
       {/* ─── Standards & Why Hallmark Bento Row ────────────────────────────── */}

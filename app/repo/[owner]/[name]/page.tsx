@@ -25,16 +25,21 @@ export default async function RepoSettingsPage({ params }: RepoSettingsPageProps
   const session = await auth();
 
   // Find repo and opt-in settings
-  const repo = await db.repo.findFirst({
-    where: { fullName: { equals: repoFullName, mode: "insensitive" } },
-    include: {
-      optIns: true,
-      credentials: {
-        include: { user: true },
-        orderBy: { issuedAt: "desc" },
+  let repo = null;
+  try {
+    repo = await db.repo.findFirst({
+      where: { fullName: { equals: repoFullName, mode: "insensitive" } },
+      include: {
+        optIns: true,
+        credentials: {
+          include: { user: true },
+          orderBy: { issuedAt: "desc" },
+        },
       },
-    },
-  });
+    });
+  } catch {
+    // Database offline
+  }
 
   const optIn = repo?.optIns[0];
 

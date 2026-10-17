@@ -20,16 +20,21 @@ export default async function RepoClaimPage({ params }: ClaimPageProps) {
   const repoFullName = `${params.owner}/${params.repo}`;
 
   // Look up repo if stored
-  const repo = await db.repo.findFirst({
-    where: { fullName: { equals: repoFullName, mode: "insensitive" } },
-    include: {
-      credentials: {
-        where: { revokedAt: null },
-        include: { user: true },
-        take: 8,
+  let repo = null;
+  try {
+    repo = await db.repo.findFirst({
+      where: { fullName: { equals: repoFullName, mode: "insensitive" } },
+      include: {
+        credentials: {
+          where: { revokedAt: null },
+          include: { user: true },
+          take: 8,
+        },
       },
-    },
-  });
+    });
+  } catch {
+    // Database offline
+  }
 
   const verifiedContributors = repo?.credentials ?? [];
 

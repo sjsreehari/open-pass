@@ -17,7 +17,7 @@ export interface RibbonProps {
 
 export const Ribbon: React.FC<RibbonProps> = ({
   items,
-  separator = "✦",
+  separator = "◆",
   direction = "left",
   speed = 24,
   tilt = 0,
