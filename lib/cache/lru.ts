@@ -70,4 +70,5 @@ export class MemoryCache<T = unknown> {
 // Global singletons for app-wide caching
 export const githubApiCache = new MemoryCache<unknown>(1000);
 export const verifyCache = new MemoryCache<unknown>(2000);
+export const githubRecheckCache = new MemoryCache<unknown>(2000);
 export const rateLimitCache = new MemoryCache<{ count: number; resetAt: number }>(5000);

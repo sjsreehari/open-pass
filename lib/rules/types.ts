@@ -16,6 +16,8 @@ export interface PullRequestEvidence {
   deletions: number;
   changedFiles: number;
   isDraft?: boolean;
+  authorLogin?: string;
+  mergedByLogin?: string;
 }
 
 export interface ReviewEvidence {
@@ -28,6 +30,7 @@ export interface ReviewEvidence {
 export interface UserRepoMetrics {
   userLogin: string;
   userId: number;
+  userAccountCreatedAt?: string;
   repoFullName: string;
   repoOwnerLogin: string;
   repoStars: number;
@@ -40,6 +43,27 @@ export interface UserRepoMetrics {
   hasWriteAccess?: boolean;
   hasAdminAccess?: boolean;
   isCodeOwner?: boolean;
+}
+
+export interface TierThresholds {
+  minPRs: number;
+  minReviews?: number;
+  minStars?: number;
+  minContributors?: number;
+  minMonths?: number;
+  minChangedLines?: number;
+}
+
+export interface ContributorRulesConfig {
+  minAccountAgeDays?: number;
+  rejectSelfMerges?: boolean;
+  minPRChangedLines?: number;
+  tiers?: {
+    bronze?: Partial<TierThresholds>;
+    silver?: Partial<TierThresholds>;
+    gold?: Partial<TierThresholds>;
+    platinum?: Partial<TierThresholds>;
+  };
 }
 
 export interface EvaluationResult {

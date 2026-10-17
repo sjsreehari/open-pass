@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { defaultKeyRegistry } from "@/lib/crypto/signer";
 
 export const dynamic = "force-dynamic";
