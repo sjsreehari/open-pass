@@ -7,8 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    name: Lint, Typecheck & Test
+  ci:
+    name: Lint, Typecheck, Test & E2E
     runs-on: ubuntu-latest
 
     services:
@@ -25,6 +25,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
+    env:
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      SIGNING_PRIVATE_KEY: e98NIHGzz6PA8DtlRC_f9ZYIC5esdL7EmVtQnQfx0_w
+      SIGNING_PUBLIC_KEY: ZgNPlzYINH3YkfIzDbzZ-pFw05D0X1TpaukLiB6e7oE
+      TOKEN_ENCRYPTION_KEY: 554bd236dc632d4a78e38e7b85c254c2d7c1a6cd08a8d8f23e9c30ae4d9fcb8b
+      DATABASE_URL: postgresql://hallmark:hallmark_dev_password@localhost:5432/hallmark
+      NEXTAUTH_SECRET: hallmark_ci_nextauth_secret_for_e2e_tests_12345
+      NEXTAUTH_URL: http://localhost:3000
 
     steps:
       - name: Checkout repository
@@ -47,13 +56,34 @@ jobs:
       - name: Approve pnpm builds
         run: pnpm approve-builds --all
 
+      - name: Generate Prisma Client
+        run: pnpm db:generate
+
+      - name: Push Database Schema
+        run: pnpm db:push
+
+      - name: Seed Database
+        run: pnpm db:seed
+
+      - name: Run ESLint
+        run: pnpm lint
+
       - name: Check TypeScript types
         run: pnpm typecheck
 
       - name: Run Unit Tests (Cryptographic & Tamper suites)
         run: pnpm test
-        env:
-          SIGNING_PRIVATE_KEY: e98NIHGzz6PA8DtlRC_f9ZYIC5esdL7EmVtQnQfx0_w
-          SIGNING_PUBLIC_KEY: ZgNPlzYINH3YkfIzDbzZ-pFw05D0X1TpaukLiB6e7oE
-          TOKEN_ENCRYPTION_KEY: 554bd236dc632d4a78e38e7b85c254c2d7c1a6cd08a8d8f23e9c30ae4d9fcb8b
-          DATABASE_URL: postgresql://hallmark:hallmark_dev_password@localhost:5432/hallmark
+
+      - name: Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run End-to-End Tests (Playwright)
+        run: pnpm test:e2e
+
+      - name: Upload Playwright Report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
