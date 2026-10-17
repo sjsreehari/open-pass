@@ -13,21 +13,42 @@
  * Anti-Gaming Checks:
  *   1. Must not be the user's own repo (for contributor badge)
  *   2. Must be merged (not merely closed)
- *   3. Exclude PRs with under 3 changed lines (unless opted in)
- *   4. Exclude PRs opened and merged within 10 seconds by the same user (self-merge farming)
- *   5. Star & contributor minimum thresholds for high tiers
+ *   3. Exclude PRs with under 3 changed lines (unless configured otherwise)
+ *   4. Exclude PRs opened and merged within 10 seconds (self-merge farming)
+ *   5. Exclude PRs where merger == author (self-merges)
+ *   6. Minimum GitHub account age check (anti-sybil / sockpuppet defense)
+ *   7. Configurable thresholds via ContributorRulesConfig / BadgeRule
  */
 
 import { APP_CONFIG, BadgeLevel } from "@/config/app";
-import { UserRepoMetrics, EvaluationResult, PullRequestEvidence } from "./types";
+import {
+  UserRepoMetrics,
+  EvaluationResult,
+  PullRequestEvidence,
+  ContributorRulesConfig,
+} from "./types";
 
 /**
  * Filters out trivial or suspected gaming PRs.
  */
 export function filterLegitimatePRs(
   prs: PullRequestEvidence[],
-  minChangedLines = APP_CONFIG.MIN_PR_CHANGED_LINES
+  userLoginOrMinLines?: string | number,
+  options?: {
+    minChangedLines?: number;
+    rejectSelfMerges?: boolean;
+  }
 ): PullRequestEvidence[] {
+  let userLogin: string | undefined;
+  let minChangedLines = options?.minChangedLines ?? APP_CONFIG.MIN_PR_CHANGED_LINES;
+  const rejectSelfMerges = options?.rejectSelfMerges ?? true;
+
+  if (typeof userLoginOrMinLines === "number") {
+    minChangedLines = userLoginOrMinLines;
+  } else if (typeof userLoginOrMinLines === "string") {
+    userLogin = userLoginOrMinLines;
+  }
+
   return prs.filter((pr) => {
     // 1. Must be merged
     if (!pr.mergedAt) return false;
@@ -43,6 +64,14 @@ export function filterLegitimatePRs(
     const mergedAt = new Date(pr.mergedAt).getTime();
     if (mergedAt - createdAt < 10 * 1000) {
       return false;
+    }
+
+    // 4. Reject PRs where merger == author (self-merges)
+    if (rejectSelfMerges && pr.mergedByLogin) {
+      const author = (pr.authorLogin ?? userLogin ?? "").toLowerCase();
+      if (author && pr.mergedByLogin.toLowerCase() === author) {
+        return false;
+      }
     }
 
     return true;
@@ -65,9 +94,13 @@ export function calculateActivityMonths(dates: string[]): number {
 
 /**
  * Evaluates a user's eligibility for Contributor badges in a specific repository.
+ * Supports customizable thresholds via ContributorRulesConfig.
  */
-export function evaluateContributorBadge(metrics: UserRepoMetrics): EvaluationResult {
-  // Anti-gaming: Do not issue external contributor badges on user's own repos
+export function evaluateContributorBadge(
+  metrics: UserRepoMetrics,
+  config?: ContributorRulesConfig
+): EvaluationResult {
+  // Anti-gaming 1: Do not issue external contributor badges on user's own repos
   if (metrics.isRepoOwner) {
     return {
       eligible: false,
@@ -78,7 +111,44 @@ export function evaluateContributorBadge(metrics: UserRepoMetrics): EvaluationRe
     };
   }
 
-  const validPRs = filterLegitimatePRs(metrics.mergedPRs);
+  // Anti-gaming 2: Minimum GitHub account age check (e.g. 30 days)
+  const minAccountAgeDays = config?.minAccountAgeDays ?? 30;
+  if (metrics.userAccountCreatedAt && minAccountAgeDays > 0) {
+    const createdTime = new Date(metrics.userAccountCreatedAt).getTime();
+    const now = Date.now();
+    const ageDays = Math.floor((now - createdTime) / (1000 * 60 * 60 * 24));
+    if (ageDays < minAccountAgeDays) {
+      return {
+        eligible: false,
+        highestLevel: null,
+        levelsEarned: [],
+        criteriaMet: `GitHub account age (${ageDays} days) is below the minimum required threshold of ${minAccountAgeDays} days.`,
+        evidence: { mergedPRs: 0, reviews: 0, prUrls: [] },
+      };
+    }
+  }
+
+  // Dynamic thresholds from config or defaults
+  const minChangedLines = config?.minPRChangedLines ?? APP_CONFIG.MIN_PR_CHANGED_LINES;
+  const rejectSelfMerges = config?.rejectSelfMerges ?? true;
+
+  const bronzeMinPRs = config?.tiers?.bronze?.minPRs ?? 1;
+  const silverMinPRs = config?.tiers?.silver?.minPRs ?? 5;
+  const goldMinPRs = config?.tiers?.gold?.minPRs ?? 15;
+  const goldMinReviews = config?.tiers?.gold?.minReviews ?? 5;
+  const goldMinStars = config?.tiers?.gold?.minStars ?? APP_CONFIG.MIN_STARS_FOR_GOLD;
+  const platMinPRs = config?.tiers?.platinum?.minPRs ?? 30;
+  const platMinReviews = config?.tiers?.platinum?.minReviews ?? 20;
+  const platMinMonths = config?.tiers?.platinum?.minMonths ?? 6;
+  const platMinStars = config?.tiers?.platinum?.minStars ?? APP_CONFIG.MIN_STARS_FOR_PLATINUM;
+  const platMinContributors =
+    config?.tiers?.platinum?.minContributors ?? APP_CONFIG.MIN_CONTRIBUTORS_FOR_PLATINUM;
+
+  const validPRs = filterLegitimatePRs(metrics.mergedPRs, metrics.userLogin, {
+    minChangedLines,
+    rejectSelfMerges,
+  });
+
   const prCount = validPRs.length;
   const reviewCount = metrics.reviewsGiven?.length || 0;
 
@@ -91,29 +161,29 @@ export function evaluateContributorBadge(metrics: UserRepoMetrics): EvaluationRe
 
   const levelsEarned: BadgeLevel[] = [];
 
-  // Bronze: 1 merged PR
-  if (prCount >= 1) {
+  // Bronze
+  if (prCount >= bronzeMinPRs) {
     levelsEarned.push("bronze");
   }
 
-  // Silver: 5 merged PRs
-  if (prCount >= 5) {
+  // Silver
+  if (prCount >= silverMinPRs) {
     levelsEarned.push("silver");
   }
 
-  // Gold: 15 merged PRs + 5 reviews + repo >= MIN_STARS_FOR_GOLD
-  const meetsGoldStars = metrics.repoStars >= APP_CONFIG.MIN_STARS_FOR_GOLD;
-  if (prCount >= 15 && reviewCount >= 5 && meetsGoldStars) {
+  // Gold
+  const meetsGoldStars = metrics.repoStars >= goldMinStars;
+  if (prCount >= goldMinPRs && reviewCount >= goldMinReviews && meetsGoldStars) {
     levelsEarned.push("gold");
   }
 
-  // Platinum: 30 merged PRs + 20 reviews + 6+ months activity + repo >= MIN_STARS_FOR_PLATINUM + >= 5 contributors
-  const meetsPlatinumStars = metrics.repoStars >= APP_CONFIG.MIN_STARS_FOR_PLATINUM;
-  const meetsPlatinumContributors = metrics.repoContributorCount >= APP_CONFIG.MIN_CONTRIBUTORS_FOR_PLATINUM;
+  // Platinum
+  const meetsPlatinumStars = metrics.repoStars >= platMinStars;
+  const meetsPlatinumContributors = metrics.repoContributorCount >= platMinContributors;
   if (
-    prCount >= 30 &&
-    reviewCount >= 20 &&
-    activityMonths >= 6 &&
+    prCount >= platMinPRs &&
+    reviewCount >= platMinReviews &&
+    activityMonths >= platMinMonths &&
     meetsPlatinumStars &&
     meetsPlatinumContributors
   ) {
@@ -138,23 +208,23 @@ export function evaluateContributorBadge(metrics: UserRepoMetrics): EvaluationRe
   if (highestLevel === null) {
     nextLevelProgress = {
       nextLevel: "bronze",
-      percent: Math.min(100, Math.round((prCount / 1) * 100)),
-      missingRequirements: [`Need 1 merged PR (current: ${prCount})`],
+      percent: Math.min(100, Math.round((prCount / bronzeMinPRs) * 100)),
+      missingRequirements: [`Need ${bronzeMinPRs} merged PR (current: ${prCount})`],
     };
   } else if (highestLevel === "bronze") {
     nextLevelProgress = {
       nextLevel: "silver",
-      percent: Math.min(100, Math.round((prCount / 5) * 100)),
-      missingRequirements: [`Need 5 merged PRs (current: ${prCount})`],
+      percent: Math.min(100, Math.round((prCount / silverMinPRs) * 100)),
+      missingRequirements: [`Need ${silverMinPRs} merged PRs (current: ${prCount})`],
     };
   } else if (highestLevel === "silver") {
-    const prPct = Math.min(1, prCount / 15);
-    const revPct = Math.min(1, reviewCount / 5);
-    const starPct = Math.min(1, metrics.repoStars / APP_CONFIG.MIN_STARS_FOR_GOLD);
+    const prPct = Math.min(1, prCount / goldMinPRs);
+    const revPct = Math.min(1, reviewCount / goldMinReviews);
+    const starPct = Math.min(1, metrics.repoStars / goldMinStars);
     const missing: string[] = [];
-    if (prCount < 15) missing.push(`Need 15 merged PRs (current: ${prCount})`);
-    if (reviewCount < 5) missing.push(`Need 5 code reviews (current: ${reviewCount})`);
-    if (!meetsGoldStars) missing.push(`Repo needs ${APP_CONFIG.MIN_STARS_FOR_GOLD} stars (current: ${metrics.repoStars})`);
+    if (prCount < goldMinPRs) missing.push(`Need ${goldMinPRs} merged PRs (current: ${prCount})`);
+    if (reviewCount < goldMinReviews) missing.push(`Need ${goldMinReviews} code reviews (current: ${reviewCount})`);
+    if (!meetsGoldStars) missing.push(`Repo needs ${goldMinStars} stars (current: ${metrics.repoStars})`);
 
     nextLevelProgress = {
       nextLevel: "gold",
@@ -162,15 +232,15 @@ export function evaluateContributorBadge(metrics: UserRepoMetrics): EvaluationRe
       missingRequirements: missing,
     };
   } else if (highestLevel === "gold") {
-    const prPct = Math.min(1, prCount / 30);
-    const revPct = Math.min(1, reviewCount / 20);
-    const timePct = Math.min(1, activityMonths / 6);
+    const prPct = Math.min(1, prCount / platMinPRs);
+    const revPct = Math.min(1, reviewCount / platMinReviews);
+    const timePct = Math.min(1, activityMonths / platMinMonths);
     const missing: string[] = [];
-    if (prCount < 30) missing.push(`Need 30 merged PRs (current: ${prCount})`);
-    if (reviewCount < 20) missing.push(`Need 20 code reviews (current: ${reviewCount})`);
-    if (activityMonths < 6) missing.push(`Need 6+ months of activity (current: ${activityMonths} months)`);
-    if (!meetsPlatinumStars) missing.push(`Repo needs ${APP_CONFIG.MIN_STARS_FOR_PLATINUM} stars (current: ${metrics.repoStars})`);
-    if (!meetsPlatinumContributors) missing.push(`Repo needs ${APP_CONFIG.MIN_CONTRIBUTORS_FOR_PLATINUM} contributors (current: ${metrics.repoContributorCount})`);
+    if (prCount < platMinPRs) missing.push(`Need ${platMinPRs} merged PRs (current: ${prCount})`);
+    if (reviewCount < platMinReviews) missing.push(`Need ${platMinReviews} code reviews (current: ${reviewCount})`);
+    if (activityMonths < platMinMonths) missing.push(`Need ${platMinMonths}+ months of activity (current: ${activityMonths} months)`);
+    if (!meetsPlatinumStars) missing.push(`Repo needs ${platMinStars} stars (current: ${metrics.repoStars})`);
+    if (!meetsPlatinumContributors) missing.push(`Repo needs ${platMinContributors} contributors (current: ${metrics.repoContributorCount})`);
 
     nextLevelProgress = {
       nextLevel: "platinum",

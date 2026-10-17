@@ -12,7 +12,13 @@
 import db from "@/lib/db";
 import { verifyCredential, SignedCredential } from "@/lib/crypto/signing";
 import { hashIp } from "@/lib/crypto/ip-hash";
-import { verifyCache } from "@/lib/cache/lru";
+import { verifyCache, githubRecheckCache } from "@/lib/cache/lru";
+
+export interface LiveRecheckResult {
+  success: boolean;
+  status: "verified" | "unchecked" | "failed";
+  note: string;
+}
 
 export interface DetailedVerificationResult {
   valid: boolean;
@@ -24,6 +30,7 @@ export interface DetailedVerificationResult {
     signatureValid: boolean;
     hashMatches: boolean;
     evidenceRechecked: boolean;
+    evidenceStatus?: "verified" | "unchecked" | "failed";
     evidenceRecheckNote?: string;
   };
   details: {
@@ -47,15 +54,74 @@ export interface DetailedVerificationResult {
 }
 
 /**
- * Re-checks evidence PRs against GitHub.
- * Returns true if evidence is verified, false if PR is missing/closed.
+ * Executes fetch with exponential backoff for rate-limited requests.
  */
-async function liveRecheckGitHubPRs(prUrls?: string[]): Promise<{
-  success: boolean;
-  note: string;
-}> {
+async function fetchWithRetry(
+  url: string,
+  retries = 2,
+  baseDelayMs = 50
+): Promise<Response> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": "Hallmark-Verifier/1.0",
+          Accept: "application/vnd.github.v3+json",
+        },
+      });
+
+      const remaining = res.headers.get("x-ratelimit-remaining");
+      const isRateLimited =
+        res.status === 429 || (res.status === 403 && remaining === "0");
+
+      if (isRateLimited && attempt < retries) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, baseDelayMs * Math.pow(2, attempt))
+        );
+        continue;
+      }
+
+      return res;
+    } catch (err) {
+      if (attempt < retries) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, baseDelayMs * Math.pow(2, attempt))
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error("Max fetch retries exceeded");
+}
+
+/**
+ * Re-checks evidence PRs against GitHub.
+ * Returns:
+ *   - "verified": PR confirmed merged on GitHub
+ *   - "unchecked": Rate-limited or network timeout (graceful degradation, does not fail badge)
+ *   - "failed": PR confirmed missing (404) or unmerged
+ *
+ * Results are cached per credential in githubRecheckCache with a TTL.
+ */
+export async function liveRecheckGitHubPRs(
+  credentialId: string,
+  prUrls?: string[]
+): Promise<LiveRecheckResult> {
+  const cacheKey = `gh_recheck_${credentialId}`;
+  const cached = githubRecheckCache.get(cacheKey) as LiveRecheckResult | undefined;
+  if (cached) {
+    return cached;
+  }
+
   if (!prUrls || prUrls.length === 0) {
-    return { success: true, note: "No specific PR URLs in evidence to re-check." };
+    const res: LiveRecheckResult = {
+      success: true,
+      status: "verified",
+      note: "No specific PR URLs in evidence to re-check.",
+    };
+    githubRecheckCache.set(cacheKey, res, 3600);
+    return res;
   }
 
   // Pick up to 2 PRs to re-check to avoid API rate limits
@@ -70,30 +136,62 @@ async function liveRecheckGitHubPRs(prUrls?: string[]): Promise<{
       const [, owner, repo, prNumber] = match;
       const apiUrl = `https://api.github.com/repos/${owner}/${repo}/pulls/${prNumber}`;
 
-      const res = await fetch(apiUrl, {
-        headers: {
-          "User-Agent": "Hallmark-Verifier/1.0",
-          Accept: "application/vnd.github.v3+json",
-        },
-      });
+      const res = await fetchWithRetry(apiUrl);
+
+      const remaining = res.headers.get("x-ratelimit-remaining");
+      if (res.status === 429 || (res.status === 403 && remaining === "0")) {
+        // Rate-limited: gracefully degrade to "unchecked"
+        const uncheckedResult: LiveRecheckResult = {
+          success: true,
+          status: "unchecked",
+          note: "GitHub API rate limit reached; live evidence re-check deferred (status: unchecked).",
+        };
+        // Cache unchecked result for 5 minutes
+        githubRecheckCache.set(cacheKey, uncheckedResult, 300);
+        return uncheckedResult;
+      }
 
       if (res.status === 404) {
-        return { success: false, note: `Pull request ${url} was not found on GitHub.` };
+        const failedResult: LiveRecheckResult = {
+          success: false,
+          status: "failed",
+          note: `Pull request ${url} was not found on GitHub.`,
+        };
+        githubRecheckCache.set(cacheKey, failedResult, 3600);
+        return failedResult;
       }
 
       if (res.ok) {
-        const prData = await res.json() as { merged?: boolean; state?: string };
+        const prData = (await res.json()) as { merged?: boolean; state?: string };
         if (!prData.merged) {
-          return { success: false, note: `Pull request ${url} is marked as unmerged.` };
+          const failedResult: LiveRecheckResult = {
+            success: false,
+            status: "failed",
+            note: `Pull request ${url} is marked as unmerged.`,
+          };
+          githubRecheckCache.set(cacheKey, failedResult, 3600);
+          return failedResult;
         }
       }
     } catch {
-      // Network or rate limit error -> non-fatal, return could_not_recheck
-      return { success: true, note: "GitHub re-check skipped due to network/rate limits." };
+      // Network error -> graceful degradation to "unchecked"
+      const uncheckedResult: LiveRecheckResult = {
+        success: true,
+        status: "unchecked",
+        note: "GitHub re-check skipped due to network timeout or rate limits (status: unchecked).",
+      };
+      githubRecheckCache.set(cacheKey, uncheckedResult, 300);
+      return uncheckedResult;
     }
   }
 
-  return { success: true, note: "Verified against live GitHub Pull Request records." };
+  const verifiedResult: LiveRecheckResult = {
+    success: true,
+    status: "verified",
+    note: "Verified against live GitHub Pull Request records.",
+  };
+  githubRecheckCache.set(cacheKey, verifiedResult, 3600);
+  return verifiedResult;
 }
 
 /**
@@ -135,9 +233,9 @@ export async function verifyCredentialById(
   // 2. Check revocation
   const isRevoked = Boolean(credentialRecord.revokedAt);
 
-  // 3. Live GitHub evidence re-check
+  // 3. Live GitHub evidence re-check with TTL caching & graceful degradation
   const evidence = signed.credentialSubject.achievement.evidence;
-  const ghRecheck = await liveRecheckGitHubPRs(evidence.prUrls);
+  const ghRecheck = await liveRecheckGitHubPRs(credentialId, evidence.prUrls);
 
   // Determine overall status
   let status: DetailedVerificationResult["status"] = "verified";
@@ -149,9 +247,13 @@ export async function verifyCredentialById(
   } else if (!cryptoResult.valid) {
     status = "tampered";
     overallValid = false;
-  } else if (!ghRecheck.success) {
+  } else if (ghRecheck.status === "failed") {
     status = "could_not_recheck";
     overallValid = false;
+  } else {
+    // Both "verified" and "unchecked" maintain valid status
+    status = "verified";
+    overallValid = true;
   }
 
   const result: DetailedVerificationResult = {
@@ -163,7 +265,8 @@ export async function verifyCredentialById(
     checks: {
       signatureValid: cryptoResult.signatureValid,
       hashMatches: cryptoResult.hashMatches,
-      evidenceRechecked: ghRecheck.success,
+      evidenceRechecked: ghRecheck.status === "verified",
+      evidenceStatus: ghRecheck.status,
       evidenceRecheckNote: ghRecheck.note,
     },
     details: {
