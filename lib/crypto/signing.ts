@@ -120,9 +120,9 @@ export function bytesToBase58Btc(bytes: Uint8Array): string {
   if (bytes.length === 0) return "";
   const digits: number[] = [0];
   for (let i = 0; i < bytes.length; i++) {
-    let carry = bytes[i];
+    let carry = bytes[i] ?? 0;
     for (let j = 0; j < digits.length; j++) {
-      carry += digits[j] << 8;
+      carry += (digits[j] ?? 0) << 8;
       digits[j] = carry % 58;
       carry = (carry / 58) | 0;
     }
@@ -133,10 +133,13 @@ export function bytesToBase58Btc(bytes: Uint8Array): string {
   }
   let str = "";
   for (let i = 0; i < bytes.length && bytes[i] === 0; i++) {
-    str += BASE58_ALPHABET[0];
+    str += BASE58_ALPHABET[0]!;
   }
   for (let i = digits.length - 1; i >= 0; i--) {
-    str += BASE58_ALPHABET[digits[i]];
+    const digit = digits[i];
+    if (digit !== undefined) {
+      str += BASE58_ALPHABET[digit] ?? "";
+    }
   }
   return str;
 }
@@ -149,13 +152,14 @@ export function base58BtcToBytes(str: string): Uint8Array {
   const bytes: number[] = [0];
   for (let i = 0; i < str.length; i++) {
     const char = str[i];
+    if (!char) continue;
     const value = BASE58_ALPHABET.indexOf(char);
     if (value === -1) {
       throw new Error(`Invalid base58 character: ${char}`);
     }
     let carry = value;
     for (let j = 0; j < bytes.length; j++) {
-      carry += bytes[j] * 58;
+      carry += (bytes[j] ?? 0) * 58;
       bytes[j] = carry & 0xff;
       carry >>= 8;
     }
@@ -241,33 +245,51 @@ export interface SignOptions {
 /**
  * Signs an unsigned credential with a Signer instance or Ed25519 private key seed.
  * By default creates a W3C Data Integrity Proof (eddsa-jcs-2022 cryptosuite).
- *
- * @param credential         - The credential WITHOUT a proof field
- * @param signerOrPrivateKey - Signer instance OR base64url-encoded 32-byte Ed25519 private key seed
- * @param keyIdOrAppUrl      - Key ID (when using privateKey string) OR appUrl (when using Signer)
- * @param maybeAppUrl        - Base URL of the issuer (when using privateKey string)
- * @param options            - Optional proof suite configuration
- * @returns { signed, contentHash } — the signed credential and its content hash
  */
+export async function signCredential(
+  credential: UnsignedCredential,
+  signer: { keyId: string; sign: (data: Uint8Array) => Promise<Uint8Array> },
+  appUrl?: string,
+  options?: SignOptions
+): Promise<{ signed: SignedCredential; contentHash: string }>;
+export async function signCredential(
+  credential: UnsignedCredential,
+  privateKey: string,
+  keyId?: string,
+  appUrl?: string,
+  options?: SignOptions
+): Promise<{ signed: SignedCredential; contentHash: string }>;
 export async function signCredential(
   credential: UnsignedCredential,
   signerOrPrivateKey:
     | { keyId: string; sign: (data: Uint8Array) => Promise<Uint8Array> }
     | string,
   keyIdOrAppUrl?: string,
-  maybeAppUrl?: string,
-  options?: SignOptions
+  maybeAppUrlOrOptions?: string | SignOptions,
+  maybeOptions?: SignOptions
 ): Promise<{ signed: SignedCredential; contentHash: string }> {
   const isSignerObject =
     typeof signerOrPrivateKey === "object" && "sign" in signerOrPrivateKey;
 
-  const keyId = isSignerObject
-    ? signerOrPrivateKey.keyId
-    : keyIdOrAppUrl ?? "key-1";
+  let keyId: string;
+  let appUrl: string;
+  let options: SignOptions | undefined;
 
-  const appUrl = isSignerObject
-    ? keyIdOrAppUrl ?? "http://localhost:3000"
-    : maybeAppUrl ?? "http://localhost:3000";
+  if (isSignerObject) {
+    keyId = signerOrPrivateKey.keyId;
+    appUrl = keyIdOrAppUrl ?? "http://localhost:3000";
+    options =
+      typeof maybeAppUrlOrOptions === "object"
+        ? maybeAppUrlOrOptions
+        : maybeOptions;
+  } else {
+    keyId = keyIdOrAppUrl ?? "key-1";
+    appUrl =
+      typeof maybeAppUrlOrOptions === "string"
+        ? maybeAppUrlOrOptions
+        : "http://localhost:3000";
+    options = maybeOptions;
+  }
 
   const suite = options?.suite ?? "eddsa-jcs-2022";
   const created = options?.created ?? new Date().toISOString();

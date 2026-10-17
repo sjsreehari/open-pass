@@ -19,7 +19,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import type { SignedCredential } from "../lib/crypto/signing";
-import { verifyCredential, base64urlToBytes, bytesToBase64url } from "../lib/crypto/signing";
+import { verifyCredential, hashCredential, base64urlToBytes, bytesToBase64url } from "../lib/crypto/signing";
 
 const BOLD = "\x1b[1m";
 const GREEN = "\x1b[32m";
