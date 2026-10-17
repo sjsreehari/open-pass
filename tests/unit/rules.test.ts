@@ -170,6 +170,90 @@ describe("Contributor Rules Engine & Anti-Gaming", () => {
       expect(result.highestLevel).toBe("platinum");
       expect(result.levelsEarned).toEqual(["bronze", "silver", "gold", "platinum"]);
     });
+
+    it("rejects evaluation when GitHub account age is below threshold", () => {
+      const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+      const metrics: UserRepoMetrics = {
+        ...baseMetrics,
+        userAccountCreatedAt: fiveDaysAgo,
+        mergedPRs: [createPR()],
+      };
+
+      const result = evaluateContributorBadge(metrics, { minAccountAgeDays: 30 });
+      expect(result.eligible).toBe(false);
+      expect(result.highestLevel).toBeNull();
+      expect(result.criteriaMet).toContain("below the minimum required threshold of 30 days");
+    });
+
+    it("allows evaluation when GitHub account age exceeds threshold", () => {
+      const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+      const metrics: UserRepoMetrics = {
+        ...baseMetrics,
+        userAccountCreatedAt: ninetyDaysAgo,
+        mergedPRs: [createPR()],
+      };
+
+      const result = evaluateContributorBadge(metrics, { minAccountAgeDays: 30 });
+      expect(result.eligible).toBe(true);
+      expect(result.highestLevel).toBe("bronze");
+    });
+
+    it("applies configurable thresholds from ContributorRulesConfig / BadgeRule", () => {
+      const prs = [createPR({ number: 1 }), createPR({ number: 2 })];
+      const metrics: UserRepoMetrics = {
+        ...baseMetrics,
+        mergedPRs: prs,
+      };
+
+      // Custom rule: Bronze requires 3 PRs instead of 1
+      const customConfig = {
+        tiers: {
+          bronze: { minPRs: 3 },
+        },
+      };
+
+      const resultBefore = evaluateContributorBadge(metrics, customConfig);
+      expect(resultBefore.eligible).toBe(false);
+      expect(resultBefore.highestLevel).toBeNull();
+      expect(resultBefore.nextLevelProgress?.missingRequirements).toContain(
+        "Need 3 merged PR (current: 2)"
+      );
+
+      // Now with 3 PRs
+      const threePRs = [...prs, createPR({ number: 3 })];
+      const resultAfter = evaluateContributorBadge(
+        { ...metrics, mergedPRs: threePRs },
+        customConfig
+      );
+      expect(resultAfter.eligible).toBe(true);
+      expect(resultAfter.highestLevel).toBe("bronze");
+    });
+  });
+
+  describe("self-merge anti-gaming filter", () => {
+    it("rejects PRs where merger == author", () => {
+      const selfMergedPR = createPR({
+        authorLogin: "alice",
+        mergedByLogin: "alice",
+      });
+      const peerMergedPR = createPR({
+        authorLogin: "alice",
+        mergedByLogin: "bob",
+      });
+
+      const valid = filterLegitimatePRs([selfMergedPR, peerMergedPR], "alice");
+      expect(valid.length).toBe(1);
+      expect(valid[0]?.mergedByLogin).toBe("bob");
+    });
+
+    it("handles case-insensitive login matching for merger == author", () => {
+      const selfMergedPR = createPR({
+        authorLogin: "Alice",
+        mergedByLogin: "ALICE",
+      });
+      const valid = filterLegitimatePRs([selfMergedPR], "alice");
+      expect(valid.length).toBe(0);
+    });
   });
 
   describe("calculateActivityMonths", () => {
