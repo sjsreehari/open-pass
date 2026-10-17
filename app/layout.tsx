@@ -1,12 +1,35 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Pixelify_Sans, Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { APP_CONFIG } from "@/config/app";
 import Link from "next/link";
-import { ShieldCheck, Github, ExternalLink } from "lucide-react";
+import { ThemeProvider, ThemeToggle } from "@/components/ui/ThemeProvider";
+import { WindowProvider } from "@/components/ui/WindowContext";
+import { ToastProvider } from "@/components/ui/Toast";
+import { DockBar } from "@/components/ui/DockBar";
+import { Ribbon } from "@/components/ui/Ribbon";
+import { KeyboardShortcutsModal } from "@/components/ui/KeyboardShortcutsModal";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
+const pixelify = Pixelify_Sans({
+  subsets: ["latin"],
+  variable: "--font-display",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-body",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "700"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -14,30 +37,17 @@ export const metadata: Metadata = {
     template: `%s | ${APP_CONFIG.APP_NAME}`,
   },
   description:
-    "Cryptographically verifiable badges for open source contributions. Signed with Ed25519, verified in public.",
+    "The badge image is not the proof. Cryptographically verifiable badges for open source contributions. Signed with Ed25519, verified in public.",
   keywords: [
     "open source",
     "verifiable badges",
     "github credentials",
     "ed25519",
     "w3c verifiable credentials",
-    "open badges",
+    "open badges 3.0",
+    "neo-brutalism",
   ],
   authors: [{ name: "Hallmark Team" }],
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    title: `${APP_CONFIG.APP_NAME} — ${APP_CONFIG.TAGLINE}`,
-    description:
-      "Cryptographically verifiable badges for open source contributions. Signed with Ed25519, verified in public.",
-    siteName: APP_CONFIG.APP_NAME,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${APP_CONFIG.APP_NAME} — ${APP_CONFIG.TAGLINE}`,
-    description: "Verifiable credentials for open source developers.",
-  },
 };
 
 export default function RootLayout({
@@ -46,103 +56,204 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${outfit.variable}`}>
-      <body className="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500/20 selection:text-cyan-200">
-        {/* Top subtle glow bar */}
-        <div className="h-1 w-full bg-gradient-to-r from-cyan-500 via-amber-400 to-indigo-500" />
+    <html
+      lang="en"
+      className={`${pixelify.variable} ${spaceGrotesk.variable} ${spaceMono.variable}`}
+    >
+      <body className="min-h-screen flex flex-col font-sans selection:bg-ink selection:text-hazard">
+        <ThemeProvider>
+          <WindowProvider>
+            <ToastProvider>
+              {/* ─── Top Nav Bar ────────────────────────────────────────── */}
+              <header className="sticky top-0 z-40 bg-ink text-paper border-b-3 border-ink select-none">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+                  {/* Brand Logo */}
+                  <Link href="/" className="flex items-center gap-3 group shrink-0">
+                    <div className="w-8 h-8 bg-paper flex items-center justify-center border-2 border-paper group-hover:bg-hazard transition-colors">
+                      <span className="font-display font-black text-ink text-xl leading-none">
+                        ❖
+                      </span>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-display text-xl sm:text-2xl font-black tracking-widest text-paper uppercase leading-none">
+                        HALLMARK
+                      </span>
+                      <span className="text-[9px] font-mono tracking-widest text-hazard uppercase leading-none mt-1">
+                        OPEN VERIFIABLE CREDENTIALS
+                      </span>
+                    </div>
+                  </Link>
 
-        {/* Header Navigation */}
-        <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-                <ShieldCheck className="w-5 h-5 text-slate-950 stroke-[2.5]" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-outfit font-bold text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
-                  {APP_CONFIG.APP_NAME}
-                </span>
-                <span className="text-[10px] uppercase font-mono tracking-widest text-cyan-400 -mt-1">
-                  Verifiable Proof
-                </span>
-              </div>
-            </Link>
+                  {/* Segmented Box Nav (Desktop) */}
+                  <nav className="hidden md:flex items-center border-2 border-paper bg-ink p-1">
+                    <Link
+                      href="/"
+                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-paper hover:bg-hazard hover:text-ink transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="w-2 h-2 bg-hazard inline-block" />
+                      <span>Overview</span>
+                    </Link>
+                    <Link
+                      href="/v/octo-react-gold"
+                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-paper hover:bg-hazard hover:text-ink transition-colors flex items-center gap-1.5"
+                    >
+                      <span>Verify</span>
+                    </Link>
+                    <Link
+                      href="/r/facebook/react"
+                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-paper hover:bg-hazard hover:text-ink transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="w-2 h-2 rounded-full border border-current inline-block" />
+                      <span>Explore</span>
+                    </Link>
+                    <Link
+                      href="/docs"
+                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-paper hover:bg-hazard hover:text-ink transition-colors flex items-center gap-1.5"
+                    >
+                      <span className="w-2 h-2 border border-current inline-block" />
+                      <span>Docs</span>
+                    </Link>
+                    <Link
+                      href="/design"
+                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-hazard bg-ink hover:bg-hazard hover:text-ink border-l border-paper/40 transition-colors"
+                    >
+                      ⚡ Design System
+                    </Link>
+                  </nav>
 
-            <nav className="flex items-center gap-6 text-sm font-medium text-slate-300">
-              <Link href="/#how-it-works" className="hover:text-white transition-colors hidden md:inline">
-                How It Works
-              </Link>
-              <Link href="/#gallery" className="hover:text-white transition-colors hidden sm:inline">
-                Badges
-              </Link>
-              <Link href="/docs" className="hover:text-white transition-colors">
-                Docs
-              </Link>
-              <Link
-                href="/.well-known/keys.json"
-                target="_blank"
-                className="hover:text-white transition-colors text-xs font-mono text-slate-400 hover:text-cyan-400 hidden lg:inline"
-              >
-                keys.json
-              </Link>
+                  {/* Right Header Actions */}
+                  <div className="flex items-center gap-3">
+                    <ThemeToggle />
 
-              <div className="flex items-center gap-3 pl-2 border-l border-slate-800">
-                <a
-                  href={`https://github.com/${APP_CONFIG.GITHUB_REPO}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border border-slate-700 bg-slate-900/60 hover:border-slate-500 hover:bg-slate-800 transition-all"
-                  aria-label="Star on GitHub"
-                >
-                  <Github className="w-3.5 h-3.5" />
-                  <span className="font-medium">Star</span>
-                </a>
+                    <Link
+                      href="/dashboard"
+                      className="px-4 py-2 bg-hazard text-ink border-2 border-ink font-mono text-xs font-black uppercase tracking-wider shadow-brutal-btn flex items-center gap-1.5"
+                    >
+                      <span>CONNECT GITHUB</span>
+                      <span>→</span>
+                    </Link>
+                  </div>
+                </div>
+              </header>
 
-                <Link
-                  href="/dashboard"
-                  className="px-4 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-outfit shadow-sm shadow-cyan-500/20 transition-all hover:shadow-cyan-500/40"
-                >
-                  Dashboard
-                </Link>
-              </div>
-            </nav>
-          </div>
-        </header>
+              {/* ─── Top Permanent Ribbon ─────────────────────────────────── */}
+              <Ribbon
+                items={[
+                  "LIVE VERIFICATION",
+                  "ED25519",
+                  "OPEN BADGES 3.0",
+                  "NO TRUST REQUIRED",
+                  "RFC 8785 JCS",
+                  "THE BADGE IMAGE IS NOT THE PROOF",
+                ]}
+                direction="left"
+                speed={26}
+                bg="bg-hazard text-ink"
+                border={true}
+              />
 
-        {/* Main Content Area */}
-        <main className="flex-1">{children}</main>
+              {/* ─── Main Content Shell ──────────────────────────────────── */}
+              <main className="flex-1 w-full">{children}</main>
 
-        {/* Global Footer */}
-        <footer className="border-t border-slate-800/80 bg-slate-950 py-12 text-sm text-slate-400">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-cyan-400" />
-              <span>
-                {APP_CONFIG.APP_NAME} &copy; {APP_CONFIG.LICENSE_YEAR}. MIT License.
-              </span>
-            </div>
+              {/* ─── Heavy Brutalist Footer ──────────────────────────────── */}
+              <footer className="border-t-3 border-ink bg-ink text-paper py-14 select-none">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-10">
+                    {/* Brand Column */}
+                    <div className="md:col-span-2 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-paper flex items-center justify-center border-2 border-paper">
+                          <span className="font-display font-black text-ink text-xl">❖</span>
+                        </div>
+                        <span className="font-display text-2xl font-black tracking-widest uppercase">
+                          HALLMARK
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs text-paper/75 uppercase tracking-wide max-w-sm">
+                        Open-source verifiable credentials for open source contributors. Signed with Ed25519. Verified without trust.
+                      </p>
+                      <div className="inline-block p-2 border-2 border-dashed border-paper/40 font-mono text-[10px] text-hazard uppercase">
+                        &quot;The badge image is not the proof.&quot;
+                      </div>
+                    </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-xs text-slate-400">
-              <Link href="/.well-known/keys.json" className="hover:text-cyan-400 transition-colors">
-                Public Keys (.well-known)
-              </Link>
-              <Link href="/docs/verification-spec" className="hover:text-cyan-400 transition-colors">
-                Verification Spec
-              </Link>
-              <Link href="/docs/api" className="hover:text-cyan-400 transition-colors">
-                Public API
-              </Link>
-              <a
-                href={`https://github.com/${APP_CONFIG.GITHUB_REPO}`}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-cyan-400 transition-colors inline-flex items-center gap-1"
-              >
-                GitHub <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </div>
-        </footer>
+                    {/* Product Links */}
+                    <div className="space-y-3 font-mono text-xs">
+                      <h4 className="font-bold text-hazard uppercase tracking-wider">Product</h4>
+                      <ul className="space-y-2 text-paper/80">
+                        <li><Link href="/" className="hover:text-hazard">Overview</Link></li>
+                        <li><Link href="/v/octo-react-gold" className="hover:text-hazard">Live Verification</Link></li>
+                        <li><Link href="/r/facebook/react" className="hover:text-hazard">Leaderboards</Link></li>
+                        <li><Link href="/dashboard" className="hover:text-hazard">Dashboard</Link></li>
+                        <li><Link href="/design" className="hover:text-hazard">Design System</Link></li>
+                      </ul>
+                    </div>
+
+                    {/* Developer Links */}
+                    <div className="space-y-3 font-mono text-xs">
+                      <h4 className="font-bold text-hazard uppercase tracking-wider">Developers</h4>
+                      <ul className="space-y-2 text-paper/80">
+                        <li><Link href="/docs" className="hover:text-hazard">Documentation</Link></li>
+                        <li><Link href="/docs/api" className="hover:text-hazard">API Reference</Link></li>
+                        <li><Link href="/docs/verification-spec" className="hover:text-hazard">VC Specification</Link></li>
+                        <li><Link href="/.well-known/keys.json" className="hover:text-hazard">Public Keys JWKS</Link></li>
+                        <li><Link href="/.well-known/revocations.json" className="hover:text-hazard">Revocation List</Link></li>
+                      </ul>
+                    </div>
+
+                    {/* Newsletter / Stay Updated */}
+                    <div className="space-y-3 font-mono text-xs">
+                      <h4 className="font-bold text-hazard uppercase tracking-wider">Stay Updated</h4>
+                      <div className="flex border-2 border-paper">
+                        <input
+                          type="email"
+                          placeholder="Enter your email"
+                          className="bg-ink text-paper px-3 py-2 text-xs font-mono outline-none w-full"
+                          aria-label="Email for updates"
+                        />
+                        <button
+                          type="button"
+                          className="px-3 bg-primary text-paper hover:bg-primary-hover font-bold"
+                          aria-label="Submit newsletter subscription"
+                        >
+                          →
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-paper/60 uppercase">
+                        Press ? anywhere for keyboard shortcuts.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Bottom Strip */}
+                  <div className="pt-8 border-t border-paper/20 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-paper/70">
+                    <div>
+                      © 2026 HALLMARK. Open source (MIT). Built for a more verifiable internet.
+                    </div>
+                    <div className="flex items-center gap-6">
+                      <Link href="/docs" className="hover:text-hazard">Privacy Policy</Link>
+                      <Link href="/docs" className="hover:text-hazard">Terms of Service</Link>
+                      <a
+                        href="https://github.com/your-org/hallmark"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-hazard"
+                      >
+                        GitHub ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </footer>
+
+              {/* Floating Bottom Dock for Minimized Windows */}
+              <DockBar />
+
+              {/* Global Keyboard Shortcuts Modal */}
+              <KeyboardShortcutsModal />
+            </ToastProvider>
+          </WindowProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
