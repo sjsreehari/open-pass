@@ -21,7 +21,12 @@ export function canonicalize(value: unknown): string {
 
 function serializeValue(value: unknown): string {
   if (value === null) return "null";
-  if (value === undefined) return "null"; // JSON: undefined → null
+  if (value === undefined) return "null";
+  if (typeof value === "object" && typeof (value as { toJSON?: unknown }).toJSON === "function") {
+    value = (value as { toJSON: () => unknown }).toJSON();
+  }
+  if (value === null) return "null";
+  if (value === undefined) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
   if (typeof value === "number") return serializeNumber(value);
   if (typeof value === "string") return serializeString(value);
@@ -80,20 +85,28 @@ function serializeString(str: string): string {
 
 function serializeArray(arr: unknown[]): string {
   if (arr.length === 0) return "[]";
-  const items = arr.map((item) => serializeValue(item));
+  const items = arr.map((item) => {
+    if (item === undefined || typeof item === "symbol") {
+      return "null";
+    }
+    return serializeValue(item);
+  });
   return "[" + items.join(",") + "]";
 }
 
 function serializeObject(obj: Record<string, unknown>): string {
-  // Sort keys by Unicode code point order (lexicographic)
   const sortedKeys = Object.keys(obj).sort();
-  if (sortedKeys.length === 0) return "{}";
+  const pairs: string[] = [];
 
-  const pairs = sortedKeys.map((key) => {
+  for (const key of sortedKeys) {
+    const val = obj[key];
+    if (val === undefined || typeof val === "symbol") {
+      continue;
+    }
     const serializedKey = serializeString(key);
-    const serializedValue = serializeValue(obj[key]);
-    return serializedKey + ":" + serializedValue;
-  });
+    const serializedValue = serializeValue(val);
+    pairs.push(serializedKey + ":" + serializedValue);
+  }
 
   return "{" + pairs.join(",") + "}";
 }
