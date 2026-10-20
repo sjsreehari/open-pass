@@ -2,14 +2,12 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { APP_CONFIG } from "@/config/app";
 import { Button } from "@/components/ui/Button";
-import { Window } from "@/components/ui/Window";
 import { HeroIllustration } from "@/components/landing/HeroIllustration";
 import {
   GitProofIllustration,
   CryptographicSigningIllustration,
   UniversalProofIllustration,
 } from "@/components/landing/FeatureIllustrations";
-import { StreamlinedProofLab } from "@/components/landing/StreamlinedProofLab";
 
 export const metadata: Metadata = {
   title: `${APP_CONFIG.APP_NAME} — Verified proof of your open source work`,
@@ -18,13 +16,6 @@ export const metadata: Metadata = {
 };
 
 export default function LandingPage() {
-  const verifiedRepos = [
-    { name: "facebook/react", role: "Contributor & Maintainer Badges", count: "14.2K", path: "/r/facebook/react" },
-    { name: "vercel/next.js", role: "Core & Community Badges", count: "11.8K", path: "/r/facebook/react" },
-    { name: "tailwindlabs/tailwindcss", role: "Verified Stylist Badges", count: "8.4K", path: "/r/facebook/react" },
-    { name: "prisma/prisma", role: "Database Engineering Badges", count: "5.6K", path: "/r/facebook/react" },
-  ];
-
   return (
     <div className="space-y-16 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-hidden">
       {/* ─── Hero Section ─────────────────────────────────────────────────── */}
@@ -166,86 +157,42 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Signature Feature: Streamlined Proof Lab ──────────────────────── */}
-      <section>
-        <StreamlinedProofLab />
-      </section>
+      {/* ─── Call to Action Banner ─────────────────────────────────────────── */}
+      <section className="border-3 border-ink bg-paper p-8 sm:p-12 shadow-brutal-xl relative overflow-hidden">
+        <div className="max-w-3xl mx-auto text-center space-y-5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-hazard border-2 border-ink text-ink font-mono text-xs font-black uppercase shadow-brutal-sm">
+            <span>❖</span>
+            <span>VERIFIABLE DEVELOPER REPUTATION</span>
+          </div>
 
-      {/* ─── Ecosystem & Verified Repositories ────────────────────────────── */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left: Verified Repositories Window */}
-        <div className="lg:col-span-7 flex">
-          <Window
-            title="VERIFIED OPEN SOURCE ECOSYSTEM"
-            id="ecosystem-window"
-            className="w-full bg-paper text-ink shadow-brutal-lg"
-            bodyBg="bg-paper"
-            headerBg="bg-paper text-ink"
-            headerActions={
-              <span className="font-mono text-[10px] font-bold text-ink uppercase">
-                TOP REPOSITORIES ▾
-              </span>
-            }
-          >
-            <div className="space-y-2.5">
-              {verifiedRepos.map((repo) => (
-                <div
-                  key={repo.name}
-                  className="flex items-center justify-between p-3 border-2 border-ink bg-white shadow-brutal-sm font-mono text-xs hover:bg-hazard/10 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-7 h-7 bg-ink text-hazard font-mono font-bold text-xs flex items-center justify-center shrink-0">
-                      ❖
-                    </div>
-                    <div>
-                      <div className="font-black text-ink">{repo.name}</div>
-                      <div className="text-[10px] text-ink/60">{repo.role}</div>
-                    </div>
-                  </div>
+          <h2 className="font-display text-3xl sm:text-5xl font-black uppercase text-ink tracking-tight leading-tight">
+            PROVE SKILLS. BUILD TRUST.<br />OWN YOUR WORK.
+          </h2>
 
-                  <div className="flex items-center gap-3">
-                    <span className="font-black text-ink text-xs bg-paper px-2 py-1 border border-ink">
-                      {repo.count} BADGES
-                    </span>
-                    <Link
-                      href={repo.path}
-                      className="px-2.5 py-1 bg-ink text-paper hover:bg-primary font-mono text-[10px] font-bold uppercase transition-colors"
-                    >
-                      EXPLORE →
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Window>
-        </div>
+          <p className="font-mono text-xs sm:text-sm text-ink/80 uppercase max-w-xl mx-auto leading-relaxed">
+            Open verifiable credentials for developers who ship real code. No vendor lock-in. No central database reliance.
+          </p>
 
-        {/* Right: Uncluttered CTA Window */}
-        <div className="lg:col-span-5 flex">
-          <Window
-            title="JOIN THE HALLMARK NETWORK"
-            id="cta-window"
-            className="w-full bg-primary text-paper shadow-brutal-xl border-3 border-ink"
-            bodyBg="bg-primary text-paper"
-            headerBg="bg-ink text-paper"
-          >
-            <div className="p-5 sm:p-7 text-center space-y-4 flex flex-col items-center justify-center min-h-[220px]">
-              <div className="w-12 h-12 bg-hazard text-ink border-2 border-ink flex items-center justify-center font-display text-2xl font-black shadow-brutal-sm">
-                ❖
-              </div>
-              <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase text-paper tracking-wide leading-tight">
-                PROVE SKILLS. BUILD TRUST.
-              </h3>
-              <p className="font-mono text-xs sm:text-sm text-paper/90 max-w-sm uppercase tracking-wider leading-relaxed">
-                Connect your GitHub account to claim cryptographic verifiable badges for your merged contributions.
-              </p>
-              <Link href="/dashboard" className="pt-2">
-                <Button variant="hazard" size="lg" className="shadow-brutal">
-                  CONNECT GITHUB →
-                </Button>
-              </Link>
-            </div>
-          </Window>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
+            <Link href="/dashboard">
+              <Button variant="hazard" size="lg" className="shadow-brutal">
+                CONNECT GITHUB →
+              </Button>
+            </Link>
+
+            <Link href="/v/octo-react-gold">
+              <Button variant="secondary" size="lg">
+                AUDIT A BADGE
+              </Button>
+            </Link>
+          </div>
+
+          {/* Guarantee Markers */}
+          <div className="flex flex-wrap items-center justify-center gap-6 pt-6 border-t-2 border-ink/20 font-mono text-[11px] text-ink/70 uppercase font-bold">
+            <span>✓ 100% Client-Side Verifiable</span>
+            <span>✓ RFC 8785 Canonical JSON</span>
+            <span>✓ Open Source (MIT)</span>
+          </div>
         </div>
       </section>
     </div>

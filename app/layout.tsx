@@ -113,12 +113,6 @@ export default function RootLayout({
                       <span className="w-2 h-2 border border-current inline-block" />
                       <span>Docs</span>
                     </Link>
-                    <Link
-                      href="/design"
-                      className="px-3.5 py-1 text-xs font-mono uppercase font-bold tracking-wider text-hazard bg-ink hover:bg-hazard hover:text-ink border-l border-paper/40 transition-colors"
-                    >
-                      ⚡ Design System
-                    </Link>
                   </nav>
 
                   {/* Right Header Actions */}
@@ -135,22 +129,6 @@ export default function RootLayout({
                   </div>
                 </div>
               </header>
-
-              {/* ─── Top Permanent Ribbon ─────────────────────────────────── */}
-              <Ribbon
-                items={[
-                  "LIVE VERIFICATION",
-                  "ED25519",
-                  "OPEN BADGES 3.0",
-                  "NO TRUST REQUIRED",
-                  "RFC 8785 JCS",
-                  "THE BADGE IMAGE IS NOT THE PROOF",
-                ]}
-                direction="left"
-                speed={26}
-                bg="bg-hazard text-ink"
-                border={true}
-              />
 
               {/* ─── Main Content Shell ──────────────────────────────────── */}
               <main className="flex-1 w-full">{children}</main>
@@ -172,9 +150,6 @@ export default function RootLayout({
                       <p className="font-mono text-xs text-paper/75 uppercase tracking-wide max-w-sm">
                         Open-source verifiable credentials for open source contributors. Signed with Ed25519. Verified without trust.
                       </p>
-                      <div className="inline-block p-2 border-2 border-dashed border-paper/40 font-mono text-[10px] text-hazard uppercase">
-                        &quot;The badge image is not the proof.&quot;
-                      </div>
                     </div>
 
                     {/* Product Links */}
@@ -183,9 +158,8 @@ export default function RootLayout({
                       <ul className="space-y-2 text-paper/80">
                         <li><Link href="/" className="hover:text-hazard">Overview</Link></li>
                         <li><Link href="/v/octo-react-gold" className="hover:text-hazard">Live Verification</Link></li>
-                        <li><Link href="/r/facebook/react" className="hover:text-hazard">Leaderboards</Link></li>
+                        <li><Link href="/r/facebook/react" className="hover:text-hazard">Explore Repos</Link></li>
                         <li><Link href="/dashboard" className="hover:text-hazard">Dashboard</Link></li>
-                        <li><Link href="/design" className="hover:text-hazard">Design System</Link></li>
                       </ul>
                     </div>
 
@@ -196,43 +170,30 @@ export default function RootLayout({
                         <li><Link href="/docs" className="hover:text-hazard">Documentation</Link></li>
                         <li><Link href="/docs/api" className="hover:text-hazard">API Reference</Link></li>
                         <li><Link href="/docs/verification-spec" className="hover:text-hazard">VC Specification</Link></li>
-                        <li><Link href="/.well-known/keys.json" className="hover:text-hazard">Public Keys JWKS</Link></li>
-                        <li><Link href="/.well-known/revocations.json" className="hover:text-hazard">Revocation List</Link></li>
+                        <li><Link href="/.well-known/keys.json" className="hover:text-hazard">Public Keys</Link></li>
                       </ul>
                     </div>
 
-                    {/* Newsletter / Stay Updated */}
+                    {/* Standards & Specs */}
                     <div className="space-y-3 font-mono text-xs">
-                      <h4 className="font-bold text-hazard uppercase tracking-wider">Stay Updated</h4>
-                      <div className="flex border-2 border-paper">
-                        <input
-                          type="email"
-                          placeholder="Enter your email"
-                          className="bg-ink text-paper px-3 py-2 text-xs font-mono outline-none w-full"
-                          aria-label="Email for updates"
-                        />
-                        <button
-                          type="button"
-                          className="px-3 bg-primary text-paper hover:bg-primary-hover font-bold"
-                          aria-label="Submit newsletter subscription"
-                        >
-                          →
-                        </button>
-                      </div>
-                      <p className="text-[10px] text-paper/60 uppercase">
-                        Press ? anywhere for keyboard shortcuts.
-                      </p>
+                      <h4 className="font-bold text-hazard uppercase tracking-wider">Standards</h4>
+                      <ul className="space-y-2 text-paper/80">
+                        <li><span className="text-paper/60">W3C VC 2.0</span></li>
+                        <li><span className="text-paper/60">Open Badges 3.0</span></li>
+                        <li><span className="text-paper/60">RFC 8785 JCS</span></li>
+                        <li><span className="text-paper/60">Ed25519 Cryptosuite</span></li>
+                      </ul>
                     </div>
                   </div>
 
                   {/* Bottom Strip */}
                   <div className="pt-8 border-t border-paper/20 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] text-paper/70">
                     <div>
-                      © 2026 HALLMARK. Open source (MIT). Built for a more verifiable internet.
+                      © 2026 HALLMARK. Open source (MIT). Cryptographically verifiable credentials.
                     </div>
                     <div className="flex items-center gap-6">
                       <Link href="/docs" className="hover:text-hazard">Privacy Policy</Link>
-                      <Link href="/docs" className="hover:text-hazard">Terms of Service</Link>
+                      <Link href="/docs" className="hover:text-hazard">Terms</Link>
                       <a
                         href="https://github.com/your-org/hallmark"
                         target="_blank"
@@ -245,9 +206,6 @@ export default function RootLayout({
                   </div>
                 </div>
               </footer>
-
-              {/* Floating Bottom Dock for Minimized Windows */}
-              <DockBar />
 
               {/* Global Keyboard Shortcuts Modal */}
               <KeyboardShortcutsModal />

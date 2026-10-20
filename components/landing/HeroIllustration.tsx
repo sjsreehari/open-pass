@@ -47,22 +47,6 @@ export const HeroIllustration: React.FC = () => {
 
       {/* Main Illustration Area */}
       <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] min-h-[300px] flex items-center justify-center bg-white border-2 border-ink p-4 crosshair-bg overflow-hidden">
-        {/* Decorative Grid Lines & Blueprint Accents */}
-        <div className="absolute inset-0 pointer-events-none opacity-30">
-          <div className="absolute top-3 left-3 font-mono text-[9px] text-ink font-bold">
-            CANONICAL: RFC 8785
-          </div>
-          <div className="absolute top-3 right-3 font-mono text-[9px] text-ink font-bold">
-            SUITE: ED25519-JCS-2022
-          </div>
-          <div className="absolute bottom-3 left-3 font-mono text-[9px] text-ink font-bold">
-            TARGET: FACEBOOK/REACT
-          </div>
-          <div className="absolute bottom-3 right-3 font-mono text-[9px] text-ink font-bold">
-            DID: KEY-ED25519:Z6MK...
-          </div>
-        </div>
-
         {/* SVG Illustration Container */}
         <svg
           viewBox="0 0 620 340"
@@ -414,21 +398,15 @@ export const HeroIllustration: React.FC = () => {
         </svg>
       </div>
 
-      {/* Bottom Explainer Note */}
-      <div className="mt-4 pt-3 border-t-2 border-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-mono text-xs">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-ink">
-            {isTampered ? "⚠ LESSON:" : "💡 HOW IT WORKS:"}
-          </span>
-          <span className="text-ink/80 text-[11px]">
-            {isTampered
-              ? "Anyone can forge a PNG image, but no one can forge an Ed25519 signature."
-              : "Credentials are mathematically bound to your identity. Verified in public without trust."}
-          </span>
-        </div>
-
-        <span className="text-[10px] font-bold uppercase tracking-wider text-primary border border-ink bg-white px-2 py-0.5 shrink-0">
-          ZERO VENDOR LOCK-IN
+      {/* Bottom Status Note */}
+      <div className="mt-3.5 pt-2.5 border-t-2 border-ink flex items-center justify-between font-mono text-[11px]">
+        <span className="text-ink/80 font-bold">
+          {isTampered
+            ? "⚠ Tampered payload fails Ed25519 signature verification."
+            : "✓ Ed25519 signature mathematically guarantees authentic proof."}
+        </span>
+        <span className="text-[10px] font-bold uppercase text-ink/60">
+          W3C VC 2.0
         </span>
       </div>
     </div>
