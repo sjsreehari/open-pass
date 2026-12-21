@@ -43,3 +43,6 @@ next-env.d.ts
 # raw Blender renders; the site serves the .webp made from them
 /public/art/*.png
 *.pem
+
+.vercel
+.env*
