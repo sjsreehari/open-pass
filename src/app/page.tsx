@@ -147,7 +147,7 @@ export default function Home() {
             <UsernameForm />
             <p className="mt-1 text-ink-soft">No sign-up. If a project has merged your code, the stamps are waiting.</p>
           </div>
-          <img src="/art/passport-front.webp" alt="" width={900} height={782} loading="lazy" className="order-first mx-auto w-[min(78%,420px)] md:order-none md:w-full" />
+          <img src="/art/passport-side.webp" alt="" width={900} height={604} loading="lazy" className="order-first mx-auto w-[min(78%,420px)] md:order-none md:w-full" />
         </section>
       </main>
     </Shell>
