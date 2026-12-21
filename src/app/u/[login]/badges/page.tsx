@@ -78,9 +78,9 @@ export default async function BadgesPage({ params, searchParams }: Props) {
       text: `${upper(b.sentence)}. Checked against GitHub on my open source passport.`,
     })),
   ];
-  // projects in passport order, so the page reads like the book
-  const order = new Map(p.visas.map((v, i) => [v.repo, i]));
-  wall.sort((a, b) => (order.get(a.group) ?? 1e6) - (order.get(b.group) ?? 1e6));
+  // the totals come first, then each project in passport order, so the page reads like the book
+  const order = new Map<string, number>([["Across every project", -1], ...p.visas.map((v, i) => [v.repo, i] as [string, number])]);
+  wall.sort((a, b) => (order.get(a.group) ?? 1e6) - (order.get(b.group) ?? 1e6) || Number(b.earned) - Number(a.earned));
 
   return (
     <Shell>
@@ -90,7 +90,7 @@ export default async function BadgesPage({ params, searchParams }: Props) {
             <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">{projects.length ? `@${login}'s badges` : "No badges yet"}</h1>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">
               {projects.length
-                ? "Each one names the project, what it's for and how many times. Put them in a README, or share them anywhere."
+                ? "Your totals across open source come first, then a badge from each project. Put them in a README, or share them anywhere."
                 : "The first one appears when a project you don't own merges your pull request."}
               {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-ink">Sample badges, made-up projects</span>}
             </p>

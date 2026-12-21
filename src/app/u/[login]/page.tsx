@@ -81,9 +81,9 @@ export default async function PassportPage({ params }: Props) {
             {p.merges > 0 && `. Mostly ${listing(p.kinds.slice(0, 3).map((k) => KIND_INFO[k.kind].label.toLowerCase()))}.`}
             {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-ink">Sample passport, made-up projects</span>}
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            {p.merges > 0 && <ShareSheet item={share} label="Share passport" className="cursor-pointer rounded-xl px-6 py-3.5 text-lg font-semibold text-white transition hover:brightness-125" />}
-            <Link href={`/@${login}/travel-back`} className="flex items-center gap-2 rounded-xl bg-[linear-gradient(105deg,#2a2f7d,#8b4590_55%,#d9594f)] px-6 py-3.5 text-lg font-semibold text-white transition hover:brightness-115">
+          <div className="mx-auto mt-6 grid max-w-md grid-cols-2 gap-3">
+            {p.merges > 0 && <ShareSheet item={share} label="Share passport" className="cursor-pointer rounded-xl bg-cover px-4 py-3.5 text-[17px] font-semibold text-white transition hover:bg-[#262d63]" />}
+            <Link href={`/@${login}/travel-back`} className={`${p.merges > 0 ? "" : "col-span-2 "}flex items-center justify-center gap-2 rounded-xl bg-[linear-gradient(105deg,#2a2f7d,#8b4590_55%,#d9594f)] px-4 py-3.5 text-[17px] font-semibold text-white transition hover:brightness-115`}>
               <svg viewBox="-13 -12 30 24" className="size-4" aria-hidden><path d={PLANE} fill="currentColor" /></svg>
               {`Travel Back ${TRAVEL_YEAR}`}
             </Link>

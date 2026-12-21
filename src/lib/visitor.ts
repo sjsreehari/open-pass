@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { isFeatured } from "./featured";
 import { GitHubError } from "./github-error";
 
 // A guard against one visitor using up our GitHub allowance by looking up
@@ -16,6 +17,7 @@ const seen = new Map<string, { since: number; logins: Set<string> }>();
 const TRUSTED = /github-camo|camo-|linkedinbot|twitterbot|slackbot|discordbot|facebookexternalhit|whatsapp|telegrambot|googlebot|bingbot/i;
 
 export async function admit(login: string): Promise<void> {
+  if (isFeatured(login)) return;
   let h: Headers;
   try {
     h = await headers();

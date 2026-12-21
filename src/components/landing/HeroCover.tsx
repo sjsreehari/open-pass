@@ -33,7 +33,7 @@ export function HeroCover() {
           The passport for code other people merged
         </h1>
         <p className="mt-6 max-w-[33rem] text-[19px] leading-relaxed text-ink-soft">
-          Every project that accepts your pull request issues you a visa and stamps it. Put the stamps in your README, and anyone can check they&apos;re real.
+          Every pull request merged into someone else&apos;s project becomes a stamp. Flip through your passport, share your badges, and anyone can check they&apos;re real.
         </p>
         <form
           noValidate

@@ -291,3 +291,22 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
   .book[data-dragging] > .book-corner { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .book-corner { transition: none; } }
+
+/* ---------- home page: featured passports and what you get ---------- */
+.feat-row { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.feat-card { overflow: hidden; border-radius: 18px; box-shadow: 0 24px 40px -28px rgba(14, 16, 48, 0.7); transition: transform 0.25s; }
+.feat-card:hover { transform: translateY(-3px); }
+.get-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px var(--color-line), 0 24px 40px -32px rgba(14, 16, 48, 0.55); transition: transform 0.25s, box-shadow 0.25s; }
+.get-card:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px #b9bed6, 0 30px 46px -30px rgba(14, 16, 48, 0.6); }
+.get-art { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; }
+@media (max-width: 900px) {
+  /* on phones the cards become a row you swipe through */
+  .feat-row, .get-row {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: -16px; padding: 4px 16px 18px; gap: 12px; scroll-padding-inline: 16px;
+  }
+  .feat-row::-webkit-scrollbar, .get-row::-webkit-scrollbar { display: none; }
+  .feat-card { flex: 0 0 min(82vw, 320px); scroll-snap-align: start; }
+  .get-row > * { flex: 0 0 min(84vw, 340px); scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { .feat-card, .get-card { transition: none; } }
