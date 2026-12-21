@@ -124,6 +124,12 @@ export default async function PassportPage({ params }: Params) {
           </div>
 
           <div>
+          {p.stamps.length > 0 && (
+            <Link href={`/@${profile.login}/badges`} className="group mb-6 block" aria-label="Open your badges">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/badge/${profile.login}.svg`} alt={`${display}'s achievement badges`} className="h-auto max-h-36 max-w-full transition group-hover:-translate-y-0.5" />
+            </Link>
+          )}
           <div className="flex flex-col gap-3 sm:flex-row">
             {p.stamps.length > 0 ? (
               <>
@@ -140,7 +146,7 @@ export default async function PassportPage({ params }: Params) {
                   href={`/@${profile.login}/badges`}
                   className="inline-flex items-center justify-center rounded-2xl bg-white px-6 py-4 text-lg font-bold text-cover ring-1 ring-[#cfd2c4] transition hover:ring-cover active:scale-[.98]"
                 >
-                  Get badges
+                  Share your badges
                 </Link>
               </>
             ) : (

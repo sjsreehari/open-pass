@@ -243,3 +243,99 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ink-in { opacity: 1; }
 }
+
+/* ---------- pin case ---------- */
+.felt {
+  background:
+    radial-gradient(120% 80% at 20% 0%, #24357a 0%, transparent 60%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 5px),
+    #16224f;
+  box-shadow: inset 0 2px 30px rgba(0, 0, 0, 0.45), 0 20px 50px -20px rgba(20, 32, 74, 0.55);
+}
+.pin-btn {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 50%;
+  --gy: 30%;
+  transform: perspective(600px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.25s ease, background-color 0.2s;
+  transform-style: preserve-3d;
+}
+.pin-btn:hover { transition: transform 0.08s linear, background-color 0.2s; }
+.pin-btn.is-active { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(227, 198, 119, 0.7); }
+.pin-btn:focus-visible { outline: 2px solid #e3c677; outline-offset: 2px; }
+.pin-btn.is-locked .pin-art { opacity: 0.55; filter: grayscale(1) brightness(0.8); }
+.pin-glare {
+  position: absolute;
+  inset: 8% 10% 20%;
+  border-radius: 50%;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.35), transparent 45%);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.pin-btn:hover .pin-glare { opacity: 1; }
+@keyframes pin-drop {
+  0% { transform: translateY(-14px) scale(1.12) rotate(-6deg); opacity: 0; }
+  60% { transform: translateY(2px) scale(0.97) rotate(1deg); opacity: 1; }
+  100% { transform: none; }
+}
+.pin-drop { animation: pin-drop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .pin-btn { transform: none !important; }
+  .pin-drop { animation: none; }
+}
+
+/* ---------- split-flap board ---------- */
+.board {
+  background: linear-gradient(180deg, #17181d, #0e0f13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 60px -30px rgba(14, 15, 19, 0.7);
+}
+.flap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.6em;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2a2c33 0 49%, #1d1f25 51% 100%);
+  color: #f3f1e8;
+  font-family: var(--font-mrz), ui-monospace, monospace;
+  font-weight: 600;
+  font-size: clamp(11px, 1.15vw, 15px);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+.flap::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.75);
+}
+.flap > span { display: block; animation: flap 0.09s ease-in; transform-origin: 50% 50%; }
+.flap[data-flip="1"] > span { animation-name: flap2; }
+@keyframes flap { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes flap2 { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.tone-go .flap { color: #7ee0a3; }
+.tone-gold .flap { color: #f5c400; }
+.tone-aurora .flap { color: #c4b5ff; }
+
+/* ---------- airport wayfinding sign ---------- */
+.gate-sign {
+  background: #f5c400;
+  color: #111;
+  box-shadow: inset 0 0 0 3px #111, 0 18px 30px -22px rgba(17, 17, 17, 0.6);
+}
+
+/* ---------- customs receipt ---------- */
+.receipt-wrap { filter: drop-shadow(0 22px 26px rgba(14, 18, 40, 0.4)); transform: rotate(-2deg); }
+.receipt {
+  --teeth:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.03), transparent 30%), #fbfaf4;
+  -webkit-mask: var(--teeth);
+  mask: var(--teeth);
+}
+.cleared { display: inline-block; transform: rotate(-6deg); }

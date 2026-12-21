@@ -25,11 +25,7 @@ export function HeroPassport({ stamps }: { stamps: HeroStamp[] }) {
 
   // Load the GitHub photo once typing pauses
   useEffect(() => {
-    if (!valid) {
-      setAvatar(null);
-      return;
-    }
-    const id = setTimeout(() => setAvatar(`https://github.com/${login}.png?size=240`), 450);
+    const id = setTimeout(() => setAvatar(valid ? `https://github.com/${login}.png?size=240` : null), valid ? 450 : 0);
     return () => clearTimeout(id);
   }, [login, valid]);
 

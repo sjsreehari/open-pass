@@ -30,6 +30,13 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
+      <div className="overflow-hidden border-b border-line bg-[#e4e6dc] py-5" aria-hidden>
+        <p className="mrz mx-auto max-w-6xl px-5 text-[clamp(13px,2.2vw,22px)] whitespace-nowrap text-[#9aa0b8] sm:px-8">
+          P&lt;UPS&lt;&lt;OPEN&lt;SOURCE&lt;PASSPORT&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
+          <br />
+          EVERY&lt;STAMP&lt;IS&lt;VERIFIABLE&lt;&lt;MERGED&lt;ON&lt;GITHUB&lt;&lt;&lt;
+        </p>
+      </div>
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Logo />
         <div className="flex flex-wrap gap-x-6 gap-y-2">

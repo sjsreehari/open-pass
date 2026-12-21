@@ -1,21 +1,17 @@
-import { passportTicket } from "@/lib/badge/render";
+import { badgesFor } from "@/lib/badge/data";
+import { badgeShelf } from "@/lib/badge/pins";
 import { stripSvg, svgResponse } from "@/lib/badge/respond";
 import { isValidLogin } from "@/lib/config";
-import { getMergedPulls, GitHubError } from "@/lib/github";
-import { buildStamps, countsTowardPassport } from "@/lib/passport";
 
 type Ctx = { params: Promise<{ login: string }> };
 
-// /badge/<login>.svg?theme=day|night
-export async function GET(req: Request, { params }: Ctx) {
+// /badge/<login>.svg : every earned badge in one row, for a README
+export async function GET(_req: Request, { params }: Ctx) {
   const login = stripSvg((await params).login);
-  const theme = new URL(req.url).searchParams.get("theme") === "night" ? "night" : "day";
-  if (!isValidLogin(login)) return svgResponse(passportTicket({ login: "unknown", stamps: [], merges: 0, theme }), 404);
+  if (!isValidLogin(login)) return new Response("Not a GitHub username.", { status: 404 });
   try {
-    const pulls = await getMergedPulls(login);
-    const stamps = buildStamps(pulls);
-    return svgResponse(passportTicket({ login, stamps, merges: pulls.filter(countsTowardPassport).length, theme }));
-  } catch (e) {
-    return svgResponse(passportTicket({ login, stamps: [], merges: 0, theme }), e instanceof GitHubError && e.code === "not_found" ? 404 : 503);
+    return svgResponse(badgeShelf(login, await badgesFor(login)));
+  } catch {
+    return new Response("Couldn't reach GitHub.", { status: 503 });
   }
 }

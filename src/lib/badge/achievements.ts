@@ -1,0 +1,129 @@
+import type { AchievementStats, MergedPull } from "../github";
+import { buildStamps, countsTowardPassport } from "../passport";
+
+// Seven achievement badges. Each one shows a real number, and its metal
+// climbs bronze, silver, gold, platinum, aurora as the number grows.
+
+export const LEVELS = ["bronze", "silver", "gold", "platinum", "aurora"] as const;
+export type Level = (typeof LEVELS)[number];
+export type BadgeKind = "merged" | "projects" | "top" | "issues" | "reviews" | "landmark" | "years";
+
+export type Badge = {
+  kind: BadgeKind;
+  title: string;
+  /** big text on the banner */
+  value: string;
+  /** small line under it */
+  label: string;
+  /** one sentence for share text and alt text */
+  sentence: string;
+  how: string;
+  earned: boolean;
+  level: Level;
+  /** what the next metal needs, if there is one */
+  next: { level: Level; need: string; progress: number } | null;
+};
+
+const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** Highest level whose threshold is met. Thresholds are ascending; for rank, pass lowerIsBetter. */
+function levelFor(value: number, thresholds: number[], lowerIsBetter = false) {
+  let idx = -1;
+  thresholds.forEach((t, i) => {
+    if (lowerIsBetter ? value > 0 && value <= t : value >= t) idx = i;
+  });
+  return idx;
+}
+
+function make(
+  kind: BadgeKind,
+  title: string,
+  how: string,
+  value: number,
+  thresholds: number[],
+  text: (v: number) => { value: string; label: string; sentence: string },
+  needText: (t: number) => string,
+  lowerIsBetter = false,
+): Badge {
+  const idx = levelFor(value, thresholds, lowerIsBetter);
+  const earned = idx >= 0;
+  const nextIdx = idx + 1 < thresholds.length ? idx + 1 : -1;
+  const t = text(value);
+  let progress = 1;
+  if (nextIdx >= 0) {
+    const target = thresholds[nextIdx];
+    progress = lowerIsBetter ? (value > 0 ? Math.min(1, target / value) : 0) : Math.min(1, value / target);
+  }
+  return {
+    kind,
+    title,
+    how,
+    earned,
+    level: LEVELS[Math.max(0, idx)],
+    ...t,
+    next: nextIdx >= 0 ? { level: LEVELS[nextIdx], need: needText(thresholds[nextIdx]), progress } : null,
+  };
+}
+
+export function achievements(pulls: MergedPull[], stats: AchievementStats, now = new Date()): Badge[] {
+  const counted = pulls.filter(countsTowardPassport);
+  const stamps = buildStamps(pulls);
+  const merged = counted.length;
+  const projects = stamps.length;
+  const biggest = stamps.reduce<{ stars: number; repo: string } | null>((m, s) => (!m || s.stars > m.stars ? { stars: s.stars, repo: s.repo } : m), null);
+  const first = counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
+  const years = first ? Math.floor((now.getTime() - new Date(first).getTime()) / (365.25 * 864e5)) : 0;
+  const repoName = (r: string) => r.split("/")[1];
+
+  return [
+    make(
+      "merged", "Merged", "Get pull requests merged into projects you don't own.", merged, [1, 10, 25, 100, 250],
+      (n) => ({ value: k(n), label: plural(n, "PR merged", "PRs merged"), sentence: `${n} ${plural(n, "pull request", "pull requests")} merged into open source` }),
+      (t) => `${t} merged PRs`,
+    ),
+    make(
+      "projects", "Projects", "Get merged into different open source projects.", projects, [1, 3, 5, 10, 25],
+      (n) => ({ value: k(n), label: plural(n, "project", "projects"), sentence: `contributed to ${n} open source ${plural(n, "project", "projects")}` }),
+      (t) => `${t} projects`,
+    ),
+    make(
+      "top", "Top contributor", "Rank among a project's top contributors (projects with 50+ stars).", stats.topRank?.rank ?? 0, [50, 25, 10, 3, 1],
+      (n) => ({
+        value: n ? `#${n}` : "#-",
+        label: stats.topRank ? `in ${repoName(stats.topRank.repo)}` : "contributor",
+        sentence: stats.topRank ? `#${n} contributor to ${stats.topRank.repo}` : "top contributor",
+      }),
+      (t) => (t === 1 ? "#1 contributor" : `top ${t} contributor`),
+      true,
+    ),
+    make(
+      "issues", "Issues resolved", "Report issues in others' projects that get fixed and closed.", stats.issuesResolved, [1, 5, 15, 50, 150],
+      (n) => ({ value: k(n), label: plural(n, "issue resolved", "issues resolved"), sentence: `${n} ${plural(n, "issue", "issues")} I reported got resolved` }),
+      (t) => `${t} resolved issues`,
+    ),
+    make(
+      "reviews", "Reviewer", "Review other people's pull requests in open source.", stats.reviews, [1, 10, 50, 150, 500],
+      (n) => ({ value: k(n), label: plural(n, "PR reviewed", "PRs reviewed"), sentence: `reviewed ${n} open source ${plural(n, "pull request", "pull requests")}` }),
+      (t) => `${t} reviews`,
+    ),
+    make(
+      "landmark", "Landmark", "Get merged into a well-known project. The bigger it is, the better the metal.", biggest?.stars ?? 0, [1000, 5000, 10000, 50000, 100000],
+      (n) => ({
+        value: `${k(n)} stars`,
+        label: biggest ? repoName(biggest.repo) : "project",
+        sentence: biggest ? `my code is in ${biggest.repo} (${k(n)} stars)` : "landmark project",
+      }),
+      (t) => `a ${k(t)}-star project`,
+    ),
+    make(
+      "years", "Years in open source", "Keep contributing over the years, counted from your first merge.", years, [1, 2, 4, 7, 10],
+      (n) => ({
+        value: `${n} ${plural(n, "year", "years")}`,
+        label: first ? `since ${new Date(first).getUTCFullYear()}` : "in open source",
+        sentence: `${n} ${plural(n, "year", "years")} in open source`,
+      }),
+      (t) => `${t} years`,
+    ),
+  ];
+}

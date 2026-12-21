@@ -222,3 +222,65 @@ export async function getPull(
     return { ...toPull({ ...p, mergedAt: p.mergedAt ?? p.createdAt }), authorLogin: p.author.login, merged: p.merged };
   });
 }
+
+export type AchievementStats = {
+  /** issues this person opened in others' repos that were closed as completed */
+  issuesResolved: number;
+  /** pull requests by others that this person reviewed */
+  reviews: number;
+  /** best rank on a project's contributor list (repos with 50+ stars) */
+  topRank: { rank: number; repo: string; stars: number } | null;
+};
+
+/**
+ * Extra numbers for the achievement badges. Two searches and a handful of
+ * contributor-list lookups; each part fails soft so one slow repo can't break
+ * the badges.
+ */
+export async function getAchievementStats(login: string, repos: { repo: string; stars: number; merges: number }[]): Promise<AchievementStats> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  if (isDemo(login)) return { issuesResolved: 14, reviews: 38, topRank: { rank: 7, repo: "tidewater/tide", stars: 18400 } };
+  return cached(`stats:${login.toLowerCase()}`, async () => {
+    const counts = gql<{ issues: { issueCount: number }; reviews: { issueCount: number } }>(
+      `query($a:String!,$b:String!){
+        issues: search(query:$a, type:ISSUE, first:1){ issueCount }
+        reviews: search(query:$b, type:ISSUE, first:1){ issueCount }
+      }`,
+      {
+        a: `is:issue is:public author:${login} -user:${login} is:closed reason:completed`,
+        b: `is:pr is:public reviewed-by:${login} -author:${login} -user:${login}`,
+      },
+    ).catch(() => null);
+
+    const candidates = repos
+      .filter((r) => r.stars >= 50)
+      .sort((a, b) => b.merges - a.merges || b.stars - a.stars)
+      .slice(0, 8);
+    const ranks = await Promise.all(
+      candidates.map(async (r) => {
+        try {
+          const res = await fetch(`https://api.github.com/repos/${r.repo}/contributors?per_page=100`, {
+            headers: {
+              Accept: "application/vnd.github+json",
+              "User-Agent": "upstream-passport",
+              ...(process.env.GITHUB_TOKEN ? { Authorization: `bearer ${process.env.GITHUB_TOKEN}` } : {}),
+            },
+            cache: "no-store",
+          });
+          if (res.status !== 200) return null;
+          const list = (await res.json()) as { login?: string; type?: string }[];
+          const humans = list.filter((c) => c.type !== "Bot" && !c.login?.endsWith("[bot]"));
+          const i = humans.findIndex((c) => c.login?.toLowerCase() === login.toLowerCase());
+          return i >= 0 ? { rank: i + 1, repo: r.repo, stars: r.stars } : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+    const best = ranks
+      .filter((x): x is NonNullable<typeof x> => !!x)
+      .sort((a, b) => a.rank - b.rank || b.stars - a.stars)[0] ?? null;
+    const c = await counts;
+    return { issuesResolved: c?.issues.issueCount ?? 0, reviews: c?.reviews.issueCount ?? 0, topRank: best };
+  });
+}
