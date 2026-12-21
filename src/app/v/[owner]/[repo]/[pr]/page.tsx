@@ -150,7 +150,7 @@ export default async function VerifyPage({ params }: Params) {
 
           <div className="mt-6">
             <p className="mb-2 text-sm font-semibold text-ink">README badge for this stamp</p>
-            <CopyField value={`[![${pull.repo} contributor](${base}/badge/stamp/${owner}/${repo}/${number}.svg)](${pageUrl})`} />
+            <CopyField value={`[![${pull.repo} contributor](${base}/pass/${owner}/${repo}/${number}.svg)](${pageUrl})`} />
           </div>
 
           <div className="mt-6">

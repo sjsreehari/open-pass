@@ -31,6 +31,7 @@ export function PassportBook({ login, holder, data, visaPages, autoOpen = true }
       node: (seen: boolean) => <VisaFace stamps={stamps} page={i + 1} seen={seen} />,
     })),
     { key: "notes", node: () => <NotesPage /> },
+    { key: "endpaper", node: () => <Endpaper /> },
     { key: "back", node: () => <BackCover /> },
   ];
   const leaves: { front: Omit<Face, "side">; back: Omit<Face, "side"> }[] = [];
@@ -57,7 +58,7 @@ export function PassportBook({ login, holder, data, visaPages, autoOpen = true }
 
   // Faces visible in the current spread get "seen", which strikes their stamps
   useEffect(() => {
-    const vis = [leaves[turned - 1]?.back.key, leaves[turned]?.front.key].filter(Boolean) as string[];
+    const vis = [leaves[turned - 1]?.back?.key, leaves[turned]?.front?.key].filter(Boolean) as string[];
     const id = setTimeout(() => {
       setSeen((s) => {
         if (vis.every((k) => s.has(k))) return s;
@@ -288,6 +289,18 @@ function NotesPage() {
           <div key={i} className="border-b border-[#cfd1c5]" />
         ))}
       </div>
+    </div>
+  );
+}
+
+function Endpaper() {
+  return (
+    <div className="relative h-full w-full bg-[#e7ecf3]">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 200 282" preserveAspectRatio="none" aria-hidden>
+        {Array.from({ length: 60 }, (_, i) => (
+          <path key={i} d={`M-10 ${i * 5} Q 50 ${i * 5 + 14}, 100 ${i * 5} T 210 ${i * 5}`} fill="none" stroke={i % 3 ? "#c4cde3" : "#b7c9d8"} strokeWidth=".5" />
+        ))}
+      </svg>
     </div>
   );
 }
