@@ -47,7 +47,12 @@ export function BrowserVerify({ credentialUrl, keysUrl }: { credentialUrl: strin
           {state.kind === "busy" ? "Checking…" : "Verify in my browser"}
         </button>
         <p role="status" className="text-sm">
-          {state.kind === "ok" && <span className="font-semibold text-[#1b6542]">Signature valid. Signed with {state.kid}.</span>}
+          {state.kind === "ok" && <span className="inline-flex items-center gap-1.5 font-semibold text-[#1b6542]">
+              <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden>
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className="draw" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Signature valid. Signed with {state.kid}.
+            </span>}
           {state.kind === "fail" && <span className="font-semibold text-[#b42318]">{state.why}</span>}
         </p>
       </div>

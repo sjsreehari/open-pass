@@ -2,7 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element -- generated SVG */
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
+import { Lean } from "@/components/motion";
 import { LOGIN_RE } from "@/lib/config";
 import { coverArt, coverStyle } from "@/lib/cover";
 
@@ -18,9 +19,15 @@ export function HeroCover() {
   const shown = useDeferredValue(LOGIN_RE.test(login) ? login : "");
   const art = useMemo(() => coverArt(shown || "ada", "hc"), [shown]);
   const { cloth } = coverStyle(shown || "ada");
+  // the foil catches the light again once the typing pauses, not on every key
+  const [bound, setBound] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setBound(shown), 500);
+    return () => clearTimeout(t);
+  }, [shown]);
 
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-12 px-4 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100dvh-90px)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:pt-0 lg:pb-24">
+    <Lean className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-12 px-4 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100dvh-90px)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:pt-0 lg:pb-24">
       <div>
         <h1 className="text-[clamp(2.7rem,6.2vw,5.1rem)] leading-[0.98] font-extrabold tracking-[-0.025em] text-balance">
           The passport for code other people merged
@@ -61,8 +68,8 @@ export function HeroCover() {
       </div>
 
       <div className="relative mx-auto w-full max-w-[470px] lg:max-w-none" aria-hidden>
-        <img src="/visa/demo/tidewater/tide.svg" alt="" className="absolute top-[7%] right-0 w-[58%] rotate-[9deg] rounded-xl shadow-[0_30px_50px_-20px_rgba(14,16,48,.55)]" />
-        <div className="relative w-[66%] -rotate-[5deg]">
+        <img src="/visa/demo/tidewater/tide.svg" alt="" className="hero-visa absolute top-[7%] right-0 w-[58%] rounded-xl shadow-[0_30px_50px_-20px_rgba(14,16,48,.55)]" />
+        <div className="hero-cover relative w-[66%]">
           <svg viewBox="0 0 710 1000" className="w-full rounded-[3.6%] shadow-[0_44px_60px_-26px_rgba(14,16,48,.75)]">
             <g dangerouslySetInnerHTML={{ __html: art }} />
             <g fill="url(#hcf)" textAnchor="middle" className="font-print">
@@ -73,8 +80,9 @@ export function HeroCover() {
               </text>
             </g>
           </svg>
+          <span key={bound} className="sheen is-live absolute inset-0 rounded-[3.6%] [--d:.8s]" />
         </div>
       </div>
-    </section>
+    </Lean>
   );
 }

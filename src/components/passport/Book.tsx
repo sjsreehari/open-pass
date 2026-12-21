@@ -17,20 +17,40 @@ export function OpenAt({ page, className, children }: { page: number; className?
 const onePage = () => window.matchMedia("(max-width: 767px)").matches;
 /** Page 0 is the cover; odd pages sit on the left, even pages on the right. */
 const spreadOf = (p: number) => (p + 1) >> 1;
+const facing = (p: number) => [spreadOf(p) * 2 - 1, spreadOf(p) * 2];
 
 export type BookPage = { label: string; cover?: boolean; node: ReactNode };
 
-export function Book({ pages, start = 0 }: { pages: BookPage[]; start?: number }) {
+// Where each book was left open, so coming back from a stamp's page doesn't lose your place
+const places = new Map<string, number>();
+
+export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; start?: number }) {
   const last = pages.length - 1;
-  // `from` is the page we are turning away from; it stays mounted while it moves
-  const [{ page, from }, setAt] = useState({ page: start, from: start });
+  // `from` is the page we are turning away from; it stays mounted while it moves.
+  // `seen` pages have already played their ink, so turning back to them is quiet.
+  const [{ page, from, seen, opening }, setAt] = useState(() => {
+    const at = Math.min(places.get(id) ?? start, last);
+    const back = places.has(id);
+    return { page: at, from: at, seen: back ? facing(at) : [], opening: !back };
+  });
   const box = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const spread = spreadOf(page);
   const total = pages.length / 2;
   const leaves = Array.from({ length: total }, (_, i) => i);
 
-  const go = useCallback((to: number) => setAt((cur) => ({ page: Math.max(0, Math.min(last, to)), from: cur.page })), [last]);
+  const go = useCallback(
+    (to: number) => {
+      const next = Math.max(0, Math.min(last, to));
+      const single = onePage();
+      places.set(id, next);
+      setAt((cur) => {
+        const left = single ? [cur.page] : facing(cur.page);
+        return { page: next, from: cur.page, seen: [...new Set([...cur.seen, ...left])], opening: false };
+      });
+    },
+    [id, last],
+  );
   const step = useCallback(
     (dir: 1 | -1) => {
       if (onePage()) return go(page + dir);
@@ -60,6 +80,9 @@ export function Book({ pages, start = 0 }: { pages: BookPage[]; start?: number }
   } as CSSProperties;
   const visible = (p: number) => spreadOf(p) === spread;
   const mounted = (p: number) => [spread, spreadOf(from)].some((s) => Math.abs(spreadOf(p) - s) <= 1);
+  const fresh = (p: number) => (!visible(p) || seen.includes(p) ? undefined : p === page ? "page" : "spread");
+  const was = spreadOf(from);
+  const turning = (i: number) => (i >= Math.min(was, spread) && i < Math.max(was, spread) ? (spread > was ? "on" : "back") : undefined);
   const labels = closed ? [pages[page].label] : [pages[spread * 2 - 1].label, pages[spread * 2].label];
 
   return (
@@ -79,14 +102,14 @@ export function Book({ pages, start = 0 }: { pages: BookPage[]; start?: number }
             if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
           }}
         >
-          <div className="book" style={style}>
+          <div className="book" style={style} data-opening={opening || undefined}>
             <div className="book-shadow" data-side={closed} />
             {leaves.map((i) => {
               const turned = i < spread;
               return (
-                <div key={i} className="leaf" data-turned={turned} style={{ zIndex: turned ? i + 1 : 2 * total - i }}>
+                <div key={i} className="leaf" data-turned={turned} data-turning={turning(i)} data-lift={(closed === "right" && i === 0) || (closed === "left" && i === total - 1) || undefined} style={{ zIndex: turned ? i + 1 : 2 * total - i }}>
                   {[i * 2, i * 2 + 1].map((p) => (
-                    <div key={p} className={`face ${p % 2 ? "face-back" : "face-front"} ${pages[p].cover ? "is-cover" : ""}`} inert={!visible(p)}>
+                    <div key={p} className={`face ${p % 2 ? "face-back" : "face-front"} ${pages[p].cover ? "is-cover" : ""}`} inert={!visible(p)} data-fresh={fresh(p)}>
                       {mounted(p) && pages[p].node}
                     </div>
                   ))}
@@ -98,7 +121,7 @@ export function Book({ pages, start = 0 }: { pages: BookPage[]; start?: number }
                 type="button"
                 onClick={() => step(closed === "right" ? 1 : -1)}
                 aria-label="Open the passport"
-                className={`absolute inset-y-0 z-[999] w-1/2 cursor-pointer rounded-[14px] ${closed === "right" ? "right-0" : "left-0"}`}
+                className={`book-open absolute inset-y-0 z-[999] w-1/2 cursor-pointer rounded-[14px] ${closed === "right" ? "right-0" : "left-0"}`}
               />
             )}
           </div>

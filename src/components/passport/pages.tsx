@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { KindGlyph } from "@/components/KindGlyph";
+import { Shared } from "@/components/Shared";
 import { coverStyle } from "@/lib/cover";
 import type { Design } from "@/lib/design/schema";
 import { mrzLines, passportNumber } from "@/lib/mrz";
@@ -18,6 +19,11 @@ export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { 
 export const proofUrl = (login: string, repo: string, kind?: string) => `/@${login}/${repo}${kind ? `/${kind}` : ""}`;
 export const stampSrc = (login: string, repo: string, w: { kind: string; count: number }) => `/stamp/${login}/${repo}/${w.kind}.svg?bare=1&n=${w.count}`;
 export const visaSrc = (login: string, v: Visa) => `/visa/${login}/${v.repo}.svg?n=${v.pulls.length}`;
+
+/** The names under which a stamp or visa travels between pages. */
+export const stampId = (login: string, repo: string, kind: string) => `stamp ${login} ${repo} ${kind}`;
+export const visaId = (login: string, repo: string) => `visa ${login} ${repo}`;
+const wait = (s: number) => ({ "--d": `${s.toFixed(2)}s` }) as CSSProperties;
 
 type Entry = { visa: Visa; design: Design };
 
@@ -48,6 +54,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 function Identity({ p }: { p: Passport }) {
   const { profile } = p;
+  const lace = rosette(profile.login, 200, 200, 196, 10);
   const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.merges, stamps: p.visas.length, since: p.since });
   const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
   const totals: [string, string][] = [
@@ -58,7 +65,7 @@ function Identity({ p }: { p: Passport }) {
   return (
     <div className="pg pg-paper flex flex-col">
       <svg viewBox="0 0 400 400" className="absolute -top-[14cqw] -right-[20cqw] w-[80cqw] opacity-25" aria-hidden>
-        <path d={rosette(profile.login, 200, 200, 196, 10)} fill="none" stroke={coverStyle(profile.login).cloth} strokeWidth=".7" />
+        <path d={lace} pathLength={lace.split("M").length - 1} className="engrave" fill="none" stroke={coverStyle(profile.login).cloth} strokeWidth=".7" />
       </svg>
       <div className="relative flex items-baseline justify-between">
         <div className="pg-title">Passport</div>
@@ -158,12 +165,12 @@ function RecordOfWork({ p, ink }: { p: Passport; ink: string }) {
     <div className="pg pg-paper flex flex-col">
       <div className="pg-title">Record of work</div>
       <ul className="mt-[6cqw] space-y-[2.6cqw]">
-        {p.kinds.map(({ kind, count }) => (
+        {p.kinds.map(({ kind, count }, i) => (
           <li key={kind} className="grid grid-cols-[4.4cqw_23cqw_1fr_7cqw] items-center gap-[2.4cqw]">
             <KindGlyph kind={kind} className="size-[4.4cqw]" />
             <span className="pg-value">{KIND_INFO[kind].label}</span>
             <span className="block h-[2.4cqw]">
-              <span className="block h-full min-w-[1cqw] rounded-r-[1cqw]" style={{ width: `${(count / max) * 100}%`, background: ink }} />
+              <span className="grow-x block h-full min-w-[1cqw] rounded-r-[1cqw]" style={{ ...wait(0.45 + i * 0.05), width: `${(count / max) * 100}%`, background: ink }} />
             </span>
             <span className="pg-value text-right">{count}</span>
           </li>
@@ -172,12 +179,12 @@ function RecordOfWork({ p, ink }: { p: Passport; ink: string }) {
       <div className="mt-auto">
         <div className="pg-label">Merges per year</div>
         <div className="mt-[2cqw] flex items-end gap-[2.4cqw]">
-          {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((y) => {
+          {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((y, i) => {
             const n = years.get(y) ?? 0;
             return (
               <div key={y} className="flex max-w-[16cqw] flex-1 flex-col items-center">
                 <span className="pg-value">{n || ""}</span>
-                <span className="block w-full rounded-t-[0.8cqw] border-b border-ink-soft" style={{ height: `${(n / peak) * 17}cqw`, background: ink }} />
+                <span className="grow-y block w-full rounded-t-[0.8cqw] border-b border-ink-soft" style={{ ...wait(0.6 + i * 0.06), height: `${(n / peak) * 17}cqw`, background: ink }} />
                 <span className="mt-[1cqw] font-mono text-[2.7cqw] text-ink-soft">{y}</span>
               </div>
             );
@@ -201,12 +208,14 @@ function Stamps({ login, entry: { visa, design } }: { login: string; entry: Entr
       <div className={`grid flex-1 place-items-center ${n <= 2 ? "grid-cols-1" : "grid-cols-2"}`}>
         {visa.work.map((w, i) => (
           <Link key={w.kind} href={proofUrl(login, visa.repo, w.kind)} className={`group block ${size} ${n > 2 && n % 2 && i === n - 1 ? "col-span-2" : ""}`}>
-            <img
-              src={stampSrc(login, visa.repo, w)}
-              alt={`${design.stamps[w.kind].name} stamp, level ${LEVELS[w.level].numeral}: ${KIND_INFO[w.kind].did(w.count)}`}
-              className={`strike w-full transition-transform duration-200 group-hover:scale-[1.04] ${w.level === 4 ? "" : "ink"}`}
-              style={{ "--d": `${0.35 + i * 0.1}s` } as CSSProperties}
-            />
+            <Shared id={stampId(login, visa.repo, w.kind)}>
+              <img
+                src={stampSrc(login, visa.repo, w)}
+                alt={`${design.stamps[w.kind].name} stamp, level ${LEVELS[w.level].numeral}: ${KIND_INFO[w.kind].did(w.count)}`}
+                className={`strike w-full transition-transform duration-200 group-hover:scale-[1.04] ${w.level === 4 ? "" : "ink"}`}
+                style={wait(0.55 + i * 0.09)}
+              />
+            </Shared>
           </Link>
         ))}
       </div>
@@ -256,7 +265,13 @@ export function buildPages(p: Passport, designs: Map<string, Design>): BookPage[
     pages.push(
       {
         label: e.visa.repo,
-        node: <img src={visaSrc(login, e.visa)} alt={`${e.design.classes[e.visa.tier]} visa from ${e.visa.repo}: ${e.visa.pulls.length} merged`} className="size-full object-cover" />,
+        node: (
+          <Shared id={visaId(login, e.visa.repo)}>
+            <div className="sheen size-full" style={wait(0.7)}>
+              <img src={visaSrc(login, e.visa)} alt={`${e.design.classes[e.visa.tier]} visa from ${e.visa.repo}: ${e.visa.pulls.length} merged`} className="size-full object-cover" />
+            </div>
+          </Shared>
+        ),
       },
       { label: e.visa.repo, node: <Stamps login={login} entry={e} /> },
     );

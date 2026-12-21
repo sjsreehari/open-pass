@@ -59,7 +59,7 @@ export function CustomsSlip() {
       <div className="my-4 border-t border-dashed border-[#9a9cab]" />
       <div className={`flex items-center justify-between transition-opacity duration-300 ${n > LINES.length ? "opacity-100" : "opacity-0"}`}>
         <span className="font-semibold">RESULT</span>
-        <span className="cleared rounded-[4px] border-2 border-[#1b6542] px-2 py-0.5 text-[13px] font-bold tracking-[0.12em] text-[#1b6542]">CLEARED</span>
+        <span className={`cleared ${n > LINES.length ? "strike" : ""} rounded-[4px] border-2 border-[#1b6542] px-2 py-0.5 text-[13px] font-bold tracking-[0.12em] text-[#1b6542]`}>CLEARED</span>
       </div>
       <svg viewBox="0 0 200 26" className="mt-5 h-7 w-full text-[#232430]" aria-hidden preserveAspectRatio="none">
         {Array.from({ length: 58 }, (_, i) => (

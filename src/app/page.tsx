@@ -1,8 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- generated SVGs and GIFs */
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CustomsSlip } from "@/components/landing/CustomsSlip";
 import { HeroCover } from "@/components/landing/HeroCover";
 import { Press } from "@/components/landing/Press";
+import { InView } from "@/components/motion";
 import { Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import { CLASS_INFO, CLASSES } from "@/lib/work";
@@ -32,14 +34,18 @@ export default function Home() {
           <div className={wrap}>
             <h2 className={h2}>Keep coming back and the visa changes</h2>
             <p className={lead}>Each project issues one visa. Its engraving is drawn from your own merges there, so nobody else holds the same one.</p>
-            <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
-              {CLASSES.map((c) => (
-                <li key={c}>
-                  <img src={`/press/visa.svg?repo=tidewater/tide&class=${c}`} alt={`A project's visa after ${CLASS_INFO[c].meaning.toLowerCase()}`} loading="lazy" className="aspect-[71/100] w-full rounded-xl shadow-[0_26px_40px_-26px_rgba(14,16,48,.65)]" />
-                  <p className="mt-4 text-lg font-bold">{CLASS_INFO[c].meaning}</p>
-                </li>
-              ))}
-            </ol>
+            <InView>
+              <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+                {CLASSES.map((c, i) => (
+                  <li key={c}>
+                    <div className="sheen rounded-xl shadow-[0_26px_40px_-26px_rgba(14,16,48,.65)]" style={{ "--d": `${0.2 + i * 0.22}s` } as CSSProperties}>
+                      <img src={`/press/visa.svg?repo=tidewater/tide&class=${c}`} alt={`A project's visa after ${CLASS_INFO[c].meaning.toLowerCase()}`} loading="lazy" className="aspect-[71/100] w-full" />
+                    </div>
+                    <p className="mt-4 text-lg font-bold">{CLASS_INFO[c].meaning}</p>
+                  </li>
+                ))}
+              </ol>
+            </InView>
             <p className="mt-10">
               <Link href="/@demo" className={link}>Page through a sample passport</Link>
             </p>
@@ -78,11 +84,11 @@ export default function Home() {
             <p className={lead}>
               The same bug fix, stamped by five projects. Choose your inks, crest, shapes and words, then commit one file. Your repository&apos;s own permissions decide who can change it.
             </p>
-            <div className="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <InView className="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {PROJECTS.map((r, i) => (
-                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={`Bug fix stamp designed by ${r}`} loading="lazy" className={`aspect-square w-full ${i === 2 ? "" : "ink"}`} />
+                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={`Bug fix stamp designed by ${r}`} loading="lazy" className={`strike-seen aspect-square w-full ${i === 2 ? "" : "ink"}`} style={{ "--d": `${0.1 + i * 0.13}s` } as CSSProperties} />
               ))}
-            </div>
+            </InView>
             <Link href="/studio" className="inline-block rounded-xl bg-cover px-6 py-3.5 text-lg font-semibold text-white transition hover:bg-[#262d63]">Design your stamps</Link>
           </div>
         </section>

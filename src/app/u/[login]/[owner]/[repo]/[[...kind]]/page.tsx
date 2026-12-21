@@ -2,10 +2,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { CSSProperties } from "react";
 import { BrowserVerify } from "@/components/BrowserVerify";
 import { CopyField } from "@/components/CopyField";
-import { day, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
+import { StrikeOnArrival } from "@/components/motion";
+import { day, proofUrl, stampId, stampSrc, visaId, visaSrc } from "@/components/passport/pages";
+import { Shared } from "@/components/Shared";
 import { Notice, Shell } from "@/components/SiteChrome";
 import { appUrl, BRAND, isValidLogin, REPO_PART_RE } from "@/lib/config";
 import { signStamp, verifyCredential } from "@/lib/credential";
@@ -96,9 +97,17 @@ export default async function ProofPage({ params }: Props) {
         <div className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
           <div className={stamp ? "mx-auto w-full max-w-[380px] lg:max-w-none" : "mx-auto w-full max-w-[340px] lg:max-w-[390px]"}>
             {stamp ? (
-              <img src={stampSrc(login, visa.repo, stamp)} alt={`${design.stamps[stamp.kind].name} stamp from ${visa.repo}, level ${LEVELS[stamp.level].numeral}`} className={`strike w-full ${stamp.level === 4 ? "" : "ink"}`} style={{ "--d": ".15s" } as CSSProperties} />
+              <StrikeOnArrival>
+                <Shared id={stampId(login, visa.repo, stamp.kind)}>
+                  <img src={stampSrc(login, visa.repo, stamp)} alt={`${design.stamps[stamp.kind].name} stamp from ${visa.repo}, level ${LEVELS[stamp.level].numeral}`} className={`w-full ${stamp.level === 4 ? "" : "ink"}`} />
+                </Shared>
+              </StrikeOnArrival>
             ) : (
-              <img src={visaSrc(login, visa)} alt={`${design.classes[visa.tier]} visa from ${visa.repo}`} className="w-full rounded-[14px] shadow-[0_30px_50px_-28px_rgba(14,16,48,.6)]" />
+              <Shared id={visaId(login, visa.repo)}>
+                <div className="sheen is-live rounded-[14px] shadow-[0_30px_50px_-28px_rgba(14,16,48,.6)] [--d:.5s]">
+                  <img src={visaSrc(login, visa)} alt={`${design.classes[visa.tier]} visa from ${visa.repo}`} className="w-full" />
+                </div>
+              </Shared>
             )}
           </div>
 
@@ -108,7 +117,7 @@ export default async function ProofPage({ params }: Props) {
             ) : (
               <p className="inline-flex items-center gap-2 rounded-full bg-[#156043] px-3.5 py-1.5 font-semibold text-white">
                 <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-                  <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} className="draw [--d:.55s]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 Verified with GitHub
               </p>
@@ -172,12 +181,16 @@ export default async function ProofPage({ params }: Props) {
             <div className="mt-3 flex flex-wrap gap-2">
               {stamp && (
                 <Link href={proofUrl(login, visa.repo)} className="w-[92px] transition-transform hover:scale-105">
-                  <img src={visaSrc(login, visa)} alt="The visa" loading="lazy" className="w-full rounded-md shadow-md" />
+                  <Shared id={visaId(login, visa.repo)}>
+                    <img src={visaSrc(login, visa)} alt="The visa" loading="lazy" className="w-full rounded-md shadow-md" />
+                  </Shared>
                 </Link>
               )}
               {visa.work.filter((w) => w !== stamp).map((w) => (
                 <Link key={w.kind} href={proofUrl(login, visa.repo, w.kind)} className="w-[124px] transition-transform hover:scale-105">
-                  <img src={stampSrc(login, visa.repo, w)} alt={`${design.stamps[w.kind].name} stamp, ${w.count} merged`} loading="lazy" className={`w-full ${w.level === 4 ? "" : "ink"}`} />
+                  <Shared id={stampId(login, visa.repo, w.kind)}>
+                    <img src={stampSrc(login, visa.repo, w)} alt={`${design.stamps[w.kind].name} stamp, ${w.count} merged`} loading="lazy" className={`w-full ${w.level === 4 ? "" : "ink"}`} />
+                  </Shared>
                 </Link>
               ))}
             </div>

@@ -81,7 +81,7 @@ export default async function PassportPage({ params }: Props) {
           </div>
         </div>
         <div className="overflow-x-clip px-4 pb-6">
-          <Book pages={buildPages(p, designs)} start={2} />
+          <Book id={login} pages={buildPages(p, designs)} start={2} />
         </div>
 
         {p.visas.length > 0 && (

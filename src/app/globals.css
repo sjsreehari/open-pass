@@ -54,7 +54,8 @@ body {
 
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after,
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.001ms !important;
@@ -198,13 +199,101 @@ body {
 .pg-value { font-family: var(--font-print-face); font-weight: 700; font-size: 4.3cqw; line-height: 1.12; letter-spacing: 0.01em; }
 .ink { mix-blend-mode: multiply; }
 
+/* ---------- motion ----------
+   Everything here is something a passport does: it opens, a page bends, a stamp
+   lands, foil catches the light. Each plays once and stops. */
 @keyframes strike {
-  0% { opacity: 0; transform: scale(1.7); }
-  55% { opacity: 1; transform: scale(0.95); }
-  78% { transform: scale(1.015); }
-  100% { opacity: 1; transform: none; }
+  0% { opacity: 0; scale: 1.5; }
+  55% { opacity: 1; scale: 0.965; }
+  78% { scale: 1.01; }
+  100% { opacity: 1; scale: 1; }
 }
-.strike { animation: strike 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards; animation-delay: var(--d, 0s); }
+.strike, [data-view="in"] .strike-seen { animation: strike 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards; animation-delay: var(--d, 0s); }
+[data-view="wait"] .strike-seen { opacity: 0; }
+
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.draw, .engrave { stroke-dasharray: 1; }
+.draw { animation: draw 0.4s cubic-bezier(0.4, 0, 0.2, 1) backwards; animation-delay: var(--d, 0s); }
+
+/* A band of light crossing foil or a visa's laminate */
+@keyframes sheen { from { translate: -130% 0; } to { translate: 130% 0; } }
+.sheen { position: relative; overflow: hidden; }
+span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  translate: -130% 0;
+  /* dodge flares the foil and the pale lines but leaves dark ground dark */
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(108deg, transparent 30%, rgba(190, 180, 255, 0.3) 43%, rgba(255, 255, 255, 0.55) 50%, rgba(176, 236, 224, 0.3) 57%, transparent 70%);
+}
+.sheen.is-live::after, [data-view="in"] .sheen::after { animation: sheen 1.15s cubic-bezier(0.45, 0.05, 0.35, 1) both; animation-delay: var(--d, 0s); }
+
+/* The hero book leans towards the pointer; the visa behind it moves less, so it sits deeper */
+.hero-cover, .hero-visa { transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.hero-cover { rotate: -5deg; transform: perspective(1400px) rotateY(calc(var(--px, 0) * 5deg)) rotateX(calc(var(--py, 0) * -4deg)); animation: cover-in 0.8s cubic-bezier(0.2, 0.8, 0.25, 1) backwards; }
+.hero-visa { rotate: 9deg; transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px)); animation: visa-out 0.95s cubic-bezier(0.3, 0.75, 0.2, 1) 0.2s backwards; }
+@keyframes cover-in { from { translate: 0 18px; rotate: -2deg; } }
+@keyframes visa-out { from { translate: -58% 4%; rotate: -3deg; } }
+
+/* Ink on a page plays the first time that page is in front of you */
+@keyframes grow-x { from { scale: 0 1; } }
+@keyframes grow-y { from { scale: 1 0; } }
+@keyframes engrave { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.face .strike { animation-name: none; }
+.grow-x { transform-origin: 0 50%; }
+.grow-y { transform-origin: 50% 100%; }
+@media (min-width: 768px) {
+  .face[data-fresh] .strike { animation-name: strike; }
+  .face[data-fresh] .grow-x { animation: grow-x 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) var(--d, 0s) backwards; }
+  .face[data-fresh] .grow-y { animation: grow-y 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) var(--d, 0s) backwards; }
+  .face[data-fresh] .engrave { animation: engrave 1.8s cubic-bezier(0.4, 0, 0.3, 1) 0.7s backwards; }
+  .face[data-fresh] .sheen::after { animation: sheen 1.15s cubic-bezier(0.45, 0.05, 0.35, 1) var(--d, 0s) both; }
+}
+@media (max-width: 767px) {
+  .face[data-fresh="page"] .strike { animation-name: strike; }
+  .face[data-fresh="page"] .grow-x { animation: grow-x 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) var(--d, 0s) backwards; }
+  .face[data-fresh="page"] .grow-y { animation: grow-y 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) var(--d, 0s) backwards; }
+  .face[data-fresh="page"] .engrave { animation: engrave 1.8s cubic-bezier(0.4, 0, 0.3, 1) 0.3s backwards; }
+  .face[data-fresh="page"] .sheen::after { animation: sheen 1.15s cubic-bezier(0.45, 0.05, 0.35, 1) var(--d, 0s) both; }
+}
+
+/* A page darkens as it bends away from the light */
+@keyframes bend-on { 50% { opacity: 1; } }
+@keyframes bend-back { 50% { opacity: 1; } }
+.face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: inherit;
+}
+.face-front::before { background: linear-gradient(90deg, rgba(14, 16, 48, 0.36), rgba(14, 16, 48, 0.06) 70%); }
+.face-back::before { background: linear-gradient(270deg, rgba(14, 16, 48, 0.36), rgba(14, 16, 48, 0.06) 70%); }
+.leaf[data-turning="on"] > .face::before { animation: bend-on 0.75s ease-in-out; }
+.leaf[data-turning="back"] > .face::before { animation: bend-back 0.75s ease-in-out; }
+
+/* The passport opens when you arrive, and a closed cover lifts when you reach for it */
+@keyframes open-cover { from { transform: rotateY(0deg); z-index: 200; } }
+@keyframes open-shadow { from { left: 51%; } }
+@keyframes open-book { from { transform: translateX(-25%); } }
+@media (min-width: 768px) {
+  .book[data-opening] { animation: open-book 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) 0.35s backwards; }
+  .book[data-opening] > .book-shadow { animation: open-shadow 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) 0.35s backwards; }
+  .book[data-opening] > .leaf[data-turned="true"] { animation: open-cover 0.95s cubic-bezier(0.45, 0.05, 0.2, 1) 0.35s backwards; }
+}
+@media (hover: hover) {
+  .book:has(> .book-open:hover) > .leaf[data-lift] { transition-duration: 0.4s; transform: rotateY(-13deg); }
+  .book:has(> .book-open:hover) > .leaf[data-lift][data-turned="true"] { transform: rotateY(-167deg); }
+}
+
+/* A stamp travelling from the passport to its proof page, or back */
+::view-transition { pointer-events: none; }
+::view-transition-group(.glide) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
 
 .page-btn {
   display: grid;
