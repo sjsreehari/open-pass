@@ -2,15 +2,19 @@ import type { AchievementStats, MergedPull } from "../github";
 import { buildVisas, countsTowardPassport } from "../passport";
 
 // Seven achievement badges. Each one shows a real number, and its metal
-// climbs bronze, silver, gold, platinum, aurora as the number grows.
+// climbs copper, silver, gold, platinum, aurora as the number grows.
 
-export const LEVELS = ["bronze", "silver", "gold", "platinum", "aurora"] as const;
-export type Level = (typeof LEVELS)[number];
+export const METALS = ["copper", "silver", "gold", "platinum", "aurora"] as const;
+export type Level = (typeof METALS)[number];
 export type BadgeKind = "merged" | "projects" | "top" | "issues" | "reviews" | "landmark" | "years";
 
 export type Badge = {
   kind: BadgeKind;
   title: string;
+  /** what the ribbon says */
+  short: string;
+  /** the line under the ribbon */
+  line: string;
   /** big text on the banner */
   value: string;
   /** small line under it */
@@ -58,13 +62,17 @@ function make(
   return {
     kind,
     title,
+    short: SHORT[kind],
+    line: kind === "landmark" ? `in ${t.label}` : t.label,
     how,
     earned,
-    level: LEVELS[Math.max(0, idx)],
+    level: METALS[Math.max(0, idx)],
     ...t,
-    next: nextIdx >= 0 ? { level: LEVELS[nextIdx], need: needText(thresholds[nextIdx]), progress } : null,
+    next: nextIdx >= 0 ? { level: METALS[nextIdx], need: needText(thresholds[nextIdx]), progress } : null,
   };
 }
+
+const SHORT: Record<BadgeKind, string> = { merged: "Merged", projects: "Projects", top: "Top rank", issues: "Resolved", reviews: "Reviewer", landmark: "Landmark", years: "Years" };
 
 export function achievements(pulls: MergedPull[], stats: AchievementStats, now = new Date()): Badge[] {
   const counted = pulls.filter(countsTowardPassport);

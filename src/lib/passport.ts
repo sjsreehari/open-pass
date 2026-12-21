@@ -120,61 +120,6 @@ export function archetypeFor(pulls: MergedPull[]): Archetype {
   return { name: best.name, line: best.line };
 }
 
-export type Wrapped = {
-  year: number;
-  merges: number;
-  repos: number;
-  orgs: number;
-  additions: number;
-  deletions: number;
-  languages: { name: string; color: string; share: number }[];
-  months: number[]; // 12 buckets
-  busiestMonth: number;
-  landmark: Visa | null;
-  firstOfYear: MergedPull | null;
-  newStamps: Visa[];
-  archetype: Archetype;
-};
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const monthName = (i: number) => MONTHS[i];
-
-export function buildWrapped(allPulls: MergedPull[], year: number): Wrapped {
-  const pulls = allPulls.filter(countsTowardPassport).filter((p) => new Date(p.mergedAt).getUTCFullYear() === year);
-  const stamps = buildVisas(pulls);
-  const allStamps = buildVisas(allPulls);
-  const months = Array(12).fill(0) as number[];
-  const langs = new Map<string, { n: number; color: string }>();
-  for (const p of pulls) {
-    months[new Date(p.mergedAt).getUTCMonth()]++;
-    if (p.language) {
-      const l = langs.get(p.language) ?? { n: 0, color: p.languageColor ?? "#888" };
-      l.n++;
-      langs.set(p.language, l);
-    }
-  }
-  const total = [...langs.values()].reduce((s, l) => s + l.n, 0) || 1;
-  const sortedByDate = [...pulls].sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
-  return {
-    year,
-    merges: pulls.length,
-    repos: stamps.length,
-    orgs: new Set(stamps.map((s) => s.owner.toLowerCase())).size,
-    additions: pulls.reduce((s, p) => s + p.additions, 0),
-    deletions: pulls.reduce((s, p) => s + p.deletions, 0),
-    languages: [...langs.entries()]
-      .sort((a, b) => b[1].n - a[1].n)
-      .slice(0, 4)
-      .map(([name, l]) => ({ name, color: l.color, share: l.n / total })),
-    months,
-    busiestMonth: months.indexOf(Math.max(...months)),
-    landmark: [...stamps].sort((a, b) => b.stars - a.stars)[0] ?? null,
-    firstOfYear: sortedByDate[0] ?? null,
-    newStamps: allStamps.filter((s) => new Date(s.firstMergedAt).getUTCFullYear() === year),
-    archetype: archetypeFor(pulls),
-  };
-}
-
 export type Passport = {
   profile: Profile;
   visas: Visa[];

@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Notice, Shell } from "@/components/SiteChrome";
+import { Journey, Runway } from "@/components/travel/Journey";
+import { BoardingPass } from "@/components/travel/scenes";
+import { UsernameForm } from "@/components/UsernameForm";
+import { isValidLogin } from "@/lib/config";
+import { coverStyle } from "@/lib/cover";
+import { GitHubError } from "@/lib/github";
+import { passportNumber } from "@/lib/mrz";
+import { loadTrip } from "@/lib/travel/load";
+import { TRAVEL_YEAR } from "@/lib/travel/trip";
+
+type Props = { params: Promise<{ login: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { login } = await params;
+  if (!isValidLogin(login)) return {};
+  const title = `@${login}'s Travel Back ${TRAVEL_YEAR}`;
+  // without a trip there is no ticket to show, so the passport stands in
+  const flew = await loadTrip(login).then((r) => !!r.trip, () => false);
+  const images = [flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`];
+  return { title, description: "Fly back through a year of merged pull requests, project by project.", openGraph: { title, images }, twitter: { card: "summary_large_image", title, images } };
+}
+
+export default async function TravelBackPage({ params }: Props) {
+  const { login: asked } = await params;
+  if (!isValidLogin(asked)) notFound();
+
+  let found;
+  try {
+    found = await loadTrip(asked);
+  } catch (e) {
+    const known = e instanceof GitHubError, missing = known && e.code === "not_found";
+    return (
+      <Shell>
+        <Notice title={missing ? `There's no @${asked} on GitHub` : "We couldn't read GitHub"} body={missing ? "Check the spelling and try again." : known ? e.message : "Try again in a minute."}>
+          <UsernameForm size="md" to="travel-back" />
+        </Notice>
+      </Shell>
+    );
+  }
+  const { login, trip } = found;
+  if (trip) return <Journey trip={trip} />;
+
+  return (
+    <main className="tb is-dark" style={{ background: "radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470)" }}>
+      <Runway />
+      <div className="tb-layout">
+        <div className="tb-words">
+          <h1 className="tb-title">{`No flights in ${TRAVEL_YEAR} yet`}</h1>
+          <p className="tb-sub">{`Nobody else's project has merged a pull request from @${login} this year. The ticket stays open, and the first merge starts the trip.`}</p>
+          <div className="tb-actions">
+            <Link href={`/@${login}`} className="tb-btn">Open the passport</Link>
+            <Link href="/@demo/travel-back" className="tb-btn is-quiet">See a sample trip</Link>
+          </div>
+        </div>
+        <div className="tb-stage">
+          <div className="grid size-full place-items-center">
+            <BoardingPass empty trip={{ login, name: login, year: TRAVEL_YEAR, number: passportNumber(login), cloth: coverStyle(login).cloth, until: `${TRAVEL_YEAR}-12-31` }} />
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

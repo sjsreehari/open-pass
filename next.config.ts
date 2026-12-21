@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/@:login", destination: "/u/:login" },
       { source: "/@:login/badges", destination: "/u/:login/badges" },
+      { source: "/@:login/travel-back", destination: "/u/:login/travel-back" },
       { source: "/@:login/embed", destination: "/u/:login/embed" },
       { source: "/@:login/:owner/:repo", destination: "/u/:login/:owner/:repo" },
       { source: "/@:login/:owner/:repo/:kind", destination: "/u/:login/:owner/:repo/:kind" },

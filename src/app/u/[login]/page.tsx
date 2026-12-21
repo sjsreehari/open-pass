@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
 import { buildPages, day, proofUrl } from "@/components/passport/pages";
-import { ShareBar } from "@/components/ShareBar";
+import { ShareSheet } from "@/components/ShareSheet";
 import { Notice, Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import { appUrl, isValidLogin } from "@/lib/config";
@@ -15,6 +15,8 @@ import { loadPassport } from "@/lib/documents";
 import { GitHubError } from "@/lib/github";
 import { compact } from "@/lib/passport";
 import { record } from "@/lib/share";
+import { TRAVEL_YEAR } from "@/lib/travel/trip";
+import { PLANE } from "@/lib/travel/world";
 import { KIND_INFO, LEVELS, listing } from "@/lib/work";
 
 type Props = { params: Promise<{ login: string }> };
@@ -54,6 +56,7 @@ export default async function PassportPage({ params }: Props) {
   const { login, name } = p.profile;
   const designs = new Map(await Promise.all(p.visas.map(async (v) => [v.repo, await getDesign(v.repo, v.ownerAvatar)] as const)));
   const { cloth } = coverStyle(login);
+  const share = { image: `/share/${login}/passport`, url: `${appUrl()}/@${login}`, text: `${record(p)}. Here's my open source passport:`, name: `${login}-passport` };
 
   return (
     <Shell>
@@ -71,12 +74,17 @@ export default async function PassportPage({ params }: Props) {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
+              <Link href={`/@${login}/travel-back`} className="flex items-center gap-2 rounded-xl bg-[linear-gradient(105deg,#2a2f7d,#8b4590_55%,#d9594f)] px-5 py-3 font-semibold text-white transition hover:brightness-115">
+                <svg viewBox="-13 -12 30 24" className="size-4" aria-hidden><path d={PLANE} fill="currentColor" /></svg>
+                {`Travel Back ${TRAVEL_YEAR}`}
+              </Link>
               <Link href={`/@${login}/embed`} className="rounded-xl px-5 py-3 font-semibold text-white transition hover:brightness-125" style={{ background: cloth }}>
                 Add to a README
               </Link>
               <Link href={`/@${login}/badges`} className="rounded-xl bg-white px-5 py-3 font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover">
                 Badges
               </Link>
+              {p.merges > 0 && <ShareSheet item={share} />}
             </div>
           </div>
         </div>
@@ -125,8 +133,7 @@ export default async function PassportPage({ params }: Props) {
                 );
               })}
             </ul>
-            <h2 className="mt-10 mb-3 font-semibold">Share this passport</h2>
-            <ShareBar url={`${appUrl()}/@${login}`} text={`${record(p)}. Here's the passport:`} />
+            <div className="mt-8"><ShareSheet item={share} label="Share this passport" /></div>
           </section>
         )}
       </main>

@@ -17,6 +17,12 @@ export default function Lab() {
           {KINDS.map((k, i) => <img key={k} alt="" src={`/press/stamp.svg?repo=${repos[i % 6]}&kind=${k}&count=${count}`} />)}
         </div>
       ))}
+      <h1 className="mt-8 text-xl font-bold">Badges by rank</h1>
+      {[1, 4, 11, 26, 60, 140].map((count, r) => (
+        <div key={count} className={`grid grid-cols-8 gap-2 ${r % 2 ? "bg-[#0d1117]" : ""}`}>
+          {KINDS.map((k, i) => <img key={k} alt="" src={`/press/badge.svg?still=1&repo=${repos[(i + r) % 9]}&kind=${k}&count=${count}`} />)}
+        </div>
+      ))}
       <h1 className="mt-8 text-xl font-bold">Projects</h1>
       <div className="grid grid-cols-9 gap-2">
         {repos.map((r) => <img key={r} alt="" src={`/press/stamp.svg?repo=${r}&kind=fix&count=4`} />)}

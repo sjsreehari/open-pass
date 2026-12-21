@@ -1,93 +1,104 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeStudio, type StudioBadge } from "@/components/badges/BadgeStudio";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
-import { badgesFor } from "@/lib/badge/data";
-import { badgeSvg } from "@/lib/badge/pins";
+import { BadgeWall, type WallBadge } from "@/components/badges/BadgeWall";
+import { proofUrl } from "@/components/passport/pages";
+import { Notice, Shell } from "@/components/SiteChrome";
+import { METALS } from "@/lib/badge/achievements";
+import { careerBadges, projectBadges } from "@/lib/badge/badges";
+import { FOR, RANKS, type Rank } from "@/lib/badge/ranks";
 import { appUrl, isValidLogin } from "@/lib/config";
 import { isDemo } from "@/lib/demo";
+import { loadPassport } from "@/lib/documents";
 import { GitHubError } from "@/lib/github";
 
-type Props = { params: Promise<{ login: string }>; searchParams: Promise<{ badge?: string }> };
+type Props = { params: Promise<{ login: string }>; searchParams: Promise<{ badge?: string | string[] }> };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { login } = await params;
   const { badge } = await searchParams;
   if (!isValidLogin(login)) return {};
-  const kind = typeof badge === "string" && /^[a-z]{2,12}$/.test(badge) ? badge : null;
-  const image = `/og/badge/${login}/${kind ?? "all"}`;
+  const kind = typeof badge === "string" && /^[a-z]{2,12}$/.test(badge) ? badge : "all";
   const title = `@${login}'s open source badges`;
+  const images = [`/og/badge/${login}/${kind}`];
   return {
     title,
-    description: "Badges for merged pull requests, projects, reviews and more, checked against GitHub.",
-    openGraph: { title, images: [image] },
-    twitter: { card: "summary_large_image", title, images: [image] },
+    description: "Badges struck by the projects that merged their code, checked against GitHub.",
+    openGraph: { title, images },
+    twitter: { card: "summary_large_image", title, images },
   };
 }
 
-export default async function BadgesPage({ params, searchParams }: Props) {
-  const { login } = await params;
-  const { badge } = await searchParams;
-  if (!isValidLogin(login)) notFound();
+const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
-  let entries;
+export default async function BadgesPage({ params, searchParams }: Props) {
+  const { login: asked } = await params;
+  const { badge } = await searchParams;
+  if (!isValidLogin(asked)) notFound();
+
+  let p, projects, career;
   try {
-    entries = await badgesFor(login);
+    p = await loadPassport(asked);
+    [projects, career] = await Promise.all([projectBadges(p), careerBadges(asked)]);
   } catch (e) {
-    if (e instanceof GitHubError && e.code === "not_found") notFound();
+    const known = e instanceof GitHubError;
     return (
       <Shell>
-        <p className="text-lg text-ink">{e instanceof GitHubError ? e.message : "Couldn't read GitHub. Try again in a minute."}</p>
+        <Notice title={known && e.code === "not_found" ? `There's no @${asked} on GitHub` : "We couldn't read GitHub"} body={known && e.code !== "not_found" ? e.message : "Check the spelling, or try again in a minute."} />
       </Shell>
     );
   }
+  const { login } = p.profile;
 
-  const badges: StudioBadge[] = entries.map((b) => ({
-    kind: b.kind,
-    title: b.title,
-    value: b.value,
-    label: b.label,
-    sentence: b.sentence,
-    how: b.how,
-    earned: b.earned,
-    level: b.level,
-    next: b.next,
-    svg: badgeSvg(b, { embed: false, size: 240 }).replace(/width="\d+" height="\d+"/, 'width="100%" height="100%"'),
-  }));
-  const count = badges.filter((b) => b.earned).length;
+  const wall: WallBadge[] = [
+    ...projects.map((b): WallBadge => ({
+      id: `${b.repo}/${b.kind}`,
+      src: `/badge/${login}/${b.repo}/${b.kind}`,
+      share: `/share/${login}/badge/${b.repo}/${b.kind}`,
+      page: proofUrl(login, b.repo, b.kind),
+      group: b.repo,
+      title: upper(FOR[b.kind](b.count)),
+      about: `${RANKS[b.rank].name} badge from ${b.repo}`,
+      rank: b.rank,
+      earned: true,
+      next: b.next && { rank: b.next.rank, progress: b.next.progress, need: `after ${b.next.need} more` },
+      text: `${upper(FOR[b.kind](b.count))} in ${b.repo}. You can check every pull request behind it:`,
+    })),
+    ...career.map((b): WallBadge => ({
+      id: b.kind,
+      src: `/badge/${login}/${b.kind}`,
+      share: `/share/${login}/career/${b.kind}`,
+      page: `/@${login}/badges?badge=${b.kind}`,
+      group: "Across every project",
+      title: b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title,
+      about: b.how,
+      rank: (METALS.indexOf(b.level) + 2) as Rank,
+      earned: b.earned,
+      next: b.next && { rank: (METALS.indexOf(b.next.level) + 2) as Rank, progress: b.next.progress, need: `at ${b.next.need}` },
+      text: `${upper(b.sentence)}. Checked against GitHub on my open source passport.`,
+    })),
+  ];
+  // projects in passport order, so the page reads like the book
+  const order = new Map(p.visas.map((v, i) => [v.repo, i]));
+  wall.sort((a, b) => (order.get(a.group) ?? 1e6) - (order.get(b.group) ?? 1e6));
 
   return (
     <Shell>
-      {isDemo(login) && (
-        <p className="mb-6 rounded-2xl bg-[#fff3c4] px-4 py-3 text-sm text-ink">
-          This is a demo with made-up projects. Its badges can be shared to try things out, but they don&apos;t verify.
-        </p>
-      )}
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            {count ? `${count} of 7 badges earned` : "No badges yet"}
-          </h1>
-          <p className="mt-2 max-w-xl text-[17px] text-[#4b5070]">
-            Stamps live in your passport. Badges show what you&apos;ve achieved, with real numbers anyone can check on GitHub. Put them on your README, LinkedIn and feed.
-          </p>
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-8">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div className="max-w-2xl">
+            <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">{projects.length ? `@${login}'s badges` : "No badges yet"}</h1>
+            <p className="mt-3 text-lg leading-relaxed text-ink-soft">
+              {projects.length
+                ? "Each one names the project, what it's for and how many times. Put them in a README, or share them anywhere."
+                : "The first one appears when a project you don't own merges your pull request."}
+              {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-ink">Sample badges, made-up projects</span>}
+            </p>
+          </div>
+          <Link href={`/@${login}`} className="font-semibold underline decoration-lilac decoration-2 underline-offset-4 hover:decoration-cover">Back to the passport</Link>
         </div>
-        <Link href={`/@${login}`} className="text-[15px] font-semibold text-cover underline-offset-4 hover:underline">
-          Back to the passport
-        </Link>
-      </div>
-      <BadgeStudio login={login} base={appUrl()} badges={badges} initial={typeof badge === "string" ? badge : undefined} />
+        <BadgeWall login={login} base={appUrl()} badges={wall} initial={typeof badge === "string" ? badge : undefined} />
+      </main>
     </Shell>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="visa-paper min-h-screen">
-      <SiteHeader />
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14">{children}</main>
-      <SiteFooter />
-    </div>
   );
 }

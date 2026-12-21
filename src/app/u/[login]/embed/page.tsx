@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmbedStudio, type EmbedStamp } from "@/components/EmbedStudio";
 import { Notice, Shell } from "@/components/SiteChrome";
+import { FOR } from "@/lib/badge/ranks";
 import { appUrl, isValidLogin } from "@/lib/config";
 import { getDesign } from "@/lib/design/store";
 import { loadPassport } from "@/lib/documents";
@@ -12,7 +13,7 @@ import { LEVELS } from "@/lib/work";
 type Props = { params: Promise<{ login: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `README stamps for @${(await params).login}` };
+  return { title: `README badges for @${(await params).login}` };
 }
 
 export default async function EmbedPage({ params }: Props) {
@@ -38,7 +39,7 @@ export default async function EmbedPage({ params }: Props) {
     await Promise.all(
       p.visas.slice(0, 30).map(async (v) => {
         const d = await getDesign(v.repo, v.ownerAvatar);
-        return v.work.map((w) => ({ repo: v.repo, kind: w.kind, name: d.stamps[w.kind].name, level: LEVELS[w.level].numeral, count: w.count }));
+        return v.work.map((w) => ({ repo: v.repo, kind: w.kind, name: d.stamps[w.kind].name, level: LEVELS[w.level].numeral, count: w.count, line: FOR[w.kind](w.count).replace(/^./, (c) => c.toUpperCase()) }));
       }),
     )
   ).flat();
@@ -46,13 +47,13 @@ export default async function EmbedPage({ params }: Props) {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-8">
-        <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">Stamps for your README</h1>
+        <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">Badges for your README</h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          Pick the ones you&apos;re proud of and paste the code. Each stamp links to its evidence, and levels up by itself as more of your work gets merged.
+          Pick the ones you&apos;re proud of and paste the code. Each one links to its evidence, and upgrades itself as more of your work gets merged.
         </p>
         <EmbedStudio login={login} base={appUrl()} stamps={stamps} />
         <p className="mt-10 text-ink-soft">
-          Looking for the totals instead? <Link href={`/@${login}/badges`} className="font-semibold text-ink underline underline-offset-4">See your achievement badges</Link>.
+          Want totals across every project, or something to share? <Link href={`/@${login}/badges`} className="font-semibold text-ink underline underline-offset-4">Open your badge wall</Link>.
         </p>
       </main>
     </Shell>

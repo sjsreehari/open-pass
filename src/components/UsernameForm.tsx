@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LOGIN_RE } from "@/lib/config";
 
-export function UsernameForm({ size = "lg", autoFocus = false }: { size?: "lg" | "md"; autoFocus?: boolean }) {
+export function UsernameForm({ size = "lg", autoFocus = false, to }: { size?: "lg" | "md"; autoFocus?: boolean; to?: "travel-back" }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function UsernameForm({ size = "lg", autoFocus = false }: { size?: "lg" |
       return;
     }
     setError(null);
-    start(() => router.push(`/@${login}`));
+    start(() => router.push(`/@${login}${to ? `/${to}` : ""}`));
   }
 
   const lg = size === "lg";
@@ -49,7 +49,7 @@ export function UsernameForm({ size = "lg", autoFocus = false }: { size?: "lg" |
           disabled={pending}
           className={`shrink-0 rounded-xl bg-cover font-semibold text-white transition hover:bg-[#262d63] active:scale-[.98] disabled:opacity-70 ${lg ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"}`}
         >
-          {pending ? "Opening…" : "Open my passport"}
+          {pending ? "Opening…" : to ? "Board" : "Open my passport"}
         </button>
       </div>
       <p id="login-error" role="alert" className="mt-2 min-h-5 pl-2 text-sm text-[#b42318]">

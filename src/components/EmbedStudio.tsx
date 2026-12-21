@@ -4,10 +4,10 @@
 import { useState } from "react";
 import { CopyField } from "./CopyField";
 
-export type EmbedStamp = { repo: string; kind: string; name: string; level: string; count: number };
-type Format = "svg" | "gif" | "banner";
+export type EmbedStamp = { repo: string; kind: string; name: string; level: string; count: number; line: string };
+type Format = "badge" | "svg" | "gif" | "banner";
 
-const FORMATS: [Format, string][] = [["svg", "Still"], ["gif", "Animated"], ["banner", "Banner"]];
+const FORMATS: [Format, string][] = [["badge", "Badge"], ["svg", "Stamp"], ["gif", "Moving stamp"], ["banner", "Banner"]];
 const key = (s: EmbedStamp) => `${s.repo}/${s.kind}`;
 
 export function EmbedStudio({ login, base, stamps }: { login: string; base: string; stamps: EmbedStamp[] }) {
@@ -15,28 +15,32 @@ export function EmbedStudio({ login, base, stamps }: { login: string; base: stri
     const seen = new Set<string>();
     return stamps.filter((s) => !seen.has(s.repo) && seen.add(s.repo)).slice(0, 4).map(key);
   });
-  const [format, setFormat] = useState<Format>("svg");
+  const [format, setFormat] = useState<Format>("badge");
   const [dark, setDark] = useState(true);
   const chosen = picked.map((k) => stamps.find((s) => key(s) === k)!);
+
+  const src = (s: EmbedStamp) => (format === "badge" ? `/badge/${login}/${key(s)}.svg` : `/stamp/${login}/${key(s)}.${format}`);
+  const alt = (s: EmbedStamp) => (format === "badge" ? `${s.line} in ${s.repo}` : `${s.name} stamp from ${s.repo}, ${s.count} merged`);
+  const size = format === "badge" ? 170 : 140;
 
   const code =
     format === "banner"
       ? `[![@${login}'s open source passport](${base}/passport/${login}.svg)](${base}/@${login})`
-      : chosen.map((s) => `<a href="${base}/@${login}/${key(s)}"><img src="${base}/stamp/${login}/${key(s)}.${format}" alt="${s.name} stamp from ${s.repo}, ${s.count} merged" width="140"></a>`).join("\n");
+      : chosen.map((s) => `<a href="${base}/@${login}/${key(s)}"><img src="${base}${src(s)}" alt="${alt(s)}" width="${size}"></a>`).join("\n");
 
   const seg = (on: boolean) => `rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-white"}`;
 
   return (
     <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
       <fieldset disabled={format === "banner"} className="disabled:opacity-45">
-        <legend className="mb-3 font-semibold">{format === "banner" ? "The banner picks your best stamps" : `Stamps, ${picked.length} picked`}</legend>
+        <legend className="mb-3 font-semibold">{format === "banner" ? "The banner picks your best stamps" : `${format === "badge" ? "Badges" : "Stamps"}, ${picked.length} picked`}</legend>
         <div className="grid max-h-[560px] grid-cols-3 gap-2 overflow-y-auto p-1 sm:grid-cols-4 lg:grid-cols-3">
           {stamps.map((s) => {
             const on = picked.includes(key(s));
             return (
               <label key={key(s)} className={`relative cursor-pointer rounded-xl p-2 text-center transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#5a3fd1] ${on ? "bg-white ring-2 ring-cover" : "ring-1 ring-line hover:bg-white/70"}`}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked((p) => (on ? p.filter((k) => k !== key(s)) : [...p, key(s)]))} />
-                <img src={`/stamp/${login}/${key(s)}.svg?bare=1&n=${s.count}`} alt="" loading="lazy" className="w-full" />
+                <img src={format === "badge" ? `/badge/${login}/${key(s)}.svg?still=1` : `/stamp/${login}/${key(s)}.svg?bare=1&n=${s.count}`} alt="" loading="lazy" className="w-full" />
                 <span className="mt-1 block truncate text-[13px] font-semibold">{s.name}</span>
                 <span className="block truncate text-xs text-ink-soft">{s.repo.split("/")[1]}</span>
               </label>
@@ -63,10 +67,10 @@ export function EmbedStudio({ login, base, stamps }: { login: string; base: stri
             <img src={`/passport/${login}.svg`} alt={`@${login}'s passport banner`} className="w-full" />
           ) : chosen.length ? (
             <div className="flex flex-wrap gap-1.5">
-              {chosen.map((s) => <img key={key(s) + format} src={`/stamp/${login}/${key(s)}.${format}?n=${s.count}`} alt={`${s.name} stamp from ${s.repo}`} width={140} height={160} />)}
+              {chosen.map((s) => <img key={key(s) + format} src={`${src(s)}?n=${s.count}`} alt={alt(s)} width={size} height={format === "badge" ? 175 : 160} />)}
             </div>
           ) : (
-            <p className="py-12 text-center opacity-70">Pick at least one stamp to see it here.</p>
+            <p className="py-12 text-center opacity-70">Pick at least one to see it here.</p>
           )}
         </div>
         <div className="mt-4">{(format === "banner" || chosen.length > 0) && <CopyField value={code} label="Copy code" />}</div>

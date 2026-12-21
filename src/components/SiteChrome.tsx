@@ -15,14 +15,15 @@ export function Logo({ light = false }: { light?: boolean }) {
 }
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
+  const hover = light ? "hover:text-white" : "hover:text-cover";
   return (
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
       <Logo light={light} />
       <nav className={`flex items-center gap-6 text-sm font-medium ${light ? "text-white/80" : "text-ink-soft"}`}>
-        <Link href="/#how" className="hidden hover:text-cover sm:inline">How it works</Link>
-        <Link href="/#readme" className="hidden hover:text-cover sm:inline">README stamps</Link>
-        <Link href="/studio" className="hover:text-cover">For maintainers</Link>
-        <Link href="/verify" className="hover:text-cover">Verify</Link>
+        <Link href="/#how" className={`hidden sm:inline ${hover}`}>How it works</Link>
+        <Link href="/travel-back" className={hover}>Travel Back</Link>
+        <Link href="/studio" className={`hidden sm:inline ${hover}`}>For maintainers</Link>
+        <Link href="/verify" className={hover}>Verify</Link>
       </nav>
     </header>
   );
@@ -44,6 +45,7 @@ export function SiteFooter() {
           <Link href="/verify" className="hover:text-cover">Verify a stamp</Link>
           <Link href="/.well-known/upstream-keys.json" className="hover:text-cover">Public signing key</Link>
           <Link href="/studio" className="hover:text-cover">For maintainers</Link>
+          <Link href="/travel-back" className="hover:text-cover">Travel Back</Link>
         </div>
         <p>Reads public GitHub data only.</p>
       </div>

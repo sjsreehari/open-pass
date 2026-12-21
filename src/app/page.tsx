@@ -6,7 +6,9 @@ import { HeroCover } from "@/components/landing/HeroCover";
 import { Press } from "@/components/landing/Press";
 import { InView } from "@/components/motion";
 import { Shell } from "@/components/SiteChrome";
+import { Invite } from "@/components/travel/Invite";
 import { UsernameForm } from "@/components/UsernameForm";
+import { samplePass } from "@/lib/travel/sample";
 import { CLASS_INFO, CLASSES } from "@/lib/work";
 
 const h2 = "text-[clamp(2rem,4.2vw,3.2rem)] leading-[1.04] font-extrabold tracking-[-0.02em] text-balance";
@@ -21,6 +23,8 @@ export default function Home() {
     <Shell>
       <main>
         <HeroCover />
+
+        <section id="travel-back"><Invite pass={samplePass()} /></section>
 
         <section id="how" className="scroll-mt-6 border-t border-line bg-white/55 py-24">
           <div className={wrap}>
@@ -55,13 +59,13 @@ export default function Home() {
         <section id="readme" className="scroll-mt-6 bg-[#0d1030] py-24 text-white">
           <div className={`${wrap} grid items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]`}>
             <div>
-              <h2 className={h2}>Your README, stamped</h2>
+              <h2 className={h2}>Badges for your README</h2>
               <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#c3c7e2]">
-                Paste one line per stamp. They level up by themselves, and a click takes the reader to the pull requests behind them.
+                Each badge names the project and what you did there. The metal upgrades itself as you merge more, and a click takes the reader to the pull requests behind it.
               </p>
               <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#c3c7e2]">Edit the link to claim work you didn&apos;t do, and it opens a page saying so.</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link href="/@demo/embed" className="rounded-xl bg-white px-5 py-3 font-semibold text-ink transition hover:bg-[#dfe1f5]">Try the README builder</Link>
+                <Link href="/@demo/badges" className="rounded-xl bg-white px-5 py-3 font-semibold text-ink transition hover:bg-[#dfe1f5]">See sample badges</Link>
                 <Link href="/@demo/tidewater/tide/fix" className="font-semibold underline decoration-2 underline-offset-4">See where a click lands</Link>
               </div>
             </div>
@@ -70,9 +74,9 @@ export default function Home() {
               <p className="mt-4 border-b border-[#30363d] pb-2 text-2xl font-semibold text-[#e6edf3]">Hi, I&apos;m Ada</p>
               <p className="my-4 text-[#c9d1d9]">I fix compilers and the tools around them.</p>
               <div className="flex flex-wrap gap-2">
-                <img src="/stamp/demo/tidewater/tide/fix.gif" alt="Animated bug fix stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
-                <img src="/stamp/demo/lumen-org/lumen/security.svg" alt="Security stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
-                <img src="/stamp/demo/quill-js/quill-core/performance.svg" alt="Performance stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+                <img src="/badge/demo/tidewater/tide/fix.svg" alt="Gold badge from tidewater/tide: 20 bugs fixed" width={160} height={165} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+                <img src="/badge/demo/lumen-org/lumen/security.svg" alt="Security badge from lumen-org/lumen" width={160} height={165} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+                <img src="/badge/demo/quill-js/quill-core/performance.svg" alt="Performance badge from quill-js/quill-core" width={160} height={165} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
               </div>
             </div>
           </div>

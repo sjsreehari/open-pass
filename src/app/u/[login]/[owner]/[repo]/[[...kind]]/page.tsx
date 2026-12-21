@@ -7,7 +7,9 @@ import { CopyField } from "@/components/CopyField";
 import { StrikeOnArrival } from "@/components/motion";
 import { day, proofUrl, stampId, stampSrc, visaId, visaSrc } from "@/components/passport/pages";
 import { Shared } from "@/components/Shared";
+import { ShareSheet } from "@/components/ShareSheet";
 import { Notice, Shell } from "@/components/SiteChrome";
+import { FOR, rankFor, RANKS } from "@/lib/badge/ranks";
 import { appUrl, BRAND, isValidLogin, REPO_PART_RE } from "@/lib/config";
 import { signStamp, verifyCredential } from "@/lib/credential";
 import { isDemo } from "@/lib/demo";
@@ -85,6 +87,15 @@ export default async function ProofPage({ params }: Props) {
   const credential = stamp && !demo ? `/credential/${login}/${visa.repo}/${stamp.kind}` : null;
   const signed = stamp && !demo ? verifyCredential(signStamp(login, visa.repo, stamp)) : false;
 
+  const badge = stamp && `/badge/${login}/${visa.repo}/${stamp.kind}.svg`;
+  const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
+  const share = {
+    image: `/share/${login}/${stamp ? `badge/${visa.repo}/${stamp.kind}` : `visa/${visa.repo}`}`,
+    url: page,
+    text: stamp ? `${upper(FOR[stamp.kind](stamp.count))} in ${visa.repo}. You can check every pull request behind it:` : `${plural(pulls.length, "pull request")} merged in ${visa.repo}. Here's the visa they gave me:`,
+    name: `${login}-${visa.repo.replace("/", "-")}${stamp ? `-${stamp.kind}` : ""}`,
+  };
+
   const facts: [string, string][] = [
     ["Merged by", others.length ? listing(others.slice(0, 3).map((o) => `@${o}`)) + (others.length > 3 ? ` and ${others.length - 3} more` : "") : "GitHub no longer says"],
     [pulls.length === 1 ? "Merged on" : "Between", pulls.length === 1 ? day(pulls[0].mergedAt) : `${day(pulls[pulls.length - 1].mergedAt)} and ${day(pulls[0].mergedAt)}`],
@@ -140,6 +151,7 @@ export default async function ProofPage({ params }: Props) {
                 </div>
               ))}
             </dl>
+            <div className="mt-7"><ShareSheet item={share} className="cursor-pointer rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#262d63]" /></div>
             {credential && (
               <div className="mt-7">
                 {signed && <BrowserVerify credentialUrl={credential} keysUrl="/.well-known/upstream-keys.json" />}
@@ -197,10 +209,13 @@ export default async function ProofPage({ params }: Props) {
           </div>
           {stamp && (
             <div className="min-w-0">
-              <h2 className="mb-3 font-semibold">Put this stamp in a README</h2>
-              <CopyField value={`[![${design.stamps[stamp.kind].name} stamp from ${visa.repo}](${appUrl()}/stamp/${login}/${visa.repo}/${stamp.kind}.svg)](${page})`} />
+              <h2 className="mb-3 font-semibold">Put it in a README</h2>
+              <div className="flex items-center gap-5">
+                <img src={badge} alt={`${RANKS[rankFor(stamp.count)].name} badge from ${visa.repo}: ${FOR[stamp.kind](stamp.count)}`} loading="lazy" className="w-[132px] shrink-0" />
+                <div className="min-w-0 flex-1"><CopyField value={`[![${upper(FOR[stamp.kind](stamp.count))} in ${visa.repo}](${appUrl()}${badge})](${page})`} /></div>
+              </div>
               <p className="mt-3 text-sm text-ink-soft">
-                Want it to move, or the whole passport? <Link href={`/@${login}/embed`} className="font-semibold text-ink underline underline-offset-4">See every option</Link>
+                Prefer the stamp, or the whole passport? <Link href={`/@${login}/embed`} className="font-semibold text-ink underline underline-offset-4">See every option</Link>
                 {credential && <>. You can also <a href={credential} className="font-semibold text-ink underline underline-offset-4">download the signed record</a> from {BRAND}</>}.
               </p>
             </div>
