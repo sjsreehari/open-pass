@@ -1,26 +1,245 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #eceee6;
+  --paper-2: #e2e6dc;
+  --line: #c9cdc0;
+  --ink: #16182c;
+  --ink-soft: #4a4d63;
+  --cover: #14204a;
+  --cover-2: #0d1636;
+  --lilac: #b7b0e2;
+  --mint: #b9d6c8;
+  --gold: #c9a14a;
+  --stamp-paper: #f3f2ea;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-cover: var(--cover);
+  --color-cover-2: var(--cover-2);
+  --color-lilac: var(--lilac);
+  --color-mint: var(--mint);
+  --color-gold: var(--gold);
+  --font-sans: var(--font-display);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mrz);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-variation-settings: "wdth" 100;
+}
+
+::selection {
+  background: var(--lilac);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2.5px solid #5a3fd1;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Visa-page security print: fine interference waves */
+.visa-paper {
+  background-color: var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' viewBox='0 0 240 60'%3E%3Cpath d='M0 30 Q30 8 60 30 T120 30 T180 30 T240 30' fill='none' stroke='%23b7b0e2' stroke-opacity='.45' stroke-width='.7'/%3E%3Cpath d='M0 36 Q30 14 60 36 T120 36 T180 36 T240 36' fill='none' stroke='%23b9d6c8' stroke-opacity='.55' stroke-width='.7'/%3E%3C/svg%3E");
+  background-size: 240px 22px;
+}
+
+.cover-leather {
+  background:
+    radial-gradient(120% 80% at 20% 0%, #22306a 0%, transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, #0a1130 0%, transparent 60%),
+    var(--cover);
+}
+
+/* Holographic laminate that follows the pointer (set --mx/--my from JS) */
+.holo {
+  background:
+    radial-gradient(60% 50% at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.55), transparent 60%),
+    conic-gradient(from calc(var(--angle, 0) * 1deg) at var(--mx, 50%) var(--my, 30%),
+      rgba(255, 120, 200, 0.22), rgba(120, 220, 255, 0.22), rgba(170, 255, 160, 0.2), rgba(255, 230, 120, 0.22), rgba(255, 120, 200, 0.22));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+.foil-sheen {
+  position: relative;
+}
+.foil-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.65) 48%, transparent 60%);
+  background-size: 250% 100%;
+  animation: sheen 3.6s ease-in-out infinite;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+@keyframes sheen {
+  0%, 30% { background-position: 120% 0; }
+  70%, 100% { background-position: -40% 0; }
+}
+
+/* The one orchestrated moment: stamps hitting the page */
+@keyframes slam {
+  0% { opacity: 0; transform: translateY(-10px) scale(1.9) rotate(var(--r, 0deg)); filter: blur(3px); }
+  55% { opacity: 1; transform: scale(0.94) rotate(var(--r, 0deg)); filter: blur(0); }
+  75% { transform: scale(1.03) rotate(var(--r, 0deg)); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); }
+}
+.slam {
+  opacity: 0;
+  animation: slam 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes story-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.mrz {
+  font-family: var(--font-mrz), ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.001ms !important;
+  }
+  .slam, .rise { opacity: 1; }
+}
+
+/* Ink sits in the paper, it doesn't float on it */
+.stamp:not(.stamp-citizen) {
+  mix-blend-mode: multiply;
+}
+.stamp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hero passport: photo develops, fields type in, signature writes itself */
+@keyframes develop {
+  from { opacity: 0; filter: grayscale(1) brightness(1.6) blur(2px); }
+  to { opacity: 1; }
+}
+.photo-in { animation: develop 0.9s ease-out both; }
+
+@keyframes type-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+.type-in { animation: type-in 0.25s ease-out both; }
+
+@keyframes sign {
+  from { stroke-dashoffset: 160; }
+  to { stroke-dashoffset: 0; }
+}
+.sign {
+  stroke-dasharray: 160;
+  animation: sign 1.2s 0.2s ease-in-out both;
+}
+
+/* Stamps on visa pages are links to their proof */
+.stamp-link {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.25s;
+  border-radius: 12px;
+}
+.stamp-link:hover {
+  transform: scale(1.05);
+  filter: drop-shadow(0 6px 10px rgba(20, 32, 74, 0.18));
+  z-index: 5;
+}
+.stamp-link:focus-visible {
+  z-index: 5;
+}
+.stamp-link svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ── Passport book ───────────────────────────── */
+.leather-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05  0 0 0 0 0.07  0 0 0 0 0.16  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+.foil {
+  background: linear-gradient(100deg, #8a6a1e 0%, #f1d985 28%, #b48a2c 46%, #fbe8a8 64%, #9c7726 82%, #e9cf86 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foil-shift 6s ease-in-out infinite alternate;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.45));
+}
+@keyframes foil-shift {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
+}
+.emboss {
+  color: #1d2a5c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.14), 0 -1px 0 rgba(0, 0, 0, 0.55);
+}
+.face {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.leaf {
+  will-change: transform;
+}
+.page-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cover);
+  box-shadow: 0 0 0 1px #cfd2c4;
+  transition: box-shadow 0.2s, transform 0.15s;
+}
+.page-btn:hover:not(:disabled) { box-shadow: 0 0 0 1.5px var(--cover); }
+.page-btn:active:not(:disabled) { transform: scale(0.95); }
+.page-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* Stamps strike the first time their page is seen */
+.ink-in { opacity: 0; }
+.ink-in.struck {
+  animation: slam 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+  animation-delay: var(--d, 0s);
+}
+.ink-in svg { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ink-in { opacity: 1; }
 }

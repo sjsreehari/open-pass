@@ -1,0 +1,56 @@
+"use client";
+
+import { useState } from "react";
+import { canonicalize } from "@/lib/jcs";
+
+type State = { kind: "idle" } | { kind: "busy" } | { kind: "ok"; kid: string } | { kind: "fail"; why: string };
+
+/** Verifies the credential with WebCrypto, entirely in the visitor's browser. */
+export function BrowserVerify({ credentialUrl, keysUrl }: { credentialUrl: string; keysUrl: string }) {
+  const [state, setState] = useState<State>({ kind: "idle" });
+
+  async function run() {
+    setState({ kind: "busy" });
+    try {
+      const [cred, jwks] = await Promise.all([
+        fetch(credentialUrl, { cache: "no-store" }).then((r) => r.json()),
+        fetch(keysUrl, { cache: "no-store" }).then((r) => r.json()),
+      ]);
+      const { proof, ...doc } = cred;
+      const kid = String(proof.verificationMethod).split("#")[1];
+      const jwk = jwks.keys.find((k: { kid: string }) => k.kid === kid);
+      if (!jwk) return setState({ kind: "fail", why: `No published key named ${kid}.` });
+      const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, crv: jwk.crv, x: jwk.x }, { name: "Ed25519" }, false, ["verify"]);
+      const sig = Uint8Array.from(atob(proof.proofValue.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+      const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sig, new TextEncoder().encode(canonicalize(doc)));
+      setState(ok ? { kind: "ok", kid } : { kind: "fail", why: "The signature doesn't match the credential." });
+    } catch (e) {
+      const msg = e instanceof Error && /Ed25519|algorithm/i.test(e.message) ? "This browser doesn't support Ed25519 yet. Try a current Chrome, Firefox or Safari." : "Couldn't download the credential.";
+      setState({ kind: "fail", why: msg });
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-white/70 p-5 ring-1 ring-[#d4d7ca]">
+      <p className="font-semibold text-ink">Don&apos;t trust us. Check it yourself.</p>
+      <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+        Your browser downloads the signed credential and our public key, then checks the signature locally. Nothing is
+        sent back to us.
+      </p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={run}
+          disabled={state.kind === "busy"}
+          className="rounded-xl bg-cover px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d2c63] disabled:opacity-70"
+        >
+          {state.kind === "busy" ? "Checking…" : "Verify in my browser"}
+        </button>
+        <p role="status" className="text-sm">
+          {state.kind === "ok" && <span className="font-semibold text-[#1b6542]">Signature valid. Signed with {state.kid}.</span>}
+          {state.kind === "fail" && <span className="font-semibold text-[#b42318]">{state.why}</span>}
+        </p>
+      </div>
+    </div>
+  );
+}

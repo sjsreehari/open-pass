@@ -1,0 +1,19 @@
+// One place to rename the product.
+export const BRAND = "Upstream";
+export const TAGLINE = "Your open source passport";
+
+export function appUrl(): string {
+  const url =
+    process.env.NEXT_PUBLIC_APP_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000");
+  return url.replace(/\/$/, "");
+}
+
+export const LOGIN_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+export const REPO_PART_RE = /^[a-zA-Z0-9._-]{1,100}$/;
+
+export function isValidLogin(s: string): boolean {
+  return LOGIN_RE.test(s);
+}

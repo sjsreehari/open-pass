@@ -1,0 +1,224 @@
+import "server-only";
+import { isValidLogin, REPO_PART_RE } from "./config";
+import { demoProfile, demoPulls, isDemo } from "./demo";
+
+export type MergedPull = {
+  repo: string; // owner/name
+  owner: string;
+  ownerAvatar: string;
+  ownerType: "User" | "Organization";
+  stars: number;
+  language: string | null;
+  languageColor: string | null;
+  number: number;
+  title: string;
+  url: string;
+  createdAt: string;
+  mergedAt: string;
+  additions: number;
+  deletions: number;
+  mergeCommit: string | null;
+  /** GitHub itself signed the merge commit (e.g. the web-flow key) */
+  githubSigned: boolean;
+  signer: string | null;
+};
+
+export type Profile = {
+  login: string;
+  name: string | null;
+  avatarUrl: string;
+  createdAt: string;
+  bio: string | null;
+  location: string | null;
+};
+
+export class GitHubError extends Error {
+  constructor(
+    message: string,
+    public code: "not_found" | "rate_limited" | "no_token" | "upstream",
+  ) {
+    super(message);
+  }
+}
+
+// Small in-memory TTL cache so a viral passport doesn't burn the API budget.
+const cache = new Map<string, { at: number; value: unknown }>();
+const TTL = 15 * 60 * 1000;
+async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return hit.value as T;
+  const value = await fn();
+  cache.set(key, { at: Date.now(), value });
+  if (cache.size > 500) cache.delete(cache.keys().next().value!);
+  return value;
+}
+
+async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) throw new GitHubError("GITHUB_TOKEN is not set on the server.", "no_token");
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "upstream-passport",
+    },
+    body: JSON.stringify({ query, variables }),
+    cache: "no-store",
+  });
+  if (res.status === 403 || res.status === 429) {
+    throw new GitHubError("GitHub is rate limiting us. Try again in a few minutes.", "rate_limited");
+  }
+  if (!res.ok) throw new GitHubError(`GitHub returned ${res.status}.`, "upstream");
+  const json = (await res.json()) as { data?: T; errors?: { type?: string; message: string }[] };
+  if (json.errors?.length) {
+    if (json.errors.some((e) => e.type === "NOT_FOUND")) {
+      throw new GitHubError("No GitHub user with that name.", "not_found");
+    }
+    if (json.errors.some((e) => e.type === "RATE_LIMITED")) {
+      throw new GitHubError("GitHub is rate limiting us. Try again in a few minutes.", "rate_limited");
+    }
+    if (!json.data) throw new GitHubError(json.errors[0].message, "upstream");
+  }
+  return json.data as T;
+}
+
+const PR_FIELDS = `
+  number title url createdAt mergedAt additions deletions
+  author { login }
+  mergeCommit { oid signature { isValid signer { login } } }
+  repository {
+    nameWithOwner isPrivate stargazerCount
+    primaryLanguage { name color }
+    owner { login avatarUrl __typename }
+  }
+`;
+
+type RawPull = {
+  number: number;
+  title: string;
+  url: string;
+  createdAt: string;
+  mergedAt: string | null;
+  additions: number;
+  deletions: number;
+  author: { login: string } | null;
+  mergeCommit: { oid: string; signature: { isValid: boolean; signer: { login: string } | null } | null } | null;
+  repository: {
+    nameWithOwner: string;
+    isPrivate: boolean;
+    stargazerCount: number;
+    primaryLanguage: { name: string; color: string | null } | null;
+    owner: { login: string; avatarUrl: string; __typename: "User" | "Organization" };
+  };
+};
+
+function toPull(p: RawPull): MergedPull {
+  return {
+    repo: p.repository.nameWithOwner,
+    owner: p.repository.owner.login,
+    ownerAvatar: p.repository.owner.avatarUrl,
+    ownerType: p.repository.owner.__typename,
+    stars: p.repository.stargazerCount,
+    language: p.repository.primaryLanguage?.name ?? null,
+    languageColor: p.repository.primaryLanguage?.color ?? null,
+    number: p.number,
+    title: p.title,
+    url: p.url,
+    createdAt: p.createdAt,
+    mergedAt: p.mergedAt!,
+    additions: p.additions,
+    deletions: p.deletions,
+    mergeCommit: p.mergeCommit?.oid ?? null,
+    githubSigned: !!p.mergeCommit?.signature?.isValid,
+    signer: p.mergeCommit?.signature?.signer?.login ?? null,
+  };
+}
+
+export async function getProfile(login: string): Promise<Profile> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  if (isDemo(login)) return demoProfile;
+  return cached(`profile:${login.toLowerCase()}`, async () => {
+    const data = await gql<{ user: Profile | null }>(
+      `query($login:String!){ user(login:$login){ login name avatarUrl createdAt bio location } }`,
+      { login },
+    );
+    if (!data.user) throw new GitHubError("No GitHub user with that name.", "not_found");
+    return data.user;
+  });
+}
+
+/**
+ * Every public PR this person authored that was merged into a repo they don't own.
+ * Private repositories are filtered out twice (query + result) so nothing the
+ * server token can see ever leaks into a public passport.
+ */
+export async function getMergedPulls(login: string): Promise<MergedPull[]> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  if (isDemo(login)) return demoPulls;
+  return cached(`pulls:${login.toLowerCase()}`, async () => {
+    const out: MergedPull[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < 5; page++) {
+      const data: {
+        search: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] };
+      } = await gql(
+        `query($q:String!,$after:String){
+          search(query:$q, type:ISSUE, first:100, after:$after){
+            pageInfo{ hasNextPage endCursor }
+            nodes{ ... on PullRequest { ${PR_FIELDS} } }
+          }
+        }`,
+        { q: `is:pr is:merged is:public author:${login} -user:${login} sort:created-desc`, after },
+      );
+      for (const n of data.search.nodes) {
+        const p = n as RawPull;
+        if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
+        if (p.author?.login.toLowerCase() !== login.toLowerCase()) continue;
+        out.push(toPull(p));
+      }
+      if (!data.search.pageInfo.hasNextPage) break;
+      after = data.search.pageInfo.endCursor;
+    }
+    return out;
+  });
+}
+
+/**
+ * Search returns at most 1000 results newest-first, so for prolific people the
+ * oldest merges fall off. This asks separately for the total and the earliest.
+ */
+export async function getMergeSummary(login: string): Promise<{ total: number; earliest: string | null }> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  if (isDemo(login)) return { total: demoPulls.length, earliest: demoPulls.reduce((m, p) => (p.mergedAt < m ? p.mergedAt : m), demoPulls[0].mergedAt) };
+  return cached(`summary:${login.toLowerCase()}`, async () => {
+    const data = await gql<{ search: { issueCount: number; nodes: { mergedAt?: string }[] } }>(
+      `query($q:String!){ search(query:$q, type:ISSUE, first:1){ issueCount nodes{ ... on PullRequest { mergedAt } } } }`,
+      { q: `is:pr is:merged is:public author:${login} -user:${login} sort:created-asc` },
+    );
+    return { total: data.search.issueCount, earliest: data.search.nodes[0]?.mergedAt ?? null };
+  });
+}
+
+/** Live lookup of a single PR, used by the verification page. */
+export async function getPull(
+  owner: string,
+  name: string,
+  number: number,
+): Promise<(MergedPull & { authorLogin: string; merged: boolean }) | null> {
+  if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name) || !Number.isInteger(number) || number < 1) return null;
+  return cached(`pull:${owner}/${name}#${number}`.toLowerCase(), async () => {
+    const data = await gql<{ repository: { pullRequest: (RawPull & { merged: boolean }) | null } | null }>(
+      `query($owner:String!,$name:String!,$number:Int!){
+        repository(owner:$owner,name:$name){ pullRequest(number:$number){ merged ${PR_FIELDS} } }
+      }`,
+      { owner, name, number },
+    ).catch((e) => {
+      if (e instanceof GitHubError && e.code === "not_found") return { repository: null };
+      throw e;
+    });
+    const p = data.repository?.pullRequest;
+    if (!p || p.repository.isPrivate || !p.author) return null;
+    return { ...toPull({ ...p, mergedAt: p.mergedAt ?? p.createdAt }), authorLogin: p.author.login, merged: p.merged };
+  });
+}
