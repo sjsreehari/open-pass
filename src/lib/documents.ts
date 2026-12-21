@@ -1,7 +1,7 @@
 import "server-only";
 import { isDemo } from "./demo";
 import { getBrand, getDesign } from "./design/store";
-import { getMergedPulls, getProfile } from "./github";
+import { getMergedPulls, getMergeSummary, getProfile } from "./github";
 import { memo } from "./memo";
 import { hash } from "./rand";
 import { buildPassport, type Passport, type Visa, type WorkStamp } from "./passport";
@@ -14,7 +14,9 @@ import { KIND_INFO, type Kind } from "./work";
 
 export async function loadPassport(login: string): Promise<Passport> {
   const [profile, pulls] = await Promise.all([getProfile(login), getMergedPulls(login)]);
-  return buildPassport(profile, pulls);
+  // only worth the extra call when the list may have been cut short
+  const summary = pulls.length >= 400 ? await getMergeSummary(login).catch(() => undefined) : undefined;
+  return buildPassport(profile, pulls, summary);
 }
 
 export async function loadVisa(login: string, owner: string, repo: string): Promise<{ passport: Passport; visa: Visa } | null> {

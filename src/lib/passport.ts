@@ -126,19 +126,25 @@ export type Passport = {
   merges: number;
   orgs: number;
   since: string | null;
+  /** GitHub has more merges than one lookup can read: totals are a floor */
+  partial: boolean;
   /** totals per kind of work, most practised first */
   kinds: { kind: Kind; count: number }[];
 };
 
-export function buildPassport(profile: Profile, pulls: MergedPull[]): Passport {
+export function buildPassport(profile: Profile, pulls: MergedPull[], summary?: { total: number; earliest: string | null }): Passport {
   const visas = buildVisas(pulls);
   const counted = pulls.filter(countsTowardPassport);
+  const first = counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
+  // for prolific people the oldest merges fall outside what search returns
+  const partial = !!summary && summary.total > pulls.length;
   return {
     profile,
     visas,
     merges: counted.length,
     orgs: new Set(visas.map((s) => s.owner.toLowerCase())).size,
-    since: counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null),
+    since: partial && summary?.earliest && (!first || summary.earliest < first) ? summary.earliest : first,
+    partial,
     kinds: KINDS.map((kind) => ({ kind, count: counted.filter((p) => p.kind === kind).length }))
       .filter((k) => k.count)
       .sort((x, y) => y.count - x.count),

@@ -7,6 +7,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
+import { COLOUR_LABEL, COLOURS, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
 import { Baggage } from "./Baggage";
@@ -318,7 +319,46 @@ function Traveller({ trip }: SceneProps) {
   );
 }
 
-// ── 10. Landing ──
+// ── 10. Your cards ──
+function Cards({ trip }: SceneProps) {
+  const [style, setStyle] = useState<CardStyle>("departures");
+  const [colour, setColour] = useState<CardColour>(COLOURS[hash(trip.login) % COLOURS.length]);
+  const look = `${style}-${colour}`, base = `/travel-back/${trip.login}/card/${look}`;
+  // the other layouts in this colour, so switching is instant
+  useEffect(() => {
+    const t = setTimeout(() => STYLES.forEach((s) => { new Image().src = `/travel-back/${trip.login}/card/${s}-${colour}/card.svg`; }), 300);
+    return () => clearTimeout(t);
+  }, [colour, trip.login]);
+  const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
+  const text = `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
+  return (
+    <Layout title="Pick your card" sub="Four layouts, five colours. Sized for stories, posts, LinkedIn and X."
+      extra={
+        <div className="tb-pick" data-hold>
+          <div role="radiogroup" aria-label="Layout" className="tb-chips">
+            {STYLES.map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={s === style} className={`tb-chip ${s === style ? "is-on" : ""}`} onClick={() => { if (s !== style) { setStyle(s); play("shuffle"); } }}>{STYLE_LABEL[s]}</button>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label="Colour" className="tb-swatches">
+            {COLOURS.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_LABEL[c]} title={COLOUR_LABEL[c]} className={`tb-swatch ${c === colour ? "is-on" : ""}`} style={{ background: PALETTE[c].bg, color: PALETTE[c].accent }} onClick={() => { if (c !== colour) { setColour(c); play("pop"); } }}><span /></button>
+            ))}
+          </div>
+          <div className="tb-actions">
+            <ShareSheet label="Share card" className="tb-btn" item={{ image: base, url, text, name: `travel-back-${trip.year}-${trip.login}-${look}` }} />
+            <a className="tb-btn is-quiet" href={`${base}/story.png`} download={`travel-back-${trip.year}-${trip.login}-${look}.png`}>Download</a>
+          </div>
+        </div>
+      }>
+      <div className="relative size-full">
+        <img key={look} src={`${base}/card.svg`} alt={`${STYLE_LABEL[style]} card: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className="tb-card" />
+      </div>
+    </Layout>
+  );
+}
+
+// ── 11. Landing ──
 function Landing({ trip }: SceneProps) {
   return (
     <Layout title="Welcome back" sub={`That was ${trip.year}: ${many(trip.merges, "merge")}, ${many(trip.stops.length, "project")}, one passport. See you on the next flight.`}
@@ -351,5 +391,6 @@ export const SCENES: SceneDef[] = [
   { id: "bags", label: "Baggage claim", dark: false, bg: () => "#ffc629", view: Bags },
   { id: "stamps", label: "Stamps", dark: true, bg: () => "radial-gradient(90% 100% at 68% 45%, #d9502f, #a92d18)", view: Stamps, when: (t) => t.stamps.length > 0 },
   { id: "type", label: "Traveller", dark: true, bg: (t) => `radial-gradient(80% 90% at 68% 45%, ${mix(t.cloth, "#ffffff", 0.3)}, ${t.cloth} 45%, ${mix(t.deep, "#000000", 0.2)})`, view: Traveller, share: "id" },
+  { id: "cards", label: "Your cards", dark: true, bg: () => "radial-gradient(90% 90% at 66% 45%, #2e3290, #14174d 62%, #0b0d30)", view: Cards },
   { id: "land", label: "Landing", dark: true, bg: () => "linear-gradient(#2a2f7d, #8b4590 45%, #e0635f 74%, #ffa45c)", view: Landing },
 ];

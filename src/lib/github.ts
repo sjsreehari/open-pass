@@ -1,7 +1,10 @@
 import "server-only";
 import { isValidLogin, REPO_PART_RE } from "./config";
 import { demoProfile, demoPulls, isDemo } from "./demo";
-import { fetchedAt, memo } from "./memo";
+import { githubToken } from "./github-auth";
+import { GitHubError } from "./github-error";
+import { fetchedAt, shared } from "./memo";
+import { admit } from "./visitor";
 import { classify, type Kind } from "./work";
 
 export type MergedPull = {
@@ -38,24 +41,18 @@ export type Profile = {
   location: string | null;
 };
 
-export class GitHubError extends Error {
-  constructor(
-    message: string,
-    public code: "not_found" | "rate_limited" | "no_token" | "upstream",
-  ) {
-    super(message);
-  }
-}
+export { GitHubError };
 
-const TTL = 15 * 60 * 1000;
-const cached = <T,>(key: string, fn: () => Promise<T>) => memo(key, TTL, fn);
+const HOUR = 60 * 60;
+// How long each answer is served before a fresh one is fetched in the background.
+const cached = <T,>(key: string, fn: () => Promise<T>, seconds = 6 * HOUR) => shared(key, seconds, fn);
 
 /** When we last read this person's merges from GitHub. */
 export const pullsCheckedAt = (login: string) => fetchedAt(`pulls:${login.toLowerCase()}`);
 
 async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) throw new GitHubError("GITHUB_TOKEN is not set on the server.", "no_token");
+  const token = await githubToken();
+  if (!token) throw new GitHubError("The server has no GitHub credentials set up.", "no_token");
   const res = await fetch("https://api.github.com/graphql", {
     method: "POST",
     headers: {
@@ -145,6 +142,7 @@ function toPull(p: RawPull): MergedPull {
 export async function getProfile(login: string): Promise<Profile> {
   if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
   if (isDemo(login)) return demoProfile;
+  await admit(login);
   return cached(`profile:${login.toLowerCase()}`, async () => {
     const data = await gql<{ user: Profile | null }>(
       `query($login:String!){ user(login:$login){ login name avatarUrl createdAt bio location } }`,
@@ -152,7 +150,7 @@ export async function getProfile(login: string): Promise<Profile> {
     );
     if (!data.user) throw new GitHubError("No GitHub user with that name.", "not_found");
     return data.user;
-  });
+  }, 12 * HOUR);
 }
 
 /**
@@ -163,21 +161,35 @@ export async function getProfile(login: string): Promise<Profile> {
 export async function getMergedPulls(login: string): Promise<MergedPull[]> {
   if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
   if (isDemo(login)) return demoPulls;
+  await admit(login);
   return cached(`pulls:${login.toLowerCase()}`, async () => {
     const out: MergedPull[] = [];
     let after: string | null = null;
-    for (let page = 0; page < 5; page++) {
-      const data: {
-        search: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] };
-      } = await gql(
-        `query($q:String!,$after:String){
-          search(query:$q, type:ISSUE, first:100, after:$after){
+    // GitHub times out (502) on big pages for prolific people: halve and retry
+    let size = 100;
+    for (let fetched = 0; fetched < 500; ) {
+      type Page = { search: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] } };
+      let data: Page;
+      try {
+        data = await gql<Page>(
+        `query($q:String!,$after:String,$size:Int!){
+          search(query:$q, type:ISSUE, first:$size, after:$after){
             pageInfo{ hasNextPage endCursor }
             nodes{ ... on PullRequest { ${PR_FIELDS} } }
           }
         }`,
-        { q: `is:pr is:merged is:public author:${login} -user:${login} sort:created-desc`, after },
-      );
+        { q: `is:pr is:merged is:public author:${login} -user:${login} sort:created-desc`, after, size },
+        );
+      } catch (e) {
+        if (e instanceof GitHubError && e.code === "upstream" && size > 25) {
+          size /= 2;
+          continue;
+        }
+        // keep what we have rather than failing the whole passport
+        if (out.length && e instanceof GitHubError && e.code === "upstream") break;
+        throw e;
+      }
+      fetched += data.search.nodes.length;
       for (const n of data.search.nodes) {
         const p = n as RawPull;
         if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
@@ -227,7 +239,7 @@ export async function getPull(
     const p = data.repository?.pullRequest;
     if (!p || p.repository.isPrivate || !p.author) return null;
     return { ...toPull({ ...p, mergedAt: p.mergedAt ?? p.createdAt }), authorLogin: p.author.login, merged: p.merged };
-  });
+  }, HOUR);
 }
 
 export type AchievementStats = {
@@ -263,6 +275,7 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
       .filter((r) => r.stars >= 50)
       .sort((a, b) => b.merges - a.merges || b.stars - a.stars)
       .slice(0, 8);
+    const token = await githubToken();
     const ranks = await Promise.all(
       candidates.map(async (r) => {
         try {
@@ -270,7 +283,7 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
             headers: {
               Accept: "application/vnd.github+json",
               "User-Agent": "upstream-passport",
-              ...(process.env.GITHUB_TOKEN ? { Authorization: `bearer ${process.env.GITHUB_TOKEN}` } : {}),
+              ...(token ? { Authorization: `bearer ${token}` } : {}),
             },
             cache: "no-store",
           });
@@ -289,7 +302,7 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
       .sort((a, b) => a.rank - b.rank || b.stars - a.stars)[0] ?? null;
     const c = await counts;
     return { issuesResolved: c?.issues.issueCount ?? 0, reviews: c?.reviews.issueCount ?? 0, topRank: best };
-  });
+  }, 12 * HOUR);
 }
 
 /** Public facts the studio needs. Null when the repo is missing or private. */
@@ -302,5 +315,5 @@ export async function getRepoFacts(owner: string, name: string): Promise<{ repo:
     );
     const r = data.repository;
     return r && !r.isPrivate ? { repo: r.nameWithOwner, branch: r.defaultBranchRef?.name ?? "main", ownerAvatar: r.owner.avatarUrl } : null;
-  });
+  }, 24 * HOUR);
 }

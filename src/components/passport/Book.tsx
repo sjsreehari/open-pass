@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 const Go = createContext<(page: number) => void>(() => {});
 
@@ -60,6 +60,65 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
     [go, page],
   );
 
+  // ── turning by hand ──
+  // Grab a page and it follows the pointer; let go past the middle and it turns,
+  // otherwise it falls back. A tap near a page's outer edge turns it too.
+  const book = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; x: number; dir: 1 | -1; leaf: HTMLElement; w: number; moved: boolean; p: number } | null>(null);
+  const settling = useRef<HTMLElement | null>(null);
+  const release = (leaf: HTMLElement) => {
+    // hand the page back to the stylesheet, which carries it the rest of the way
+    leaf.style.transition = "";
+    leaf.style.transform = "";
+  };
+  useLayoutEffect(() => {
+    const leaf = settling.current;
+    if (!leaf) return;
+    settling.current = null;
+    requestAnimationFrame(() => release(leaf));
+  }, [page]);
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    const el = book.current;
+    if (!el || e.button !== 0 || onePage() || spreadOf(page) === 0 || spreadOf(page) === total) return;
+    if ((e.target as HTMLElement).closest("a, button, input, select, textarea, [data-nodrag]")) return;
+    const r = el.getBoundingClientRect(), dir = e.clientX - r.left > r.width / 2 ? 1 : -1;
+    const leaf = el.querySelectorAll<HTMLElement>(":scope > .leaf")[dir === 1 ? spreadOf(page) : spreadOf(page) - 1];
+    if (!leaf) return;
+    drag.current = { id: e.pointerId, x: e.clientX, dir, leaf, w: r.width / 2, moved: false, p: 0 };
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    if (!d.moved) {
+      if (Math.abs(dx) < 8) return;
+      d.moved = true;
+      try { book.current?.setPointerCapture(e.pointerId); } catch {}
+      book.current?.setAttribute("data-dragging", "");
+    }
+    d.p = Math.max(0, Math.min(1, (d.dir === 1 ? -dx : dx) / (d.w * 1.6)));
+    const angle = d.dir === 1 ? -180 * d.p : -180 + 180 * d.p;
+    d.leaf.style.transition = "none";
+    d.leaf.style.transform = `rotateY(${angle.toFixed(1)}deg)`;
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    book.current?.removeAttribute("data-dragging");
+    if (!d || d.id !== e.pointerId) return;
+    if (!d.moved) {
+      // a tap on the outer edge of either page
+      const r = book.current!.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (x > 0.84 || x < 0.16) step(x > 0.5 ? 1 : -1);
+      return;
+    }
+    if (d.p > 0.3) {
+      settling.current = d.leaf;
+      step(d.dir);
+    } else release(d.leaf);
+  };
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
@@ -102,7 +161,8 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
             if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
           }}
         >
-          <div className="book" style={style} data-opening={opening || undefined}>
+          <div ref={book} className="book" style={style} data-opening={opening || undefined} data-open={!closed || undefined}
+            onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <div className="book-shadow" data-side={closed} />
             {leaves.map((i) => {
               const turned = i < spread;
@@ -116,6 +176,12 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
                 </div>
               );
             })}
+            {!closed && (
+              <>
+                {spread < total && <span className="book-corner is-right" aria-hidden />}
+                {spread > 0 && <span className="book-corner is-left" aria-hidden />}
+              </>
+            )}
             {closed && (
               <button
                 type="button"

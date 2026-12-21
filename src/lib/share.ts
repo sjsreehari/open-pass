@@ -13,7 +13,8 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 export function record(p: Passport) {
   if (!p.merges) return "A new passport, ready for its first stamp.";
-  return `${plural(p.merges, "pull request")} merged by ${plural(p.visas.length, "project")} since ${year(p.since)}`;
+  const n = p.partial ? `${p.merges}+ pull requests` : plural(p.merges, "pull request");
+  return `${n} merged by ${p.partial ? `${p.visas.length}+ projects` : plural(p.visas.length, "project")} since ${year(p.since)}`;
 }
 
 /** Cover with lettering, 710x1000. */

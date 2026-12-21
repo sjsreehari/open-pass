@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
       {
         // README badges and stamps are embedded on github.com via camo
         source: "/badge/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=3600, s-maxage=3600" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" }],
       },
     ];
   },

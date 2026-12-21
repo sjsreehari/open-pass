@@ -58,7 +58,7 @@ function Identity({ p }: { p: Passport }) {
   const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.merges, stamps: p.visas.length, since: p.since });
   const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
   const totals: [string, string][] = [
-    [compact(p.merges), p.merges === 1 ? "merge" : "merges"],
+    [`${compact(p.merges)}${p.partial ? "+" : ""}`, p.merges === 1 ? "merge" : "merges"],
     [String(p.visas.length), p.visas.length === 1 ? "visa" : "visas"],
     [String(stamps), stamps === 1 ? "stamp" : "stamps"],
   ];
