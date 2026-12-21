@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- generated SVG */
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
+import { LiveCount } from "@/components/LiveCount";
 import { Lean } from "@/components/motion";
 import { LOGIN_RE } from "@/lib/config";
 import { coverArt, coverStyle } from "@/lib/cover";
@@ -29,6 +30,7 @@ export function HeroCover() {
   return (
     <Lean className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-12 px-4 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100dvh-90px)] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:pt-0 lg:pb-24">
       <div>
+        <LiveCount className="mb-5" />
         <h1 className="text-[clamp(2.7rem,6.2vw,5.1rem)] leading-[0.98] font-extrabold tracking-[-0.025em] text-balance">
           The passport for code other people merged
         </h1>

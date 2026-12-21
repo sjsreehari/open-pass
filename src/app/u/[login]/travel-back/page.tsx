@@ -1,3 +1,4 @@
+import { Heartbeat } from "@/components/LiveCount";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function TravelBackPage({ params }: Props) {
     );
   }
   const { login, trip } = found;
-  if (trip) return <Journey trip={trip} />;
+  if (trip) return <><Heartbeat /><Journey trip={trip} /></>;
 
   return (
     <main className="tb is-dark" style={{ background: "radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470)" }}>

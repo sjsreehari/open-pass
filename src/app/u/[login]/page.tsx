@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
 import { buildPages, day, proofUrl } from "@/components/passport/pages";
+import { Heartbeat } from "@/components/LiveCount";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Notice, Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
@@ -68,6 +69,7 @@ export default async function PassportPage({ params }: Props) {
   return (
     <Shell>
       <main>
+        <Heartbeat />
         <h1 className="sr-only">{`${name ?? `@${login}`}'s open source passport`}</h1>
         {/* the passport itself comes first */}
         <div className="overflow-x-clip px-4 pt-2 pb-4">
