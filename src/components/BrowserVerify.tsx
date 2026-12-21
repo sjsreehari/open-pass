@@ -31,7 +31,7 @@ export function BrowserVerify({ credentialUrl, keysUrl }: { credentialUrl: strin
   }
 
   return (
-    <div className="rounded-2xl bg-white/70 p-5 ring-1 ring-[#d4d7ca]">
+    <div className="rounded-2xl bg-white/70 p-5 ring-1 ring-[#d5d8e6]">
       <p className="font-semibold text-ink">Don&apos;t trust us. Check it yourself.</p>
       <p className="mt-1 text-sm leading-relaxed text-ink-soft">
         Your browser downloads the signed credential and our public key, then checks the signature locally. Nothing is
@@ -42,7 +42,7 @@ export function BrowserVerify({ credentialUrl, keysUrl }: { credentialUrl: strin
           type="button"
           onClick={run}
           disabled={state.kind === "busy"}
-          className="rounded-xl bg-cover px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d2c63] disabled:opacity-70"
+          className="rounded-xl bg-cover px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#262d63] disabled:opacity-70"
         >
           {state.kind === "busy" ? "Checking…" : "Verify in my browser"}
         </button>

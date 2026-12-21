@@ -1,0 +1,129 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+const Go = createContext<(page: number) => void>(() => {});
+
+/** A line in the contents that opens the book at a page. */
+export function OpenAt({ page, className, children }: { page: number; className?: string; children: ReactNode }) {
+  const go = useContext(Go);
+  return (
+    <button type="button" onClick={() => go(page)} className={className}>
+      {children}
+    </button>
+  );
+}
+
+const onePage = () => window.matchMedia("(max-width: 767px)").matches;
+/** Page 0 is the cover; odd pages sit on the left, even pages on the right. */
+const spreadOf = (p: number) => (p + 1) >> 1;
+
+export type BookPage = { label: string; cover?: boolean; node: ReactNode };
+
+export function Book({ pages, start = 0 }: { pages: BookPage[]; start?: number }) {
+  const last = pages.length - 1;
+  // `from` is the page we are turning away from; it stays mounted while it moves
+  const [{ page, from }, setAt] = useState({ page: start, from: start });
+  const box = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const spread = spreadOf(page);
+  const total = pages.length / 2;
+  const leaves = Array.from({ length: total }, (_, i) => i);
+
+  const go = useCallback((to: number) => setAt((cur) => ({ page: Math.max(0, Math.min(last, to)), from: cur.page })), [last]);
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      if (onePage()) return go(page + dir);
+      const s = spreadOf(page) + dir;
+      go(s <= 0 ? 0 : s * 2 - 1);
+    },
+    [go, page],
+  );
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const r = box.current?.getBoundingClientRect();
+      if (!r || r.bottom < 80 || r.top > window.innerHeight - 80) return;
+      e.preventDefault();
+      step(e.key === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [step]);
+
+  const closed = spread === 0 ? "right" : spread === total ? "left" : undefined;
+  const style = {
+    "--shift-spread": closed === "right" ? "-25%" : closed === "left" ? "25%" : "0%",
+    "--shift-page": page % 2 ? "0%" : "-50%",
+  } as CSSProperties;
+  const visible = (p: number) => spreadOf(p) === spread;
+  const mounted = (p: number) => [spread, spreadOf(from)].some((s) => Math.abs(spreadOf(p) - s) <= 1);
+  const labels = closed ? [pages[page].label] : [pages[spread * 2 - 1].label, pages[spread * 2].label];
+
+  return (
+    <Go.Provider value={go}>
+      <section aria-label="Passport">
+        <div
+          ref={box}
+          className="stage"
+          onTouchStart={(e) => {
+            touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          }}
+          onTouchEnd={(e) => {
+            const t = touch.current;
+            touch.current = null;
+            if (!t) return;
+            const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y;
+            if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+          }}
+        >
+          <div className="book" style={style}>
+            <div className="book-shadow" data-side={closed} />
+            {leaves.map((i) => {
+              const turned = i < spread;
+              return (
+                <div key={i} className="leaf" data-turned={turned} style={{ zIndex: turned ? i + 1 : 2 * total - i }}>
+                  {[i * 2, i * 2 + 1].map((p) => (
+                    <div key={p} className={`face ${p % 2 ? "face-back" : "face-front"} ${pages[p].cover ? "is-cover" : ""}`} inert={!visible(p)}>
+                      {mounted(p) && pages[p].node}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+            {closed && (
+              <button
+                type="button"
+                onClick={() => step(closed === "right" ? 1 : -1)}
+                aria-label="Open the passport"
+                className={`absolute inset-y-0 z-[999] w-1/2 cursor-pointer rounded-[14px] ${closed === "right" ? "right-0" : "left-0"}`}
+              />
+            )}
+          </div>
+        </div>
+        <div className="mt-6 flex items-center justify-center gap-4">
+          <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label="Previous page">
+            <Arrow d="M14.5 5.5L8 12l6.5 6.5" />
+          </button>
+          <p className="w-56 truncate text-center text-[15px] font-semibold text-ink" aria-live="polite">
+            <span className="md:hidden">{pages[page].label}</span>
+            <span className="hidden md:inline">{[...new Set(labels)].join(" and ").toString()}</span>
+          </p>
+          <button type="button" className="page-btn" onClick={() => step(1)} disabled={spread === total} aria-label="Next page">
+            <Arrow d="M9.5 5.5L16 12l-6.5 6.5" />
+          </button>
+        </div>
+      </section>
+    </Go.Provider>
+  );
+}
+
+function Arrow({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

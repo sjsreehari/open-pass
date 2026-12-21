@@ -1,6 +1,8 @@
 import "server-only";
 import { isValidLogin, REPO_PART_RE } from "./config";
 import { demoProfile, demoPulls, isDemo } from "./demo";
+import { fetchedAt, memo } from "./memo";
+import { classify, type Kind } from "./work";
 
 export type MergedPull = {
   repo: string; // owner/name
@@ -21,6 +23,10 @@ export type MergedPull = {
   /** GitHub itself signed the merge commit (e.g. the web-flow key) */
   githubSigned: boolean;
   signer: string | null;
+  author: string;
+  /** who pressed merge, when GitHub still knows */
+  mergedBy: string | null;
+  kind: Kind;
 };
 
 export type Profile = {
@@ -41,17 +47,11 @@ export class GitHubError extends Error {
   }
 }
 
-// Small in-memory TTL cache so a viral passport doesn't burn the API budget.
-const cache = new Map<string, { at: number; value: unknown }>();
 const TTL = 15 * 60 * 1000;
-async function cached<T>(key: string, fn: () => Promise<T>): Promise<T> {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL) return hit.value as T;
-  const value = await fn();
-  cache.set(key, { at: Date.now(), value });
-  if (cache.size > 500) cache.delete(cache.keys().next().value!);
-  return value;
-}
+const cached = <T,>(key: string, fn: () => Promise<T>) => memo(key, TTL, fn);
+
+/** When we last read this person's merges from GitHub. */
+export const pullsCheckedAt = (login: string) => fetchedAt(`pulls:${login.toLowerCase()}`);
 
 async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const token = process.env.GITHUB_TOKEN;
@@ -86,6 +86,8 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
 const PR_FIELDS = `
   number title url createdAt mergedAt additions deletions
   author { login }
+  mergedBy { login }
+  labels(first: 8) { nodes { name } }
   mergeCommit { oid signature { isValid signer { login } } }
   repository {
     nameWithOwner isPrivate stargazerCount
@@ -103,6 +105,8 @@ type RawPull = {
   additions: number;
   deletions: number;
   author: { login: string } | null;
+  mergedBy: { login: string } | null;
+  labels: { nodes: { name: string }[] } | null;
   mergeCommit: { oid: string; signature: { isValid: boolean; signer: { login: string } | null } | null } | null;
   repository: {
     nameWithOwner: string;
@@ -132,6 +136,9 @@ function toPull(p: RawPull): MergedPull {
     mergeCommit: p.mergeCommit?.oid ?? null,
     githubSigned: !!p.mergeCommit?.signature?.isValid,
     signer: p.mergeCommit?.signature?.signer?.login ?? null,
+    author: p.author?.login ?? "ghost",
+    mergedBy: p.mergedBy?.login ?? null,
+    kind: classify(p.title, p.labels?.nodes.map((l) => l.name)),
   };
 }
 
@@ -282,5 +289,18 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
       .sort((a, b) => a.rank - b.rank || b.stars - a.stars)[0] ?? null;
     const c = await counts;
     return { issuesResolved: c?.issues.issueCount ?? 0, reviews: c?.reviews.issueCount ?? 0, topRank: best };
+  });
+}
+
+/** Public facts the studio needs. Null when the repo is missing or private. */
+export async function getRepoFacts(owner: string, name: string): Promise<{ repo: string; branch: string; ownerAvatar: string } | null> {
+  if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name)) return null;
+  return cached(`repo:${owner}/${name}`.toLowerCase(), async () => {
+    const data = await gql<{ repository: { nameWithOwner: string; isPrivate: boolean; defaultBranchRef: { name: string } | null; owner: { avatarUrl: string } } | null }>(
+      `query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){ nameWithOwner isPrivate defaultBranchRef{ name } owner{ avatarUrl } } }`,
+      { owner, name },
+    );
+    const r = data.repository;
+    return r && !r.isPrivate ? { repo: r.nameWithOwner, branch: r.defaultBranchRef?.name ?? "main", ownerAvatar: r.owner.avatarUrl } : null;
   });
 }

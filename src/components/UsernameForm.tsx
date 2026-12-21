@@ -27,7 +27,7 @@ export function UsernameForm({ size = "lg", autoFocus = false }: { size?: "lg" |
     <form onSubmit={submit} className="w-full max-w-xl" noValidate>
       <label htmlFor="login" className="sr-only">GitHub username</label>
       <div
-        className={`flex items-center rounded-2xl bg-white/85 ring-1 ring-[#cfd2c4] shadow-[0_10px_30px_-18px_rgba(20,32,74,.6)] backdrop-blur transition focus-within:ring-2 focus-within:ring-cover ${lg ? "p-1.5" : "p-1"}`}
+        className={`flex items-center rounded-2xl bg-white/85 ring-1 ring-[#ccd0e0] shadow-[0_10px_30px_-18px_rgba(20,32,74,.6)] backdrop-blur transition focus-within:ring-2 focus-within:ring-cover ${lg ? "p-1.5" : "p-1"}`}
       >
         <span className={`pl-4 text-ink-soft select-none ${lg ? "text-lg" : "text-base"}`}>github.com/</span>
         <input
@@ -47,7 +47,7 @@ export function UsernameForm({ size = "lg", autoFocus = false }: { size?: "lg" |
         <button
           type="submit"
           disabled={pending}
-          className={`shrink-0 rounded-xl bg-cover font-semibold text-white transition hover:bg-[#1d2c63] active:scale-[.98] disabled:opacity-70 ${lg ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"}`}
+          className={`shrink-0 rounded-xl bg-cover font-semibold text-white transition hover:bg-[#262d63] active:scale-[.98] disabled:opacity-70 ${lg ? "px-5 py-3 text-base" : "px-4 py-2 text-sm"}`}
         >
           {pending ? "Opening…" : "Open my passport"}
         </button>

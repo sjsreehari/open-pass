@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/config";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2.5 font-extrabold tracking-[-0.02em] ${light ? "text-white" : "text-cover"}`}>
+    <Link href="/" className={`inline-flex items-center gap-2.5 font-extrabold tracking-[-0.015em] ${light ? "text-white" : "text-cover"}`}>
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
         <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="2.4" />
         <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="0.1 2.6" strokeLinecap="round" />
@@ -16,12 +16,13 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function SiteHeader({ light = false }: { light?: boolean }) {
   return (
-    <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+    <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
       <Logo light={light} />
       <nav className={`flex items-center gap-6 text-sm font-medium ${light ? "text-white/80" : "text-ink-soft"}`}>
         <Link href="/#how" className="hidden hover:text-cover sm:inline">How it works</Link>
-        <Link href="/#trust" className="hidden hover:text-cover sm:inline">Why it&apos;s trusted</Link>
-        <Link href="/maintainers" className="hover:text-cover">For maintainers</Link>
+        <Link href="/#readme" className="hidden hover:text-cover sm:inline">README stamps</Link>
+        <Link href="/studio" className="hover:text-cover">For maintainers</Link>
+        <Link href="/verify" className="hover:text-cover">Verify</Link>
       </nav>
     </header>
   );
@@ -30,8 +31,8 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
 export function SiteFooter() {
   return (
     <footer className="border-t border-line">
-      <div className="overflow-hidden border-b border-line bg-[#e4e6dc] py-5" aria-hidden>
-        <p className="mrz mx-auto max-w-6xl px-5 text-[clamp(13px,2.2vw,22px)] whitespace-nowrap text-[#9aa0b8] sm:px-8">
+      <div className="overflow-hidden border-b border-line bg-[#e8eaf4] py-5" aria-hidden>
+        <p className="mrz mx-auto max-w-6xl px-5 text-[clamp(13px,2.2vw,22px)] whitespace-nowrap text-[#a3a8c4] sm:px-8">
           P&lt;UPS&lt;&lt;OPEN&lt;SOURCE&lt;PASSPORT&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
           <br />
           EVERY&lt;STAMP&lt;IS&lt;VERIFIABLE&lt;&lt;MERGED&lt;ON&lt;GITHUB&lt;&lt;&lt;
@@ -42,10 +43,30 @@ export function SiteFooter() {
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Link href="/verify" className="hover:text-cover">Verify a stamp</Link>
           <Link href="/.well-known/upstream-keys.json" className="hover:text-cover">Public signing key</Link>
-          <Link href="/maintainers" className="hover:text-cover">For maintainers</Link>
+          <Link href="/studio" className="hover:text-cover">For maintainers</Link>
         </div>
         <p>Reads public GitHub data only.</p>
       </div>
     </footer>
+  );
+}
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="visa-paper min-h-dvh overflow-x-clip">
+      <SiteHeader />
+      {children}
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function Notice({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
+  return (
+    <main className="mx-auto max-w-xl px-5 pt-16 pb-28">
+      <h1 className="text-4xl leading-[1.05] font-extrabold tracking-[-0.02em]">{title}</h1>
+      <p className="mt-4 text-lg leading-relaxed text-ink-soft">{body}</p>
+      <div className="mt-8">{children}</div>
+    </main>
   );
 }

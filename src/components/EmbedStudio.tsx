@@ -1,0 +1,76 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- these are the exact images GitHub will load */
+import { useState } from "react";
+import { CopyField } from "./CopyField";
+
+export type EmbedStamp = { repo: string; kind: string; name: string; level: string; count: number };
+type Format = "svg" | "gif" | "banner";
+
+const FORMATS: [Format, string][] = [["svg", "Still"], ["gif", "Animated"], ["banner", "Banner"]];
+const key = (s: EmbedStamp) => `${s.repo}/${s.kind}`;
+
+export function EmbedStudio({ login, base, stamps }: { login: string; base: string; stamps: EmbedStamp[] }) {
+  const [picked, setPicked] = useState<string[]>(() => {
+    const seen = new Set<string>();
+    return stamps.filter((s) => !seen.has(s.repo) && seen.add(s.repo)).slice(0, 4).map(key);
+  });
+  const [format, setFormat] = useState<Format>("svg");
+  const [dark, setDark] = useState(true);
+  const chosen = picked.map((k) => stamps.find((s) => key(s) === k)!);
+
+  const code =
+    format === "banner"
+      ? `[![@${login}'s open source passport](${base}/passport/${login}.svg)](${base}/@${login})`
+      : chosen.map((s) => `<a href="${base}/@${login}/${key(s)}"><img src="${base}/stamp/${login}/${key(s)}.${format}" alt="${s.name} stamp from ${s.repo}, ${s.count} merged" width="140"></a>`).join("\n");
+
+  const seg = (on: boolean) => `rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-white"}`;
+
+  return (
+    <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <fieldset disabled={format === "banner"} className="disabled:opacity-45">
+        <legend className="mb-3 font-semibold">{format === "banner" ? "The banner picks your best stamps" : `Stamps, ${picked.length} picked`}</legend>
+        <div className="grid max-h-[560px] grid-cols-3 gap-2 overflow-y-auto p-1 sm:grid-cols-4 lg:grid-cols-3">
+          {stamps.map((s) => {
+            const on = picked.includes(key(s));
+            return (
+              <label key={key(s)} className={`relative cursor-pointer rounded-xl p-2 text-center transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#5a3fd1] ${on ? "bg-white ring-2 ring-cover" : "ring-1 ring-line hover:bg-white/70"}`}>
+                <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked((p) => (on ? p.filter((k) => k !== key(s)) : [...p, key(s)]))} />
+                <img src={`/stamp/${login}/${key(s)}.svg?bare=1&n=${s.count}`} alt="" loading="lazy" className="w-full" />
+                <span className="mt-1 block truncate text-[13px] font-semibold">{s.name}</span>
+                <span className="block truncate text-xs text-ink-soft">{s.repo.split("/")[1]}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <div className="min-w-0">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Format" className="flex gap-1 rounded-xl bg-white/60 p-1 ring-1 ring-line">
+            {FORMATS.map(([f, l]) => (
+              <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)} className={seg(format === f)}>{l}</button>
+            ))}
+          </div>
+          <button type="button" onClick={() => setDark(!dark)} className="text-sm font-semibold underline underline-offset-4">
+            {dark ? "Preview on light GitHub" : "Preview on dark GitHub"}
+          </button>
+        </div>
+        <div className={`rounded-xl border p-5 sm:p-7 ${dark ? "border-[#30363d] bg-[#0d1117] text-[#e6edf3]" : "border-[#d0d7de] bg-white text-[#1f2328]"}`}>
+          <p className={`mb-4 font-mono text-[13px] ${dark ? "text-[#8b949e]" : "text-[#59636e]"}`}>{login} / README.md</p>
+          <p className={`mb-5 border-b pb-2 text-2xl font-semibold ${dark ? "border-[#30363d]" : "border-[#d0d7de]"}`}>Hi, I&apos;m {login}</p>
+          {format === "banner" ? (
+            <img src={`/passport/${login}.svg`} alt={`@${login}'s passport banner`} className="w-full" />
+          ) : chosen.length ? (
+            <div className="flex flex-wrap gap-1.5">
+              {chosen.map((s) => <img key={key(s) + format} src={`/stamp/${login}/${key(s)}.${format}?n=${s.count}`} alt={`${s.name} stamp from ${s.repo}`} width={140} height={160} />)}
+            </div>
+          ) : (
+            <p className="py-12 text-center opacity-70">Pick at least one stamp to see it here.</p>
+          )}
+        </div>
+        <div className="mt-4">{(format === "banner" || chosen.length > 0) && <CopyField value={code} label="Copy code" />}</div>
+      </div>
+    </div>
+  );
+}

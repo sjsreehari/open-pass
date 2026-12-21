@@ -64,12 +64,12 @@ export function BadgeStudio({ login, base, badges, initial }: Props) {
             <h2 className="font-display text-[1.75rem] leading-tight font-extrabold tracking-tight text-ink">
               {badge.earned ? `${badge.value} ${badge.label}` : "Not earned yet"}
             </h2>
-            <p className="mt-1 text-[15px] leading-snug text-[#4a4d5e]">{badge.how}</p>
+            <p className="mt-1 text-[15px] leading-snug text-[#4b5070]">{badge.how}</p>
           </div>
         </div>
         {badge.next && (
           <div className="mt-5">
-            <div className="flex justify-between text-[13px] font-semibold text-[#4a4d5e]">
+            <div className="flex justify-between text-[13px] font-semibold text-[#4b5070]">
               <span>{badge.earned ? `Next: ${LEVEL_NAME[badge.next.level]}` : "To earn it"}</span>
               <span>{badge.next.need}</span>
             </div>
@@ -99,7 +99,7 @@ export function BadgeStudio({ login, base, badges, initial }: Props) {
             </div>
           </div>
         ) : (
-          <p className="mt-6 rounded-2xl bg-[#e2e4da] px-4 py-3 text-sm text-[#4a4d5e]">
+          <p className="mt-6 rounded-2xl bg-[#e2e4da] px-4 py-3 text-sm text-[#4b5070]">
             It appears here by itself once GitHub shows you&apos;ve got there. Nothing to claim.
           </p>
         )}
@@ -188,7 +188,7 @@ function Wear({ login, base, b, where }: { login: string; base: string; b: Studi
         <Action href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(share)}`} primary>
           Post it on X
         </Action>
-        <p className="rounded-2xl bg-white px-4 py-3 text-[14px] leading-snug text-ink ring-1 ring-[#cfd2c4]">{text}</p>
+        <p className="rounded-2xl bg-white px-4 py-3 text-[14px] leading-snug text-ink ring-1 ring-[#ccd0e0]">{text}</p>
       </div>
     );
 
@@ -233,10 +233,10 @@ function ImageExport({ login, b, src }: { login: string; b: StudioBadge; src: st
   }
   return (
     <div className="space-y-3">
-      <button type="button" onClick={() => save(1080, 1350, "post")} className="w-full rounded-2xl bg-cover px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-[#1d2c63] active:scale-[.99]">
+      <button type="button" onClick={() => save(1080, 1350, "post")} className="w-full rounded-2xl bg-cover px-4 py-3 text-[15px] font-semibold text-white transition hover:bg-[#262d63] active:scale-[.99]">
         {busy === "post" ? "Saving…" : "Save for a feed post (4:5)"}
       </button>
-      <button type="button" onClick={() => save(1080, 1920, "story")} className="w-full rounded-2xl bg-white px-4 py-3 text-[15px] font-semibold text-ink ring-1 ring-[#cfd2c4] transition hover:ring-cover">
+      <button type="button" onClick={() => save(1080, 1920, "story")} className="w-full rounded-2xl bg-white px-4 py-3 text-[15px] font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover">
         {busy === "story" ? "Saving…" : "Save for a story (9:16)"}
       </button>
       <p className="text-[13px] text-[#5d6072]">PNG, ready for Instagram, LinkedIn or anywhere that takes a picture.</p>
@@ -274,7 +274,7 @@ function Action({ href, children, primary }: { href: string; children: React.Rea
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`block w-full rounded-2xl px-4 py-3 text-center text-[15px] font-semibold transition active:scale-[.99] ${primary ? "bg-cover text-white hover:bg-[#1d2c63]" : "bg-white text-ink ring-1 ring-[#cfd2c4] hover:ring-cover"}`}
+      className={`block w-full rounded-2xl px-4 py-3 text-center text-[15px] font-semibold transition active:scale-[.99] ${primary ? "bg-cover text-white hover:bg-[#262d63]" : "bg-white text-ink ring-1 ring-[#ccd0e0] hover:ring-cover"}`}
     >
       {children}
     </a>

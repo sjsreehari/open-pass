@@ -1,82 +1,95 @@
 import type { MergedPull, Profile } from "./github";
+import { classFor, KINDS, LEVELS, levelFor, type Kind, type Level, type VisaClass } from "./work";
 
-// Status grows like a traveller's: entry stamp, visa, residency, citizenship.
-export type Tier = "entry" | "visa" | "resident" | "citizen";
-
-export const TIERS: Record<Tier, { label: string; min: number; blurb: string }> = {
-  entry: { label: "Entry stamp", min: 1, blurb: "Your first merge" },
-  visa: { label: "Visa", min: 3, blurb: "3 merges" },
-  resident: { label: "Resident", min: 10, blurb: "10 merges" },
-  citizen: { label: "Citizen", min: 25, blurb: "25 merges" },
+/** One kind of work done for one project: this is what a stamp stands for. */
+export type WorkStamp = {
+  kind: Kind;
+  count: number;
+  level: Level;
+  pulls: MergedPull[]; // newest first
+  /** the merge that earned the current level; its date is struck on the stamp */
+  earned: MergedPull;
 };
 
-export function tierFor(count: number): Tier {
-  if (count >= 25) return "citizen";
-  if (count >= 10) return "resident";
-  if (count >= 3) return "visa";
-  return "entry";
-}
-
-export type Stamp = {
+/** Everything someone has done for one project: a visa and its stamps. */
+export type Visa = {
   repo: string;
   owner: string;
   ownerAvatar: string;
   stars: number;
   language: string | null;
   languageColor: string | null;
-  tier: Tier;
+  tier: VisaClass;
   pulls: MergedPull[]; // newest first
-  first: MergedPull; // the PR that earned the stamp
+  first: MergedPull;
   firstMergedAt: string;
   additions: number;
   deletions: number;
   /** Repo has 1k+ stars: shown as a landmark */
   landmark: boolean;
+  work: WorkStamp[]; // most practised first
 };
 
+const same = (a: string | null, b: string) => a?.toLowerCase() === b.toLowerCase();
+
 /**
- * Anti-gaming: a merge only counts if it changed at least 3 lines and isn't a
- * pure typo/whitespace fix. The search already excludes repos the person owns.
+ * Anti-gaming. A stamp says "someone else accepted my work", so it never
+ * counts your own repos, or merges you approved yourself in a small project.
+ * Returns why a merge doesn't count, or null when it does.
  */
-export function countsTowardPassport(p: MergedPull): boolean {
-  if (p.additions + p.deletions < 3) return false;
+export function rejection(p: MergedPull): string | null {
+  if (same(p.owner, p.author)) return `@${p.author} owns ${p.repo}, and nobody can stamp their own passport.`;
+  if (same(p.mergedBy, p.author) && p.stars < 50) return `@${p.author} merged this themselves, in a project with fewer than 50 stars.`;
+  const changed = p.additions + p.deletions;
+  if (changed < 3) return "It changed fewer than 3 lines.";
   const t = p.title.toLowerCase();
-  if (/^(fix(ed)?\s+)?(a\s+)?typo(s)?\b/.test(t) && p.additions + p.deletions < 20) return false;
-  if (/\bwhitespace\b/.test(t) && p.additions + p.deletions < 20) return false;
-  return true;
+  if (changed < 20 && (/^(fix(ed)?\s+)?(a\s+)?typo(s)?\b/.test(t) || /\bwhitespace\b/.test(t))) return "It only fixed a typo or whitespace.";
+  return null;
+}
+export const countsTowardPassport = (p: MergedPull) => rejection(p) === null;
+
+function workOf(pulls: MergedPull[]): WorkStamp[] {
+  return KINDS.map((kind) => pulls.filter((p) => p.kind === kind))
+    .filter((l) => l.length)
+    .map((list) => {
+      const level = levelFor(list.length);
+      return { kind: list[0].kind, count: list.length, level, pulls: list, earned: list[list.length - LEVELS[level].min] };
+    })
+    .sort((a, b) => b.count - a.count || b.earned.mergedAt.localeCompare(a.earned.mergedAt));
 }
 
-export function buildStamps(pulls: MergedPull[]): Stamp[] {
+export function buildVisas(pulls: MergedPull[]): Visa[] {
   const byRepo = new Map<string, MergedPull[]>();
   for (const p of pulls.filter(countsTowardPassport)) {
     const list = byRepo.get(p.repo) ?? [];
     list.push(p);
     byRepo.set(p.repo, list);
   }
-  const stamps: Stamp[] = [];
+  const visas: Visa[] = [];
   for (const [repo, list] of byRepo) {
     list.sort((a, b) => b.mergedAt.localeCompare(a.mergedAt));
     const first = list[list.length - 1];
     const p0 = list[0];
-    stamps.push({
+    visas.push({
       repo,
       owner: p0.owner,
       ownerAvatar: p0.ownerAvatar,
       stars: p0.stars,
       language: p0.language,
       languageColor: p0.languageColor,
-      tier: tierFor(list.length),
+      tier: classFor(list.length),
       pulls: list,
       first,
       firstMergedAt: first.mergedAt,
       additions: list.reduce((s, p) => s + p.additions, 0),
       deletions: list.reduce((s, p) => s + p.deletions, 0),
       landmark: p0.stars >= 1000,
+      work: workOf(list),
     });
   }
-  // Most significant first: tier, then repo stars
-  const rank: Record<Tier, number> = { citizen: 3, resident: 2, visa: 1, entry: 0 };
-  return stamps.sort((a, b) => rank[b.tier] - rank[a.tier] || b.stars - a.stars);
+  // Most significant first: class, then how well known the project is
+  const rank: Record<VisaClass, number> = { citizen: 3, resident: 2, visa: 1, entry: 0 };
+  return visas.sort((a, b) => rank[b.tier] - rank[a.tier] || b.stars - a.stars);
 }
 
 export type Archetype = { name: string; line: string };
@@ -117,9 +130,9 @@ export type Wrapped = {
   languages: { name: string; color: string; share: number }[];
   months: number[]; // 12 buckets
   busiestMonth: number;
-  landmark: Stamp | null;
+  landmark: Visa | null;
   firstOfYear: MergedPull | null;
-  newStamps: Stamp[];
+  newStamps: Visa[];
   archetype: Archetype;
 };
 
@@ -128,8 +141,8 @@ export const monthName = (i: number) => MONTHS[i];
 
 export function buildWrapped(allPulls: MergedPull[], year: number): Wrapped {
   const pulls = allPulls.filter(countsTowardPassport).filter((p) => new Date(p.mergedAt).getUTCFullYear() === year);
-  const stamps = buildStamps(pulls);
-  const allStamps = buildStamps(allPulls);
+  const stamps = buildVisas(pulls);
+  const allStamps = buildVisas(allPulls);
   const months = Array(12).fill(0) as number[];
   const langs = new Map<string, { n: number; color: string }>();
   for (const p of pulls) {
@@ -164,22 +177,26 @@ export function buildWrapped(allPulls: MergedPull[], year: number): Wrapped {
 
 export type Passport = {
   profile: Profile;
-  stamps: Stamp[];
+  visas: Visa[];
   merges: number;
   orgs: number;
   since: string | null;
+  /** totals per kind of work, most practised first */
+  kinds: { kind: Kind; count: number }[];
 };
 
 export function buildPassport(profile: Profile, pulls: MergedPull[]): Passport {
-  const stamps = buildStamps(pulls);
+  const visas = buildVisas(pulls);
   const counted = pulls.filter(countsTowardPassport);
-  const since = counted.length ? counted.reduce((m, p) => (p.mergedAt < m ? p.mergedAt : m), counted[0].mergedAt) : null;
   return {
     profile,
-    stamps,
+    visas,
     merges: counted.length,
-    orgs: new Set(stamps.map((s) => s.owner.toLowerCase())).size,
-    since,
+    orgs: new Set(visas.map((s) => s.owner.toLowerCase())).size,
+    since: counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null),
+    kinds: KINDS.map((kind) => ({ kind, count: counted.filter((p) => p.kind === kind).length }))
+      .filter((k) => k.count)
+      .sort((x, y) => y.count - x.count),
   };
 }
 

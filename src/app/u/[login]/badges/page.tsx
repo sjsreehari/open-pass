@@ -69,7 +69,7 @@ export default async function BadgesPage({ params, searchParams }: Props) {
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
             {count ? `${count} of 7 badges earned` : "No badges yet"}
           </h1>
-          <p className="mt-2 max-w-xl text-[17px] text-[#4a4d5e]">
+          <p className="mt-2 max-w-xl text-[17px] text-[#4b5070]">
             Stamps live in your passport. Badges show what you&apos;ve achieved, with real numbers anyone can check on GitHub. Put them on your README, LinkedIn and feed.
           </p>
         </div>

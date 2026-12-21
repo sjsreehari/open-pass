@@ -1,4 +1,7 @@
 import type { MergedPull, Profile } from "./github";
+import type { DesignFile } from "./design/schema";
+import { hash, rng } from "./rand";
+import { classify } from "./work";
 
 // A fictional contributor with fictional projects. Demo stamps are never signed
 // and never shown as verified.
@@ -8,60 +11,91 @@ export const isDemo = (login: string) => login.toLowerCase() === DEMO_LOGIN;
 export const demoProfile: Profile = {
   login: "demo",
   name: "Ada Demo",
-  avatarUrl: "https://avatars.githubusercontent.com/u/9919?v=4",
+  avatarUrl: "/demo-portrait.svg",
   createdAt: "2017-03-14T09:00:00Z",
   bio: "Fictional contributor used to preview Upstream.",
   location: "Everywhere",
 };
 
-type Seed = [repo: string, stars: number, lang: string, color: string, prs: [string, string, number, number][]];
+type Repo = { repo: string; stars: number; lang: string; color: string; from: string; to: string; titles: string[] };
 
-const seeds: Seed[] = [
-  ["orbital-labs/flightdeck", 9800, "C++", "#f34b7d", [
-    ["Fix telemetry drift on long missions", "2026-02-11", 48, 12],
-    ["Add retry budget to downlink scheduler", "2026-05-03", 210, 40],
-    ["Correct off-by-one in frame counter", "2026-08-21", 6, 3],
-  ]],
-  ["quill-js/quill-core", 41200, "TypeScript", "#3178c6", [
-    ["perf: memoize selection ranges", "2026-03-02", 88, 140],
-    ["fix: IME composition on Safari", "2026-06-18", 34, 9],
-  ]],
-  ["tidewater/tide", 128000, "Rust", "#dea584", [
-    ["Speed up lexer by 18%", "2026-04-09", 320, 290],
-    ["Remove dead codegen path", "2026-09-14", 12, 910],
-    ["fix: panic on empty workspace", "2026-10-30", 22, 4],
-    ["Add test for nested generics", "2026-11-05", 140, 0],
-  ]],
-  ["fernwood/docs-kit", 2300, "MDX", "#fcb32c", [
-    ["docs: rewrite getting started", "2026-01-20", 400, 380],
-  ]],
-  ["lumen-org/lumen", 67000, "Go", "#00ADD8", [
-    ["Fix race in connection pool", "2026-07-07", 61, 18],
-    ["Add structured logging option", "2026-10-02", 240, 30],
-  ]],
-  ["paperplane/pp-cli", 640, "Python", "#3572A5", [
-    ["fix typo in --help output and examples", "2025-11-02", 8, 8],
-  ]],
+const REPOS: Repo[] = [
+  {
+    repo: "tidewater/tide", stars: 128000, lang: "Rust", color: "#dea584", from: "2024-02-09", to: "2026-12-04",
+    titles: [
+      "fix: panic on empty workspace", "Speed up lexer by 18%", "fix: race in incremental cache", "fix: wrong span in macro errors", "Remove dead codegen path",
+      "Add test for nested generics", "fix: crash when target dir is a symlink", "perf: intern type names", "fix: off-by-one in line table", "feat: --explain for lint errors",
+      "fix: leak in parser arena", "fix: hang on cyclic imports", "perf: cut allocations in resolver", "Add tests for edition migration", "fix: prevent double free on unwind",
+      "fix: regression in const eval", "feat: colored diffs in diagnostics", "refactor: split borrow checker passes", "fix: handle CRLF in doc comments", "perf: memoize trait lookups",
+      "docs: explain incremental builds", "fix: avoid stack overflow on deep match", "feat: support workspace-level lints", "fix: stale diagnostics after rename", "Add fuzz tests for the tokenizer",
+      "fix: resolve paths on Windows", "refactor: simplify query plumbing", "fix: correct hygiene for nested macros",
+      "fix: flush output on early exit", "fix: wrong exit code from check", "fix: deadlock in job server", "fix: missing newline at end of report", "fix: lost warnings in parallel builds", "fix: unicode columns in error carets",
+    ],
+  },
+  {
+    repo: "lumen-org/lumen", stars: 67000, lang: "Go", color: "#00ADD8", from: "2025-01-18", to: "2026-10-22",
+    titles: [
+      "Sanitize header values against injection", "Add structured logging option", "Fix race in connection pool", "feat: graceful shutdown hooks", "security: constant-time token compare",
+      "feat: request-scoped metrics", "Fix leak when upstream closes early", "ci: run race detector nightly", "feat: per-route timeouts", "security: cap decompressed body size",
+      "feat: HTTP/3 behind a flag", "docs: tracing guide", "Add tests for proxy headers",
+    ],
+  },
+  {
+    repo: "quill-js/quill-core", stars: 41200, lang: "TypeScript", color: "#3178c6", from: "2025-06-02", to: "2026-08-30",
+    titles: ["perf: memoize selection ranges", "fix: IME composition on Safari", "perf: batch DOM writes", "fix: undo stack after paste", "perf: virtualize long documents", "feat: collaborative cursors"],
+  },
+  {
+    repo: "orbital-labs/flightdeck", stars: 9800, lang: "C++", color: "#f34b7d", from: "2026-02-11", to: "2026-08-21",
+    titles: ["Fix telemetry drift on long missions", "Add retry budget to downlink scheduler", "Correct off-by-one in frame counter", "ci: hardware-in-the-loop tests"],
+  },
+  { repo: "fernwood/docs-kit", stars: 2300, lang: "MDX", color: "#fcb32c", from: "2026-01-20", to: "2026-05-11", titles: ["docs: rewrite getting started", "docs: accessible code samples"] },
+  { repo: "paperplane/pp-cli", stars: 640, lang: "Python", color: "#3572A5", from: "2025-11-02", to: "2025-11-02", titles: ["feat: shell completions for zsh and fish"] },
 ];
 
-export const demoPulls: MergedPull[] = seeds.flatMap(([repo, stars, lang, color, prs]) =>
-  prs.map(([title, date, additions, deletions], i) => ({
-    repo,
-    owner: repo.split("/")[0],
-    ownerAvatar: "",
-    ownerType: "Organization" as const,
-    stars,
-    language: lang,
-    languageColor: color,
-    number: 1000 + i * 37 + repo.length,
-    title,
-    url: "#",
-    createdAt: `${date}T18:00:00Z`,
-    mergedAt: `${date}T21:30:00Z`,
-    additions,
-    deletions,
-    mergeCommit: null,
-    githubSigned: false,
-    signer: null,
-  })),
-);
+export const demoPulls: MergedPull[] = REPOS.flatMap((d) => {
+  const r = rng(hash(d.repo));
+  const from = Date.parse(`${d.from}T12:00:00Z`), to = Date.parse(`${d.to}T12:00:00Z`);
+  return d.titles.map((title, i) => {
+    const t = d.titles.length > 1 ? i / (d.titles.length - 1) : 0;
+    const at = new Date(from + (to - from) * Math.min(1, Math.max(0, t + (i && t < 1 ? (r() - 0.5) * 0.04 : 0)))).toISOString();
+    return {
+      repo: d.repo,
+      owner: d.repo.split("/")[0],
+      ownerAvatar: "",
+      ownerType: "Organization" as const,
+      stars: d.stars,
+      language: d.lang,
+      languageColor: d.color,
+      number: 1000 + hash(d.repo) % 900 + i * 137,
+      title,
+      url: "#",
+      createdAt: at,
+      mergedAt: at,
+      additions: Math.round(12 + r() * 260),
+      deletions: Math.round(4 + r() * 120),
+      mergeCommit: null,
+      githubSigned: false,
+      signer: null,
+      author: DEMO_LOGIN,
+      mergedBy: "maintainer",
+      kind: classify(title),
+    };
+  });
+});
+
+/** What these fictional maintainers put in their upstream.json files. */
+export const DEMO_DESIGNS: Record<string, DesignFile> = {
+  "tidewater/tide": {
+    inks: ["#8f2f12", "#15305c"], crest: "tidewater", motif: "tides", motto: "Leave the harbour better",
+    classes: { entry: "Visitor", visa: "Deckhand", resident: "Crew", citizen: "Harbour master" },
+    stamps: { fix: { name: "Leak plugged" }, performance: { name: "Fair wind" } },
+  },
+  "lumen-org/lumen": { inks: ["#0b5a6b", "#8a3d10"], crest: "lumen-9", motif: "contours", motto: "Keep the lights on", stamps: { security: { name: "Lamp guarded" } } },
+  "quill-js/quill-core": { inks: ["#3a2a8f", "#0b6470"], crest: "quill", motif: "skyline", motto: "Write it down", stamps: { performance: { shape: "arch" } } },
+  "orbital-labs/flightdeck": {
+    inks: ["#1c2541", "#b3271f"], crest: "orbital-3", motif: "orbits", motto: "Go for launch",
+    classes: { visa: "Flight crew" }, stamps: { fix: { name: "Anomaly fixed", shape: "circle" }, build: { name: "Ground crew" } },
+  },
+  "fernwood/docs-kit": { inks: ["#2c5a14", "#86204a"], crest: "fern", motif: "ridges" },
+  "paperplane/pp-cli": { inks: ["#86204a", "#1b3f9c"], crest: "plane-2", motif: "tides" },
+};

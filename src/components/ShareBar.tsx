@@ -5,7 +5,7 @@ import { useState } from "react";
 type Props = { url: string; text: string; className?: string };
 
 const btn =
-  "inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-ink ring-1 ring-[#cfd2c4] transition hover:ring-cover active:scale-[.98]";
+  "inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover active:scale-[.98]";
 
 export function ShareBar({ url, text, className = "" }: Props) {
   const [copied, setCopied] = useState(false);

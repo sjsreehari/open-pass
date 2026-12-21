@@ -1,46 +1,29 @@
-import { Stamp } from "@/components/Stamp";
-import { stampTraits } from "@/lib/stamp/traits";
-import type { Tier } from "@/lib/passport";
+import { DEMO_DESIGNS } from "@/lib/demo";
+import { CLASSES, KINDS } from "@/lib/work";
 
-// Internal design surface for the stamp system. Not linked from the site.
-export const metadata = { robots: { index: false } };
+// Internal proof sheet for stamps and visas. Not linked from the site.
+export const metadata = { title: "Proof sheet", robots: { index: false } };
 
-const repos = [
-  "nasa/fprime",
-  "rust-lang/rust",
-  "vercel/next.js",
-  "facebook/react",
-  "torvalds/linux",
-  "python/cpython",
-  "kubernetes/kubernetes",
-  "sindresorhus/awesome",
-  "microsoft/vscode",
-  "denoland/deno",
-];
-const tiers: Tier[] = ["entry", "visa", "resident", "citizen"];
+const repos = [...Object.keys(DEMO_DESIGNS), "your-org/your-project", "a/b", "averyveryverylongorg/with-a-really-long-name"];
+const LEVEL_COUNTS = [1, 4, 11, 26];
 
 export default function Lab() {
+  /* eslint-disable @next/next/no-img-element */
   return (
-    <main className="visa-paper min-h-dvh p-8">
-      <h1 className="text-2xl font-bold text-cover">Stamp lab</h1>
-      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-6">
-        {repos.map((repo, i) => (
-          <figure key={repo} className="flex flex-col items-center">
-            <Stamp repo={repo} tier="entry" date="2026-04-09T10:00:00Z" pr={1200 + i * 731} size={230} uid={`l${i}`} />
-            <figcaption className="text-xs text-ink-soft">
-              {repo}, {stampTraits(repo).shape}, {stampTraits(repo).ink.name}
-            </figcaption>
-          </figure>
-        ))}
+    <main className="min-h-dvh bg-[#f4f5f8] p-6">
+      <h1 className="text-xl font-bold">Kinds by level</h1>
+      {LEVEL_COUNTS.map((count) => (
+        <div key={count} className="grid grid-cols-8 gap-2">
+          {KINDS.map((k, i) => <img key={k} alt="" src={`/press/stamp.svg?repo=${repos[i % 6]}&kind=${k}&count=${count}`} />)}
+        </div>
+      ))}
+      <h1 className="mt-8 text-xl font-bold">Projects</h1>
+      <div className="grid grid-cols-9 gap-2">
+        {repos.map((r) => <img key={r} alt="" src={`/press/stamp.svg?repo=${r}&kind=fix&count=4`} />)}
       </div>
-      <h2 className="mt-12 text-xl font-bold text-cover">Tiers</h2>
-      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-6">
-        {tiers.map((tier) => (
-          <figure key={tier} className="flex flex-col items-center">
-            <Stamp repo="nasa/fprime" tier={tier} date="2026-04-09T10:00:00Z" pr={3417} size={340} uid={`t${tier}`} />
-            <figcaption className="text-xs text-ink-soft">{tier}</figcaption>
-          </figure>
-        ))}
+      <h1 className="mt-8 text-xl font-bold">Visas</h1>
+      <div className="grid grid-cols-4 gap-4">
+        {CLASSES.flatMap((c, i) => [repos[i], repos[(i + 3) % 7]].map((r) => <img key={c + r} alt="" src={`/press/visa.svg?repo=${r}&class=${c}`} />))}
       </div>
     </main>
   );

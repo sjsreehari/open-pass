@@ -1,252 +1,111 @@
+/* eslint-disable @next/next/no-img-element -- generated SVGs and GIFs */
 import Link from "next/link";
-import { HeroPassport, type HeroStamp } from "@/components/HeroPassport";
 import { CustomsSlip } from "@/components/landing/CustomsSlip";
-import { DeparturesBoard } from "@/components/landing/DeparturesBoard";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
-import { Stamp } from "@/components/Stamp";
+import { HeroCover } from "@/components/landing/HeroCover";
+import { Press } from "@/components/landing/Press";
+import { Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
-import { badgesFor } from "@/lib/badge/data";
-import { badgeSvg } from "@/lib/badge/pins";
-import type { Tier } from "@/lib/passport";
-import { renderStamp } from "@/lib/stamp/render";
+import { CLASS_INFO, CLASSES } from "@/lib/work";
 
-// Fictional projects, struck onto the visa page one after another
-const heroStamps: HeroStamp[] = [
-  { repo: "orbital-labs/flightdeck", tier: "entry", date: "2026-02-11", pr: 1187, x: 3, y: 7, w: 56, delay: 0.7 },
-  { repo: "tidewater/tide", tier: "visa", date: "2026-04-09", pr: 4410, x: 42, y: 26, w: 56, delay: 1.15 },
-  { repo: "quill-js/quill-core", tier: "entry", date: "2026-03-02", pr: 2231, x: 1, y: 52, w: 50, delay: 1.6 },
-  { repo: "lumen-org/lumen", tier: "resident", date: "2026-07-07", pr: 902, x: 44, y: 62, w: 54, delay: 2.05 },
-].map((s, i) => ({
-  html: renderStamp({ repo: s.repo, tier: s.tier as Tier, date: s.date, pr: s.pr, uid: `hero${i}` }),
-  tier: s.tier,
-  x: s.x,
-  y: s.y,
-  w: s.w,
-  delay: s.delay,
-}));
+const h2 = "text-[clamp(2rem,4.2vw,3.2rem)] leading-[1.04] font-extrabold tracking-[-0.02em] text-balance";
+const lead = "mt-4 max-w-xl text-lg leading-relaxed text-ink-soft";
+const wrap = "mx-auto max-w-6xl px-4 sm:px-8";
+const link = "font-semibold text-ink underline decoration-2 underline-offset-4 decoration-lilac hover:decoration-cover";
 
-const GATES = [
-  {
-    gate: "1",
-    title: "Type your username",
-    body: "No sign-up, no app to install. We read only what GitHub already shows the world.",
-    icon: "M4 6h16v12H4zM8 10h2M12 10h4M8 14h8",
-  },
-  {
-    gate: "2",
-    title: "Open your passport",
-    body: "Each project that merged your code is a stamp. Keep going and it climbs from entry stamp to citizen.",
-    icon: "M6 3h10a2 2 0 012 2v14a2 2 0 01-2 2H6zM10 10a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0M9.5 16h6",
-  },
-  {
-    gate: "3",
-    title: "Show your badges",
-    body: "Put them in your README, add them to LinkedIn, post your Wrapped. Every one links back to proof.",
-    icon: "M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.8z",
-  },
-];
+const PROJECTS = ["tidewater/tide", "lumen-org/lumen", "quill-js/quill-core", "orbital-labs/flightdeck", "fernwood/docs-kit"];
 
-const TIER_ROWS: { tier: Tier; name: string; rule: string; x: string; y: string; r: number }[] = [
-  { tier: "entry", name: "Entry stamp", rule: "first merge", x: "4%", y: "6%", r: -8 },
-  { tier: "visa", name: "Visa", rule: "3 merges", x: "50%", y: "2%", r: 6 },
-  { tier: "resident", name: "Resident", rule: "10 merges", x: "2%", y: "50%", r: 4 },
-  { tier: "citizen", name: "Citizen", rule: "25 merges", x: "48%", y: "48%", r: -5 },
-];
-
-const H2 = "font-display text-[clamp(2rem,4vw,3rem)] leading-[1.02] font-extrabold tracking-[-0.03em]";
-
-export default async function Home() {
-  const sample = (await badgesFor("demo")).filter((b) => b.earned).slice(0, 6);
+export default function Home() {
   return (
-    <div className="visa-paper overflow-x-clip">
-      <SiteHeader />
+    <Shell>
+      <main>
+        <HeroCover />
 
-      {/* 1. Hero: the passport fills in as you type */}
-      <section className="mx-auto max-w-6xl px-5 pt-8 pb-24 sm:px-8 lg:pt-14">
-        <HeroPassport stamps={heroStamps} />
-      </section>
-
-      {/* 2. How it works: three gates, then the arrivals board */}
-      <section id="how" className="scroll-mt-6 bg-[#e4e6dc]">
-        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
-          <h2 className={`${H2} max-w-2xl text-cover`}>Three gates. About a minute.</h2>
-          <ol className="mt-10 grid gap-4 md:grid-cols-3">
-            {GATES.map((g) => (
-              <li key={g.gate} className="gate-sign flex flex-col rounded-[10px] p-5">
-                <div className="flex items-center justify-between">
-                  <span className="grid size-11 place-items-center rounded-md bg-[#111] font-display text-2xl font-extrabold text-[#f5c400]">
-                    <span className="sr-only">Gate </span>
-                    {g.gate}
-                  </span>
-                  <svg viewBox="0 0 24 24" className="size-8" aria-hidden>
-                    <path d={g.icon} fill="none" stroke="#111" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                  </svg>
-                </div>
-                <h3 className="mt-6 font-display text-[1.35rem] leading-tight font-extrabold tracking-tight">{g.title}</h3>
-                <p className="mt-2 text-[15px] leading-snug text-[#2b2b2b]">{g.body}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-14">
-            <DeparturesBoard />
-            <p className="mt-4 text-[15px] text-ink-soft">Every merged pull request is an arrival. The deeper you go into a project, the better the stamp.</p>
+        <section id="how" className="scroll-mt-6 border-t border-line bg-white/55 py-24">
+          <div className={wrap}>
+            <h2 className={h2}>The work decides the stamp</h2>
+            <p className={`${lead} mb-12`}>A bug fix doesn&apos;t look like a feature, and your twentieth doesn&apos;t look like your first. Change the title and see.</p>
+            <Press />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 3. Stamps inside, badges outside */}
-      <section className="mx-auto max-w-6xl px-5 py-24 sm:px-8">
-        <h2 className={`${H2} max-w-3xl text-cover`}>Stamps fill your passport. Badges show what you&apos;ve achieved.</h2>
-        <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-8">
-          <figure>
-            <div className="relative aspect-[5/4] overflow-hidden rounded-[18px] bg-[#eef0e8] shadow-[0_1px_0_#fff_inset,0_24px_40px_-30px_rgba(20,32,74,.45)] ring-1 ring-[#d5d8cb]">
-              <svg className="absolute inset-0 size-full" aria-hidden preserveAspectRatio="none" viewBox="0 0 200 160">
-                {Array.from({ length: 34 }, (_, i) => (
-                  <path key={i} d={`M0 ${i * 5} Q 50 ${i * 5 + 6}, 100 ${i * 5} T 200 ${i * 5}`} fill="none" stroke="#cfd7e4" strokeWidth=".35" />
-                ))}
-              </svg>
-              <span className="absolute top-3 right-4 font-mono text-[11px] text-[#8a8fa3]">VISAS 07</span>
-              {TIER_ROWS.map((t) => (
-                <div key={t.tier} className="absolute w-[46%]" style={{ left: t.x, top: t.y, transform: `rotate(${t.r}deg)` }}>
-                  <Stamp repo="your-org/your-project" tier={t.tier} date="2026-12-21" pr={128} size="100%" uid={`io${t.tier}`} />
-                </div>
+        <section className="py-24">
+          <div className={wrap}>
+            <h2 className={h2}>Keep coming back and the visa changes</h2>
+            <p className={lead}>Each project issues one visa. Its engraving is drawn from your own merges there, so nobody else holds the same one.</p>
+            <ol className="mt-12 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-6">
+              {CLASSES.map((c) => (
+                <li key={c}>
+                  <img src={`/press/visa.svg?repo=tidewater/tide&class=${c}`} alt={`A project's visa after ${CLASS_INFO[c].meaning.toLowerCase()}`} loading="lazy" className="aspect-[71/100] w-full rounded-xl shadow-[0_26px_40px_-26px_rgba(14,16,48,.65)]" />
+                  <p className="mt-4 text-lg font-bold">{CLASS_INFO[c].meaning}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-10">
+              <Link href="/@demo" className={link}>Page through a sample passport</Link>
+            </p>
+          </div>
+        </section>
+
+        <section id="readme" className="scroll-mt-6 bg-[#0d1030] py-24 text-white">
+          <div className={`${wrap} grid items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]`}>
+            <div>
+              <h2 className={h2}>Your README, stamped</h2>
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#c3c7e2]">
+                Paste one line per stamp. They level up by themselves, and a click takes the reader to the pull requests behind them.
+              </p>
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#c3c7e2]">Edit the link to claim work you didn&apos;t do, and it opens a page saying so.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link href="/@demo/embed" className="rounded-xl bg-white px-5 py-3 font-semibold text-ink transition hover:bg-[#dfe1f5]">Try the README builder</Link>
+                <Link href="/@demo/tidewater/tide/fix" className="font-semibold underline decoration-2 underline-offset-4">See where a click lands</Link>
+              </div>
+            </div>
+            <div className="rounded-xl border border-[#30363d] bg-[#0d1117] p-5 sm:p-7">
+              <p className="font-mono text-[13px] text-[#8b949e]">ada / README.md</p>
+              <p className="mt-4 border-b border-[#30363d] pb-2 text-2xl font-semibold text-[#e6edf3]">Hi, I&apos;m Ada</p>
+              <p className="my-4 text-[#c9d1d9]">I fix compilers and the tools around them.</p>
+              <div className="flex flex-wrap gap-2">
+                <img src="/stamp/demo/tidewater/tide/fix.gif" alt="Animated bug fix stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+                <img src="/stamp/demo/lumen-org/lumen/security.svg" alt="Security stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+                <img src="/stamp/demo/quill-js/quill-core/performance.svg" alt="Performance stamp" width={140} height={160} loading="lazy" className="w-[calc(33%-6px)] max-w-[160px]" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="maintainers" className="scroll-mt-6 py-24">
+          <div className={wrap}>
+            <h2 className={h2}>Your project, your stamp</h2>
+            <p className={lead}>
+              The same bug fix, stamped by five projects. Choose your inks, crest, shapes and words, then commit one file. Your repository&apos;s own permissions decide who can change it.
+            </p>
+            <div className="my-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {PROJECTS.map((r, i) => (
+                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={`Bug fix stamp designed by ${r}`} loading="lazy" className={`aspect-square w-full ${i === 2 ? "" : "ink"}`} />
               ))}
             </div>
-            <figcaption className="mt-5">
-              <span className="font-display text-xl font-bold text-ink">Inside: stamps</span>
-              <p className="mt-1 max-w-md text-[15px] text-ink-soft">
-                Ink on paper, one per project. They level up as you keep shipping: entry stamp at your first merge, visa at 3, resident at 10, citizen at 25.
+            <Link href="/studio" className="inline-block rounded-xl bg-cover px-6 py-3.5 text-lg font-semibold text-white transition hover:bg-[#262d63]">Design your stamps</Link>
+          </div>
+        </section>
+
+        <section id="trust" className="scroll-mt-6 border-t border-line bg-white/55 py-24">
+          <div className={`${wrap} grid items-center gap-x-16 gap-y-14 lg:grid-cols-2`}>
+            <div>
+              <h2 className={h2}>Nobody can stamp their own passport</h2>
+              <p className={lead}>
+                Merges into your own repositories never count, and neither does approving yourself in a small project. We read GitHub&apos;s public record, sign it, and publish the key, so you don&apos;t have to take our word for it.
               </p>
-            </figcaption>
-          </figure>
-
-          <figure>
-            <div className="felt relative aspect-[5/4] overflow-hidden rounded-[18px] p-4 sm:p-6">
-              <div className="pointer-events-none absolute inset-3 rounded-[12px] border border-dashed border-white/15" aria-hidden />
-              <ul className="relative grid h-full grid-cols-3 place-items-center gap-1">
-                {sample.map((b, i) => (
-                  <li
-                    key={b.kind}
-                    className="w-[92%]"
-                    style={{ transform: `rotate(${[-4, 3, -2, 4, -3, 2][i]}deg)` }}
-                    dangerouslySetInnerHTML={{ __html: badgeSvg(b, { embed: false, size: 240 }).replace(/width="\d+" height="\d+"/, 'width="100%" height="100%"') }}
-                  />
-                ))}
-              </ul>
+              <p className="mt-6"><Link href="/verify" className={link}>Check a stamp or a pull request</Link></p>
             </div>
-            <figcaption className="mt-5">
-              <span className="font-display text-xl font-bold text-ink">Outside: badges</span>
-              <p className="mt-1 max-w-md text-[15px] text-ink-soft">
-                Seven achievements with your real numbers on them: PRs merged, projects, top contributor rank, issues resolved, reviews, your biggest project and your years in open source. The metal climbs from bronze to aurora as you grow.
-              </p>
-              <Link href="/@demo/badges" className="mt-3 inline-block text-[15px] font-semibold text-cover underline decoration-2 underline-offset-4 hover:decoration-[#e3c677]">
-                Open a sample badge case
-              </Link>
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      {/* 4. Trust: a customs check anyone can run */}
-      <section id="trust" className="cover-leather scroll-mt-6 text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-16 px-5 py-24 sm:px-8 lg:grid-cols-[1.05fr_1fr]">
-          <div>
-            <h2 className={H2}>Nothing to take on faith.</h2>
-            <p className="mt-6 max-w-md text-[17px] leading-relaxed text-white/80">
-              Anyone can fake a picture of a badge. Every stamp and badge here links to a page that checks it against GitHub on the spot, and the signature verifies in your own browser, without trusting us.
-            </p>
-            <p className="mt-4 max-w-md text-[17px] leading-relaxed text-white/80">
-              Maintainers don&apos;t have to do anything. If NASA merged your pull request, your NASA stamp is real whether or not NASA has heard of us.
-            </p>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/60">
-              Only merges into repos you don&apos;t own count, and typo-only changes don&apos;t earn stamps.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[15px] font-semibold">
-              <Link href="/v/react/react/30538" className="text-[#e9cf86] underline decoration-2 underline-offset-4 hover:text-white">
-                Check a real stamp
-              </Link>
-              <Link href="/.well-known/upstream-keys.json" className="text-white/75 underline decoration-white/30 underline-offset-4 hover:text-white">
-                Public signing key
-              </Link>
-            </div>
+            <div className="receipt-wrap"><CustomsSlip /></div>
           </div>
-          <div className="receipt-wrap">
-            <CustomsSlip />
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 5. Wrapped */}
-      <section className="mx-auto grid max-w-6xl items-center gap-16 px-5 py-24 sm:px-8 md:grid-cols-[1fr_auto]">
-        <div>
-          <h2 className={`${H2} max-w-lg text-cover`}>Your 2026 in open source, as a story.</h2>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">
-            The projects you landed in, the lines you deleted, the month you couldn&apos;t stop shipping, and the kind of contributor you turned out to be. Sized for Instagram and LinkedIn, ready to post.
-          </p>
-          <div className="mt-8">
-            <UsernameForm size="md" />
-          </div>
-        </div>
-        <div className="relative mx-auto h-[420px] w-[320px] max-w-full" aria-hidden>
-          <StoryCard className="top-12 left-0 -rotate-[10deg] bg-[#0c6670]" kicker="Busiest month" big="Mar" small="31 merges in 31 days." />
-          <StoryCard className="top-10 right-0 rotate-[9deg] bg-[#b3271f]" kicker="You are" big="The Fixer" small="62% of your lines were deletions." bigClass="text-[44px] leading-[0.95]" />
-          <StoryCard className="top-0 left-1/2 -translate-x-1/2 bg-[#4b2fa0]" kicker="In 2026 you landed" big="47" small="pull requests in other people's code." progress={3} />
-        </div>
-      </section>
-
-      {/* 6. Maintainers: optional */}
-      <section className="mx-auto max-w-6xl px-5 pb-24 sm:px-8">
-        <div className="flex flex-col items-start gap-6 rounded-[22px] bg-[#e4e6dc] p-7 sm:flex-row sm:items-center sm:p-9">
-          <svg viewBox="0 0 80 80" className="size-20 shrink-0" aria-hidden>
-            <path d="M40 4c6 0 8 5 13 6s10-1 13 4 0 9 2 14 7 7 7 12-5 7-7 12 1 10-2 14-8 3-13 4-7 6-13 6-8-5-13-6-10 1-13-4 0-9-2-14-7-7-7-12 5-7 7-12-1-10 2-14 8-3 13-4 7-6 13-6z" fill="#9c1d16" />
-            <circle cx="40" cy="40" r="22" fill="none" stroke="#c2392f" strokeWidth="2" />
-            <path d="M33 33v14M33 33c0 7 6 7 11 7" fill="none" stroke="#f4d9c8" strokeWidth="2.6" strokeLinecap="round" />
-            <circle cx="33" cy="30" r="3.4" fill="none" stroke="#f4d9c8" strokeWidth="2.4" />
-            <circle cx="33" cy="50" r="3.4" fill="none" stroke="#f4d9c8" strokeWidth="2.4" />
-            <circle cx="47.5" cy="40" r="3.4" fill="none" stroke="#f4d9c8" strokeWidth="2.4" />
-          </svg>
-          <div className="flex-1">
-            <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink">Maintain a project? You can add your seal.</h2>
-            <p className="mt-1 max-w-2xl text-[15px] text-ink-soft">
-              Optional. Install the GitHub app on your repos to endorse contributors with your project&apos;s own seal and welcome first-timers with their stamp.
-            </p>
-          </div>
-          <Link href="/maintainers" className="rounded-2xl bg-cover px-5 py-3 text-[15px] font-semibold text-white transition hover:bg-[#1d2c63]">
-            For maintainers
-          </Link>
-        </div>
-      </section>
-
-      <SiteFooter />
-    </div>
-  );
-}
-
-function StoryCard({
-  className,
-  kicker,
-  big,
-  small,
-  progress = 2,
-  bigClass = "text-[92px] leading-none",
-}: {
-  className: string;
-  kicker: string;
-  big: string;
-  small: string;
-  progress?: number;
-  bigClass?: string;
-}) {
-  return (
-    <div className={`absolute aspect-[9/16] w-[200px] overflow-hidden rounded-[26px] p-5 text-white shadow-[0_30px_60px_-30px_rgba(20,32,74,.8)] ring-[6px] ring-[#121a3a] ${className}`}>
-      <div className="flex gap-1">
-        {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className={`h-[3px] flex-1 rounded-full ${i < progress ? "bg-white" : "bg-white/30"}`} />
-        ))}
-      </div>
-      <p className="mt-8 text-[13px] text-white/75">{kicker}</p>
-      <p className={`font-display font-extrabold tracking-[-0.05em] ${bigClass}`}>{big}</p>
-      <p className="mt-2 text-[17px] leading-tight font-semibold">{small}</p>
-    </div>
+        <section className={`${wrap} py-28`}>
+          <h2 className={`${h2} mb-8`}>Yours is already filled in</h2>
+          <UsernameForm />
+          <p className="mt-1 text-ink-soft">No sign-up. If a project has merged your code, the stamps are waiting.</p>
+        </section>
+      </main>
+    </Shell>
   );
 }

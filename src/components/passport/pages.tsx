@@ -1,0 +1,283 @@
+/* eslint-disable @next/next/no-img-element -- generated SVGs, nothing for the optimiser to do */
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+import { KindGlyph } from "@/components/KindGlyph";
+import { coverStyle } from "@/lib/cover";
+import type { Design } from "@/lib/design/schema";
+import { mrzLines, passportNumber } from "@/lib/mrz";
+import { compact, type Passport, type Visa } from "@/lib/passport";
+import { rosette } from "@/lib/stamp/crest";
+import { KIND_INFO, LEVELS } from "@/lib/work";
+import { OpenAt, type BookPage } from "./Book";
+
+/** Projects that get their own visa spread; the rest share compact pages. */
+const FULL_SPREADS = 12;
+const PER_PAGE = 6;
+
+export const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const proofUrl = (login: string, repo: string, kind?: string) => `/@${login}/${repo}${kind ? `/${kind}` : ""}`;
+export const stampSrc = (login: string, repo: string, w: { kind: string; count: number }) => `/stamp/${login}/${repo}/${w.kind}.svg?bare=1&n=${w.count}`;
+export const visaSrc = (login: string, v: Visa) => `/visa/${login}/${v.repo}.svg?n=${v.pulls.length}`;
+
+type Entry = { visa: Visa; design: Design };
+
+function Endpaper({ login, children }: { login: string; children?: ReactNode }) {
+  const { cloth, deep, foil } = coverStyle(login);
+  return (
+    <div className="absolute inset-0" style={{ background: `linear-gradient(150deg, ${cloth}, ${deep})` }}>
+      <svg viewBox="0 0 710 1000" className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <path d={rosette(`${login}-end`, 355, 500, 640, 13)} fill="none" stroke={foil[3]} strokeWidth="1" opacity=".16" />
+      </svg>
+      {children && (
+        <div className="absolute inset-0 grid place-items-center p-[13cqw] text-center text-[4.4cqw] leading-[1.4] text-balance" style={{ color: foil[3] }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <div className="pg-label">{label}</div>
+      <div className="pg-value truncate">{value}</div>
+    </div>
+  );
+}
+
+function Identity({ p }: { p: Passport }) {
+  const { profile } = p;
+  const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.merges, stamps: p.visas.length, since: p.since });
+  const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
+  const totals: [string, string][] = [
+    [compact(p.merges), p.merges === 1 ? "merge" : "merges"],
+    [String(p.visas.length), p.visas.length === 1 ? "visa" : "visas"],
+    [String(stamps), stamps === 1 ? "stamp" : "stamps"],
+  ];
+  return (
+    <div className="pg pg-paper flex flex-col">
+      <svg viewBox="0 0 400 400" className="absolute -top-[14cqw] -right-[20cqw] w-[80cqw] opacity-25" aria-hidden>
+        <path d={rosette(profile.login, 200, 200, 196, 10)} fill="none" stroke={coverStyle(profile.login).cloth} strokeWidth=".7" />
+      </svg>
+      <div className="relative flex items-baseline justify-between">
+        <div className="pg-title">Passport</div>
+        <div className="font-mono text-[2.7cqw] text-ink-soft">{passportNumber(profile.login)}</div>
+      </div>
+      <div className="relative mt-[6cqw] flex gap-[5cqw]">
+        <img src={profile.avatarUrl} alt="" className="aspect-[4/5] w-[34cqw] rounded-[1.6cqw] object-cover shadow-[0_0_0_0.5cqw_#fff,0_1cqw_3cqw_rgba(18,21,46,.25)]" />
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          <Field label="Name" value={profile.name ?? profile.login} />
+          <Field label="GitHub" value={`@${profile.login}`} />
+          <Field label="First merge" value={p.since ? day(p.since) : "None yet"} />
+          <Field label="On GitHub since" value={String(new Date(profile.createdAt).getUTCFullYear())} />
+        </div>
+      </div>
+      <div className="relative mt-[7cqw] grid grid-cols-3 gap-[3cqw] border-y border-[#c9cde0] py-[4cqw]">
+        {totals.map(([v, l]) => (
+          <div key={l}>
+            <div className="font-print text-[12cqw] leading-[0.9] font-extrabold">{v}</div>
+            <div className="pg-label mt-[0.8cqw]">{l}</div>
+          </div>
+        ))}
+      </div>
+      <p className="relative mt-[4.5cqw] line-clamp-3 text-[3.2cqw] text-ink-soft">{profile.bio || "The holder writes code that other people's projects accept."}</p>
+      <div className="relative -mx-[7.5cqw] mt-auto -mb-[6cqw] overflow-hidden bg-white/75 px-[7.5cqw] py-[4cqw] font-mono text-[3.05cqw] leading-[1.55] font-medium whitespace-nowrap" aria-hidden>
+        {l1}
+        <br />
+        {l2}
+      </div>
+    </div>
+  );
+}
+
+function Contents({ total, entries, firstVisa, restPage }: { total: number; entries: Entry[]; firstVisa: number; restPage: number }) {
+  if (!entries.length) {
+    return (
+      <div className="pg pg-paper flex flex-col justify-center">
+        <div className="pg-title">No visas yet</div>
+        <p className="mt-[4cqw] text-[3.7cqw] text-ink-soft">
+          A project issues a visa the first time it merges a pull request from someone who doesn&apos;t own it. The first one opens right here.
+        </p>
+      </div>
+    );
+  }
+  const rest = total - entries.length;
+  return (
+    <div className="pg pg-paper flex flex-col">
+      <div className="pg-title">Visas</div>
+      <ol className="mt-[4cqw]">
+        {entries.map(({ visa, design }, i) => (
+          <li key={visa.repo} className="border-b border-[#d3d6e6]">
+            <OpenAt page={firstVisa + i * 2} className="flex w-full cursor-pointer items-center gap-[2.6cqw] py-[2.1cqw] text-left transition-colors hover:bg-white/80">
+              <span className="size-[2.8cqw] shrink-0 rounded-full" style={{ background: design.inks[0] }} />
+              <span className="pg-value min-w-0 flex-1 truncate">{visa.repo}</span>
+              <span className="shrink-0 text-[2.9cqw] text-ink-soft">{design.classes[visa.tier]}</span>
+              <span className="w-[5cqw] shrink-0 text-right font-mono text-[2.7cqw] text-ink-soft">{firstVisa + i * 2 - 1}</span>
+            </OpenAt>
+          </li>
+        ))}
+        {rest > 0 && (
+          <li>
+            <OpenAt page={restPage} className="w-full cursor-pointer py-[2.4cqw] text-left text-[3.3cqw] font-semibold underline underline-offset-4">
+              {`And ${rest} more ${rest === 1 ? "project" : "projects"}`}
+            </OpenAt>
+          </li>
+        )}
+      </ol>
+    </div>
+  );
+}
+
+function RecordOfWork({ p, ink }: { p: Passport; ink: string }) {
+  if (!p.merges) {
+    const steps = ["Pick an open source project you already use.", "Fix something small that bothers you and open a pull request.", "When a maintainer merges it, the visa appears here by itself."];
+    return (
+      <div className="pg pg-paper flex flex-col justify-center gap-[5cqw]">
+        <div className="pg-title">Your first visa</div>
+        {steps.map((t, i) => (
+          <p key={t} className="flex gap-[3cqw] text-[3.7cqw]">
+            <span className="font-print text-[6cqw] leading-none font-extrabold">{i + 1}</span>
+            {t}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  const max = p.kinds[0].count;
+  const years = new Map<number, number>();
+  for (const v of p.visas) {
+    for (const m of v.pulls) {
+      const y = new Date(m.mergedAt).getUTCFullYear();
+      years.set(y, (years.get(y) ?? 0) + 1);
+    }
+  }
+  const to = Math.max(...years.keys()), from = Math.max(Math.min(...years.keys()), to - 7);
+  const peak = Math.max(...years.values());
+  return (
+    <div className="pg pg-paper flex flex-col">
+      <div className="pg-title">Record of work</div>
+      <ul className="mt-[6cqw] space-y-[2.6cqw]">
+        {p.kinds.map(({ kind, count }) => (
+          <li key={kind} className="grid grid-cols-[4.4cqw_23cqw_1fr_7cqw] items-center gap-[2.4cqw]">
+            <KindGlyph kind={kind} className="size-[4.4cqw]" />
+            <span className="pg-value">{KIND_INFO[kind].label}</span>
+            <span className="block h-[2.4cqw]">
+              <span className="block h-full min-w-[1cqw] rounded-r-[1cqw]" style={{ width: `${(count / max) * 100}%`, background: ink }} />
+            </span>
+            <span className="pg-value text-right">{count}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto">
+        <div className="pg-label">Merges per year</div>
+        <div className="mt-[2cqw] flex items-end gap-[2.4cqw]">
+          {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((y) => {
+            const n = years.get(y) ?? 0;
+            return (
+              <div key={y} className="flex max-w-[16cqw] flex-1 flex-col items-center">
+                <span className="pg-value">{n || ""}</span>
+                <span className="block w-full rounded-t-[0.8cqw] border-b border-ink-soft" style={{ height: `${(n / peak) * 17}cqw`, background: ink }} />
+                <span className="mt-[1cqw] font-mono text-[2.7cqw] text-ink-soft">{y}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** One slot per stamp, so ink never lands on ink. */
+function Stamps({ login, entry: { visa, design } }: { login: string; entry: Entry }) {
+  const n = visa.work.length;
+  const size = n === 1 ? "w-[68cqw]" : n === 2 ? "w-[52cqw]" : n <= 4 ? "w-[42cqw]" : n <= 6 ? "w-[37cqw]" : "w-[27cqw]";
+  return (
+    <div className="pg pg-paper flex flex-col">
+      <div className="flex items-baseline justify-between gap-[4cqw]">
+        <div className="pg-value truncate !text-[5cqw]" style={{ color: design.inks[0] }}>{visa.repo}</div>
+        {visa.stars > 0 && <div className="shrink-0 text-[2.9cqw] text-ink-soft">{compact(visa.stars)} stars</div>}
+      </div>
+      <div className={`grid flex-1 place-items-center ${n <= 2 ? "grid-cols-1" : "grid-cols-2"}`}>
+        {visa.work.map((w, i) => (
+          <Link key={w.kind} href={proofUrl(login, visa.repo, w.kind)} className={`group block ${size} ${n > 2 && n % 2 && i === n - 1 ? "col-span-2" : ""}`}>
+            <img
+              src={stampSrc(login, visa.repo, w)}
+              alt={`${design.stamps[w.kind].name} stamp, level ${LEVELS[w.level].numeral}: ${KIND_INFO[w.kind].did(w.count)}`}
+              className={`strike w-full transition-transform duration-200 group-hover:scale-[1.04] ${w.level === 4 ? "" : "ink"}`}
+              style={{ "--d": `${0.35 + i * 0.1}s` } as CSSProperties}
+            />
+          </Link>
+        ))}
+      </div>
+      <div className="flex items-center justify-between text-[2.9cqw]">
+        <span className="text-ink-soft">Every stamp opens its evidence</span>
+        <Link href={proofUrl(login, visa.repo)} className="font-semibold underline underline-offset-4">Check this visa</Link>
+      </div>
+    </div>
+  );
+}
+
+function FurtherEntries({ login, entries }: { login: string; entries: Entry[] }) {
+  return (
+    <div className="pg pg-paper flex flex-col">
+      <div className="pg-title !text-[7cqw]">Further entries</div>
+      <ul className="mt-[3cqw] flex-1">
+        {entries.map(({ visa, design }) => (
+          <li key={visa.repo} className="flex h-1/6 items-center gap-[3cqw] border-b border-[#d3d6e6]">
+            <img src={stampSrc(login, visa.repo, visa.work[0])} alt="" className={`size-[18cqw] shrink-0 ${visa.work[0].level === 4 ? "" : "ink"}`} />
+            <Link href={proofUrl(login, visa.repo)} className="min-w-0 flex-1">
+              <span className="pg-value block truncate">{visa.repo}</span>
+              <span className="block truncate text-[2.9cqw] text-ink-soft">
+                {`${design.classes[visa.tier]}, ${visa.pulls.length} ${visa.pulls.length === 1 ? "merge" : "merges"}, ${day(visa.firstMergedAt)}`}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function buildPages(p: Passport, designs: Map<string, Design>): BookPage[] {
+  const { login } = p.profile;
+  const { cloth, deep } = coverStyle(login);
+  const all = p.visas.map((visa) => ({ visa, design: designs.get(visa.repo)! }));
+  const full = all.slice(0, FULL_SPREADS), rest = all.slice(FULL_SPREADS);
+  const firstVisa = 5;
+  const pages: BookPage[] = [
+    { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" /> },
+    { label: "Holder", node: <Endpaper login={login}>The projects named in this book read the holder&apos;s work, accepted it, and stamped it themselves.</Endpaper> },
+    { label: "Holder", node: <Identity p={p} /> },
+    { label: "Visas", node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },
+    { label: "Record of work", node: <RecordOfWork p={p} ink={cloth} /> },
+  ];
+  for (const e of full) {
+    pages.push(
+      {
+        label: e.visa.repo,
+        node: <img src={visaSrc(login, e.visa)} alt={`${e.design.classes[e.visa.tier]} visa from ${e.visa.repo}: ${e.visa.pulls.length} merged`} className="size-full object-cover" />,
+      },
+      { label: e.visa.repo, node: <Stamps login={login} entry={e} /> },
+    );
+  }
+  for (let i = 0; i < rest.length; i += PER_PAGE) pages.push({ label: "Further entries", node: <FurtherEntries login={login} entries={rest.slice(i, i + PER_PAGE)} /> });
+  // the last leaf is an endpaper with the back cover behind it, so it has to start on the right
+  if (pages.length % 2) {
+    pages.push({
+      label: "Next visa",
+      node: (
+        <div className="pg pg-paper grid place-items-center">
+          <div className="grid aspect-square w-[60cqw] place-items-center rounded-full border-[0.5cqw] border-dashed border-[#a9aecb] p-[8cqw] text-center text-[4cqw] text-ink-soft">
+            {`Reserved for the next project that merges @${login}'s code`}
+          </div>
+        </div>
+      ),
+    });
+  }
+  pages.push(
+    { label: "Last page", node: <Endpaper login={login} /> },
+    { label: "Back cover", cover: true, node: <div className="size-full" style={{ background: `linear-gradient(200deg, ${cloth}, ${deep})` }} /> },
+  );
+  return pages;
+}

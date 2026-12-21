@@ -22,9 +22,11 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      { source: "/@:login/wrapped", destination: "/u/:login/wrapped" },
       { source: "/@:login", destination: "/u/:login" },
       { source: "/@:login/badges", destination: "/u/:login/badges" },
+      { source: "/@:login/embed", destination: "/u/:login/embed" },
+      { source: "/@:login/:owner/:repo", destination: "/u/:login/:owner/:repo" },
+      { source: "/@:login/:owner/:repo/:kind", destination: "/u/:login/:owner/:repo/:kind" },
       { source: "/.well-known/upstream-keys.json", destination: "/api/keys" },
     ];
   },

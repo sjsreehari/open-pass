@@ -1,0 +1,92 @@
+import "server-only";
+import sharp from "sharp";
+import { REPO_PART_RE } from "../config";
+import { DEMO_DESIGNS } from "../demo";
+import { memo } from "../memo";
+import { parseDesign, resolveDesign, rgbToHex, toInk, type Design, type DesignFile } from "./schema";
+
+// Where designs come from. Today: a file in the project's own repo. When the
+// org login lands, a database lookup goes in front of `fromGitHub` and nothing
+// else has to change.
+
+const HOUR = 60 * 60 * 1000;
+
+async function fetchLimited(url: string, max: number): Promise<Buffer | null> {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(2500), cache: "no-store", headers: { "User-Agent": "upstream-passport" } });
+    if (!res.ok || Number(res.headers.get("content-length") ?? 0) > max) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    return buf.length <= max ? buf : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fromGitHub(owner: string, name: string): Promise<DesignFile | null> {
+  const raw = `https://raw.githubusercontent.com/${owner}`;
+  // the project's own file wins over the one shared by the whole organisation
+  for (const url of [`${raw}/${name}/HEAD/.github/upstream.json`, `${raw}/.github/HEAD/upstream.json`]) {
+    const buf = await fetchLimited(url, 20_000);
+    if (!buf) continue;
+    try {
+      const file = parseDesign(JSON.parse(buf.toString("utf8")));
+      if (file) return file;
+    } catch {
+      // a broken file falls back to the generated design
+    }
+  }
+  return null;
+}
+
+export type Brand = { ink: string | null; logo: string | null };
+
+/** The owner's avatar, for the visa, and the ink colour it suggests. */
+export async function getBrand(owner: string, avatarUrl: string): Promise<Brand> {
+  if (!/^https:\/\/avatars\.githubusercontent\.com\//.test(avatarUrl)) return { ink: null, logo: null };
+  return memo(`brand:${owner.toLowerCase()}`, 24 * HOUR, async () => {
+    const url = new URL(avatarUrl);
+    url.searchParams.set("s", "160");
+    const buf = await fetchLimited(url.toString(), 400_000);
+    if (!buf) return { ink: null, logo: null };
+    try {
+      const flat = sharp(buf).resize(160, 160).flatten({ background: "#ffffff" });
+      const [jpeg, raw] = await Promise.all([
+        flat.clone().jpeg({ quality: 82 }).toBuffer(),
+        flat.clone().resize(32, 32).removeAlpha().raw().toBuffer(),
+      ]);
+      return { ink: dominantInk(raw), logo: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
+    } catch {
+      return { ink: null, logo: null };
+    }
+  });
+}
+
+function dominantInk(rgb: Buffer): string | null {
+  const bins = Array.from({ length: 24 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
+  for (let i = 0; i + 2 < rgb.length; i += 3) {
+    const [r, g, b] = [rgb[i], rgb[i + 1], rgb[i + 2]];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d < 40) continue;
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const bin = bins[Math.floor(h * 4) % 24];
+    const w = d / 255;
+    bin.w += w;
+    bin.r += r * w;
+    bin.g += g * w;
+    bin.b += b * w;
+  }
+  const best = bins.reduce((a, b) => (b.w > a.w ? b : a));
+  return best.w < 12 ? null : toInk(rgbToHex(best.r / best.w, best.g / best.w, best.b / best.w));
+}
+
+export async function getDesign(repo: string, ownerAvatar: string): Promise<Design> {
+  const [owner, name] = repo.split("/");
+  const demo = DEMO_DESIGNS[repo];
+  if (demo) return resolveDesign(repo, demo);
+  if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name ?? "")) return resolveDesign(repo, null);
+  return memo(`design:${repo.toLowerCase()}`, HOUR, async () => {
+    const [file, brand] = await Promise.all([fromGitHub(owner, name), getBrand(owner, ownerAvatar)]);
+    return resolveDesign(repo, file, brand.ink);
+  });
+}
+

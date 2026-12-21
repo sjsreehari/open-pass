@@ -3,6 +3,8 @@ import { createPrivateKey, createPublicKey, sign, verify, type KeyObject } from 
 import { appUrl, BRAND } from "./config";
 import type { MergedPull } from "./github";
 import { canonicalize } from "./jcs";
+import type { WorkStamp } from "./passport";
+import { KIND_INFO } from "./work";
 
 const PKCS8_ED25519_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
 
@@ -50,11 +52,11 @@ export function unsignedCredential(p: MergedPull, author: string) {
       id: `https://github.com/${author}`,
       type: ["AchievementSubject"],
       achievement: {
-        id: `${base}/stamp/${owner}/${name}`,
+        id: `${base}/@${author}/${owner}/${name}`,
         type: ["Achievement"],
         name: `${p.repo} contributor`,
         description: `Authored a pull request merged into ${p.repo}.`,
-        criteria: { narrative: "A public pull request authored by the subject and merged by the project's maintainers." },
+        criteria: { narrative: "A public pull request authored by the subject and merged into a project the subject does not own." },
       },
     },
     evidence: [
@@ -64,6 +66,7 @@ export function unsignedCredential(p: MergedPull, author: string) {
         name: p.title,
         pullRequest: p.number,
         mergedAt: p.mergedAt,
+        mergedBy: p.mergedBy,
         mergeCommit: p.mergeCommit,
         additions: p.additions,
         deletions: p.deletions,
@@ -73,16 +76,46 @@ export function unsignedCredential(p: MergedPull, author: string) {
   };
 }
 
-export function signCredential(p: MergedPull, author: string): Credential {
+/** One signed record for a whole stamp: every merge of one kind in one project. */
+export function signStamp(login: string, repo: string, stamp: WorkStamp): Credential {
+  const base = appUrl();
+  const info = KIND_INFO[stamp.kind];
+  return signDoc(
+    {
+      "@context": ["https://www.w3.org/ns/credentials/v2", "https://purl.imsglobal.org/spec/ob/v3p0/context-3.0.3.json"],
+      id: `${base}/@${login}/${repo}/${stamp.kind}`,
+      type: ["VerifiableCredential", "OpenBadgeCredential"],
+      issuer: { id: base, type: ["Profile"], name: BRAND },
+      validFrom: stamp.earned.mergedAt,
+      name: `${info.stamp} stamp, level ${stamp.level}: ${repo}`,
+      credentialSubject: {
+        id: `https://github.com/${login}`,
+        type: ["AchievementSubject"],
+        achievement: {
+          id: `${base}/@${login}/${repo}/${stamp.kind}`,
+          type: ["Achievement"],
+          name: `${repo}: ${info.stamp}, level ${stamp.level}`,
+          description: `${stamp.count} merged pull requests of this kind in ${repo}.`,
+          criteria: { narrative: "Public pull requests authored by the subject and merged into a project the subject does not own." },
+        },
+      },
+      evidence: stamp.pulls.map((p) => ({ id: p.url, type: ["Evidence"], name: p.title, pullRequest: p.number, mergedAt: p.mergedAt, mergedBy: p.mergedBy, mergeCommit: p.mergeCommit, githubSignedMergeCommit: p.githubSigned })),
+    },
+    stamp.pulls[0].mergedAt,
+  );
+}
+
+export const signCredential = (p: MergedPull, author: string): Credential => signDoc(unsignedCredential(p, author), p.mergedAt);
+
+function signDoc(doc: Record<string, unknown>, created: string): Credential {
   const { priv, kid } = getKeys();
-  const doc = unsignedCredential(p, author);
   const sig = sign(null, Buffer.from(canonicalize(doc)), priv);
   return {
     ...doc,
     proof: {
       type: PROOF_TYPE,
       verificationMethod: `${appUrl()}/.well-known/upstream-keys.json#${kid}`,
-      created: p.mergedAt,
+      created,
       proofValue: sig.toString("base64url"),
     },
   };

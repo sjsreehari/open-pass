@@ -1,0 +1,52 @@
+import { parseDesign, resolveDesign, type DesignFile } from "@/lib/design/schema";
+import { DEMO_DESIGNS } from "@/lib/demo";
+import { REPO_PART_RE } from "@/lib/config";
+import { stampSvg } from "@/lib/stamp/render";
+import { svgHeaders } from "@/lib/svg";
+import { visaSvg } from "@/lib/visa/render";
+import { CLASSES, isKind, levelFor, type VisaClass } from "@/lib/work";
+
+type Ctx = { params: Promise<{ what: string }> };
+
+// Proofs, not credentials: draws any design so the studio and the landing page
+// can preview it. Nothing here claims that someone earned anything.
+//   /press/stamp.svg?repo=o/r&kind=fix&count=4&design={json}
+//   /press/visa.svg?repo=o/r&class=resident&design={json}
+export async function GET(req: Request, { params }: Ctx) {
+  const q = new URL(req.url).searchParams;
+  const what = (await params).what.replace(/\.svg$/, "");
+  const repo = q.get("repo") ?? "your-org/your-project";
+  const parts = repo.split("/");
+  if (parts.length !== 2 || !parts.every((p) => REPO_PART_RE.test(p))) return new Response("repo must look like owner/name", { status: 400 });
+
+  let file: DesignFile | null = DEMO_DESIGNS[repo] ?? null;
+  const raw = q.get("design");
+  if (raw) {
+    if (raw.length > 8000) return new Response("design is too large", { status: 400 });
+    try {
+      file = parseDesign(JSON.parse(raw));
+    } catch {
+      return new Response("design isn't valid JSON", { status: 400 });
+    }
+  }
+  const design = resolveDesign(repo, file);
+  const date = new Date().toISOString();
+  const count = Math.max(1, Math.min(999, Number(q.get("count")) || 1));
+  const headers = svgHeaders(300);
+
+  if (what === "stamp") {
+    const kind = q.get("kind") ?? "feature";
+    if (!isKind(kind)) return new Response("unknown kind", { status: 400 });
+    return new Response(stampSvg({ repo, kind, count, level: levelFor(count), date, design, tilt: q.get("tilt") !== "0" }), { headers });
+  }
+  if (what === "visa") {
+    const tier = (CLASSES as readonly string[]).includes(q.get("class") ?? "") ? (q.get("class") as VisaClass) : "resident";
+    const n = { entry: 1, visa: 4, resident: 14, citizen: 31 }[tier];
+    const start = Date.parse("2025-01-10T12:00:00Z");
+    const activity = Array.from({ length: n }, (_, i) => ({ at: new Date(start + ((i * 97) % 700) * 864e5).toISOString(), size: 20 + ((i * 53) % 200) }));
+    activity.sort((a, b) => a.at.localeCompare(b.at));
+    return new Response(visaSvg({ repo, login: "contributor", tier, design, activity, purposes: ["Bug fixes", "Features"], logo: null }), { headers });
+  }
+  return new Response("Not found", { status: 404 });
+}
+

@@ -1,5 +1,5 @@
 import type { AchievementStats, MergedPull } from "../github";
-import { buildStamps, countsTowardPassport } from "../passport";
+import { buildVisas, countsTowardPassport } from "../passport";
 
 // Seven achievement badges. Each one shows a real number, and its metal
 // climbs bronze, silver, gold, platinum, aurora as the number grows.
@@ -68,7 +68,7 @@ function make(
 
 export function achievements(pulls: MergedPull[], stats: AchievementStats, now = new Date()): Badge[] {
   const counted = pulls.filter(countsTowardPassport);
-  const stamps = buildStamps(pulls);
+  const stamps = buildVisas(pulls);
   const merged = counted.length;
   const projects = stamps.length;
   const biggest = stamps.reduce<{ stars: number; repo: string } | null>((m, s) => (!m || s.stars > m.stars ? { stars: s.stars, repo: s.repo } : m), null);

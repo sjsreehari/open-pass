@@ -1,310 +1,177 @@
 import "server-only";
 import type { Font } from "opentype.js";
+import type { Design } from "../design/schema";
+import { hash, r2, rng } from "../rand";
+import { LEVELS, type Kind, type Level } from "../work";
+import { crest, rosette } from "./crest";
+import { GLYPHS } from "./kind-glyphs";
 import { arcText, fonts, lineText, measure } from "./glyphs";
-import { rng, stampTraits, type StampShape } from "./traits";
-import type { Tier } from "../passport";
+import { GEOMETRY } from "./shapes";
 
-// Stamp v2: a rubber passport stamp, struck by hand.
-// Canvas is 320x320; the main stamp sits in the middle and higher tiers add
-// a second strike (visa), an embossed gold seal (resident) or a holographic
-// visa sticker underneath (citizen).
+// A stamp says four things at a glance:
+//   shape + word = the kind of work      crest + inks = whose project
+//   finish       = how much of it        date         = when it was earned
 
 const C = 160;
-const r2 = (v: number) => Math.round(v * 100) / 100;
 
-function fitSize(font: Font, text: string, maxW: number, maxSize: number, minSize: number, tracking = 0) {
-  let size = maxSize;
-  while (size > minSize && measure(font, text, size, tracking) > maxW) size -= 0.5;
+export function fit(font: Font, text: string, maxW: number, max: number, min: number, tracking = 0) {
+  let size = max;
+  while (size > min && measure(font, text, size, tracking) > maxW) size -= 0.5;
   let t = text;
   while (measure(font, t, size, tracking) > maxW && t.length > 3) t = `${t.slice(0, -2)}…`;
-  return { size, text: t };
+  return { size, text: t, width: measure(font, t, size, tracking) };
 }
 
-function fmtDate(iso: string) {
+export function fmtDate(iso: string) {
   const d = new Date(iso);
   const m = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" }).toUpperCase();
   return `${String(d.getUTCDate()).padStart(2, "0")} ${m} ${d.getUTCFullYear()}`;
 }
 
-function star(cx: number, cy: number, R: number, r = R * 0.45, points = 5, rot = -Math.PI / 2) {
-  let d = "";
-  for (let i = 0; i < points * 2; i++) {
-    const rad = i % 2 ? r : R;
-    const a = rot + (i * Math.PI) / points;
-    d += `${i ? "L" : "M"}${r2(cx + rad * Math.cos(a))} ${r2(cy + rad * Math.sin(a))}`;
-  }
-  return `${d}Z`;
-}
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** Git merge glyph: the "plane" of our entry stamps. */
-function mergeGlyph(cx: number, cy: number, s = 1) {
-  const p = (x: number, y: number) => `${r2(cx + x * s)} ${r2(cy + y * s)}`;
-  return `
-    <circle cx="${r2(cx - 7 * s)}" cy="${r2(cy - 11 * s)}" r="${r2(3.6 * s)}" fill="none" stroke-width="${r2(2.6 * s)}"/>
-    <circle cx="${r2(cx - 7 * s)}" cy="${r2(cy + 11 * s)}" r="${r2(3.6 * s)}" fill="none" stroke-width="${r2(2.6 * s)}"/>
-    <circle cx="${r2(cx + 8 * s)}" cy="${r2(cy + 1 * s)}" r="${r2(3.6 * s)}" fill="none" stroke-width="${r2(2.6 * s)}"/>
-    <path d="M${p(-7, -7.4)}L${p(-7, 7.4)}M${p(-7, -7.4)}C${p(-7, 0)} ${p(0, 1)} ${p(4.4, 1)}" fill="none" stroke-width="${r2(2.6 * s)}" stroke-linecap="round"/>`;
-}
+export const FOIL = (id: string, x2 = 1, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">
+  <stop offset="0" stop-color="#8f6a1c"/><stop offset=".22" stop-color="#ecd17c"/><stop offset=".4" stop-color="#b68b2b"/><stop offset=".58" stop-color="#fbe9ae"/><stop offset=".78" stop-color="#c29735"/><stop offset="1" stop-color="#865f14"/>
+</linearGradient>`;
 
-type Ctx = { owner: string; name: string; date: string; pr: number; fill: string };
-
-function roundLike(ctx: Ctx, outer: string, inner: string, innerR: number) {
-  const f = fonts;
-  const owner = fitSize(f.condensed, ctx.owner, Math.PI * (innerR + 6) * 0.82, 19, 12, 2);
-  const nameFit = fitSize(f.heavy, ctx.name, (innerR - 10) * 1.72, 38, 15, 0.2);
-  const mergedW = measure(f.condensed, "MERGED", 17, 3.2);
-  const starA = mergedW / 2 / (innerR + 20) + 0.2;
-  const sr = innerR + 13;
-  return `
-    ${outer}${inner}
-    <circle cx="${C}" cy="${C}" r="${innerR}" fill="none" stroke-width="1.7"/>
-    <path d="${arcText(f.condensed, owner.text, owner.size, C, C, innerR + 6, "top", 2)}"/>
-    <path d="${arcText(f.condensed, "MERGED", 17, C, C, innerR + 20, "bottom", 3.2)}"/>
-    <path d="${star(C + sr * Math.sin(starA), C + sr * Math.cos(starA), 5)}${star(C - sr * Math.sin(starA), C + sr * Math.cos(starA), 5)}"/>
-    <g stroke="${ctx.fill}">${mergeGlyph(C, C - innerR * 0.55, 0.95)}</g>
-    <path d="${lineText(f.heavy, nameFit.text, nameFit.size, C, C + nameFit.size * 0.33, 0.2)}"/>
-    <path d="M${C - innerR * 0.72} ${C + 15}H${C + innerR * 0.72}M${C - innerR * 0.72} ${C + 37}H${C + innerR * 0.72}" stroke="${ctx.fill}" stroke-width="1.5"/>
-    <path d="${lineText(f.mono, ctx.date, 13.5, C, C + 31, 0.6)}"/>
-    <path d="${lineText(f.semi, `PR ${ctx.pr}`, 12.5, C, C + innerR * 0.7, 1.5)}"/>`;
-}
-
-function shapeBody(shape: StampShape, ctx: Ctx): string {
-  const f = fonts;
-  switch (shape) {
-    case "round":
-      return roundLike(
-        ctx,
-        `<circle cx="${C}" cy="${C}" r="113" fill="none" stroke-width="5.5"/>`,
-        `<circle cx="${C}" cy="${C}" r="105" fill="none" stroke-width="1.6"/>`,
-        80,
-      );
-    case "octagon": {
-      const oct = (R: number) => {
-        let d = "";
-        for (let i = 0; i < 8; i++) {
-          const a = Math.PI / 8 + (i * Math.PI) / 4;
-          d += `${i ? "L" : "M"}${r2(C + R * Math.cos(a))} ${r2(C + R * Math.sin(a))}`;
-        }
-        return `${d}Z`;
-      };
-      return roundLike(
-        ctx,
-        `<path d="${oct(120)}" fill="none" stroke-width="5.5" stroke-linejoin="round"/>`,
-        `<path d="${oct(112)}" fill="none" stroke-width="1.6" stroke-linejoin="round"/>`,
-        80,
-      );
-    }
-    case "oval": {
-      const owner = fitSize(f.condensed, ctx.owner, 150, 19, 12, 2.4);
-      const nameFit = fitSize(f.heavy, ctx.name, 176, 38, 15, 0.2);
-      return `
-        <ellipse cx="${C}" cy="${C}" rx="126" ry="96" fill="none" stroke-width="5.5"/>
-        <ellipse cx="${C}" cy="${C}" rx="118" ry="88" fill="none" stroke-width="1.6"/>
-        <path d="${lineText(f.condensed, owner.text, owner.size, C, 104, 2.4)}"/>
-        <path d="${star(C - measure(f.condensed, owner.text, owner.size, 2.4) / 2 - 14, 98, 5)}${star(C + measure(f.condensed, owner.text, owner.size, 2.4) / 2 + 14, 98, 5)}"/>
-        <path d="M70 116H250" stroke="${ctx.fill}" stroke-width="1.5"/>
-        <path d="${lineText(f.heavy, nameFit.text, nameFit.size, C, 150 + nameFit.size * 0.33, 0.2)}"/>
-        <path d="${lineText(f.mono, ctx.date, 13.5, C, 191, 0.6)}"/>
-        <path d="M70 200H250" stroke="${ctx.fill}" stroke-width="1.5"/>
-        <g stroke="${ctx.fill}">${mergeGlyph(112, 224, 0.62)}</g>
-        <path d="${lineText(f.condensed, `MERGED  PR ${ctx.pr}`, 14, C + 8, 229, 2)}"/>`;
-    }
-    case "frame": {
-      const owner = fitSize(f.condensed, ctx.owner, 200, 18, 12, 2.4);
-      const nameFit = fitSize(f.heavy, ctx.name, 158, 38, 15, 0.2);
-      return `
-        <rect x="30" y="74" width="260" height="172" rx="9" fill="none" stroke-width="5.5"/>
-        <rect x="38" y="82" width="244" height="156" rx="5" fill="none" stroke-width="1.6"/>
-        <path d="${lineText(f.condensed, owner.text, owner.size, C, 106, 2.4)}"/>
-        <path d="M38 115H282M38 210H282" stroke="${ctx.fill}" stroke-width="1.6"/>
-        <circle cx="76" cy="162" r="25" fill="none" stroke-width="1.8"/>
-        <g stroke="${ctx.fill}">${mergeGlyph(77, 162, 1.05)}</g>
-        <path d="${lineText(f.heavy, nameFit.text, nameFit.size, 188, 150 + nameFit.size * 0.2, 0.2)}"/>
-        <path d="${lineText(f.mono, ctx.date, 13.5, 188, 194, 0.6)}"/>
-        <path d="M118 177H258" stroke="${ctx.fill}" stroke-width="1.2"/>
-        <path d="${lineText(f.condensed, `MERGED     PR ${ctx.pr}`, 15, C, 231, 2.6)}"/>`;
-    }
-    case "ticket": {
-      const x0 = 62, x1 = 258, y0 = 34, y1 = 286, k = 16;
-      const notched = `M${x0 + k} ${y0}H${x1 - k}A${k} ${k} 0 0 0 ${x1} ${y0 + k}V${y1 - k}A${k} ${k} 0 0 0 ${x1 - k} ${y1}H${x0 + k}A${k} ${k} 0 0 0 ${x0} ${y1 - k}V${y0 + k}A${k} ${k} 0 0 0 ${x0 + k} ${y0}Z`;
-      const owner = fitSize(f.condensed, ctx.owner, 150, 18, 11, 2.2);
-      const nameFit = fitSize(f.heavy, ctx.name, 156, 40, 15, 0.2);
-      return `
-        <path d="${notched}" fill="none" stroke-width="5.5"/>
-        <rect x="${x0 + 9}" y="${y0 + 9}" width="${x1 - x0 - 18}" height="${y1 - y0 - 18}" rx="3" fill="none" stroke-width="1.5" stroke-dasharray="5 3.4"/>
-        <path d="${lineText(f.condensed, owner.text, owner.size, C, 74, 2.2)}"/>
-        <path d="M82 86H238" stroke="${ctx.fill}" stroke-width="1.6"/>
-        <g stroke="${ctx.fill}">${mergeGlyph(C, 120, 1.15)}</g>
-        <path d="${lineText(f.heavy, nameFit.text, nameFit.size, C, 172 + nameFit.size * 0.2, 0.2)}"/>
-        <path d="M86 192H234M86 214H234" stroke="${ctx.fill}" stroke-width="1.5"/>
-        <path d="${lineText(f.mono, ctx.date, 13.5, C, 208, 0.6)}"/>
-        <path d="${lineText(f.condensed, "MERGED", 20, C, 248, 5)}"/>
-        <path d="${lineText(f.semi, `PR ${ctx.pr}`, 12.5, C, 266, 1.5)}"/>`;
-    }
-  }
-}
-
-function inkFilter(id: string, seed: number, rough = 2.4) {
-  return `
-  <filter id="${id}" x="0" y="0" width="320" height="320" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${seed % 89}" result="warp"/>
-    <feDisplacementMap in="SourceGraphic" in2="warp" scale="${rough}" xChannelSelector="R" yChannelSelector="G" result="rough"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="${seed % 71}" result="grain"/>
-    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.3 0 0 0 1.52" result="grainA"/>
-    <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="3" seed="${seed % 53}" result="blot"/>
-    <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 2.15" result="blotA"/>
+/** Ink on paper: slightly torn edges, dry patches, one side pressed harder. */
+function inkFilter(id: string, seed: number, solid: boolean) {
+  return `<filter id="${id}" x="0" y="0" width="320" height="320" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="${seed % 89}" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="${solid ? 1.4 : 2}" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="1" seed="${seed % 71}" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${solid ? "-0.7 0 0 0 1.38" : "-1.1 0 0 0 1.5"}" result="grainA"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="${seed % 53}" result="blot"/>
+    <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${solid ? "-0.9 0 0 0 1.5" : "-1.6 0 0 0 1.85"}" result="blotA"/>
     <feComposite in="grainA" in2="blotA" operator="arithmetic" k1="1" result="mask"/>
     <feComposite in="rough" in2="mask" operator="in"/>
   </filter>`;
 }
 
-function pressureMask(id: string, angle: number, pressure: number) {
-  return `
-  <linearGradient id="${id}g" gradientUnits="userSpaceOnUse" x1="40" y1="160" x2="280" y2="160" gradientTransform="rotate(${angle} 160 160)">
-    <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="${r2(1 - pressure)}"/>
-  </linearGradient>
-  <mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320">
-    <rect width="320" height="320" fill="url(#${id}g)"/>
-  </mask>`;
-}
+export type StampInput = {
+  /** a fictional contributor: say so on the tile */
+  sample?: boolean;
+  repo: string;
+  kind: Kind;
+  level: Level;
+  count: number;
+  /** ISO date of the merge that earned this level */
+  date: string;
+  design: Design;
+  uid?: string;
+  tilt?: boolean;
+};
 
-function signature(seed: number, x: number, y: number, w: number) {
-  const r = rng(seed ^ 0x5bd1e995);
-  let d = `M${x} ${y}`;
-  let cx = x;
-  const steps = 6;
-  for (let i = 0; i < steps; i++) {
-    const nx = cx + w / steps;
-    const up = (r() * 16 + 6) * (i % 2 ? 1 : -1);
-    d += `C${r2(cx + 4)} ${r2(y + up)} ${r2(nx - 10)} ${r2(y - up * 1.1)} ${r2(nx)} ${r2(y + (r() * 6 - 3))}`;
-    cx = nx;
-  }
-  d += `M${r2(x + w * 0.1)} ${r2(y + 12)}Q${r2(x + w * 0.6)} ${r2(y + 4)} ${r2(x + w * 1.05)} ${r2(y + 9)}`;
-  return d;
-}
-
-function visaStrike(ctx: Ctx, ink: string, seed: number, id: string) {
-  const r = rng(seed ^ 0x9e3779b9);
-  const rot = -6 - r() * 10;
+/** Everything inside a 320x320 box, without the outer <svg>. */
+export function stampBody({ repo, kind, level, count, date, design, uid = "", tilt = true }: StampInput): string {
+  const [ownerRaw, nameRaw] = repo.split("/");
+  const { shape, name: word } = design.stamps[kind];
+  const g = GEOMETRY[shape];
   const f = fonts;
-  return `
-  <g filter="url(#${id}f2)" opacity=".93">
-    <g transform="translate(212 248) rotate(${r2(rot)})" fill="${ink}" stroke="${ink}" stroke-width=".3">
-      <rect x="-74" y="-36" width="148" height="72" rx="5" fill="none" stroke-width="3.6"/>
-      <rect x="-68" y="-30" width="136" height="60" rx="3" fill="none" stroke-width="1.2"/>
-      <path d="${lineText(f.heavy, "VISA", 27, -30, 3, 1.5)}"/>
-      <path d="${lineText(f.condensed, "MULTIPLE ENTRY", 9.5, 30, -10, 0.8)}"/>
-      <path d="${lineText(f.mono, ctx.date.slice(3), 10.5, 30, 5, 0.3)}"/>
-      <path d="M-60 12H60" stroke-width="1"/>
-      <path d="${lineText(f.condensed, "VALID FOR LIFE", 10.5, 0, 25, 2)}"/>
-    </g>
-  </g>
-  <path d="${signature(seed, 190, 276, 84)}" fill="none" stroke="#1d2f7c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`;
-}
+  const seed = hash(`${repo.toLowerCase()}:${kind}`);
+  const r = rng(seed);
+  const id = `k${seed.toString(36)}${level}${uid}`;
+  const [ink, ink2] = design.inks;
+  const angle = tilt ? r2((r() * 2 - 1) * 5) : 0;
+  const reversed = level === 4;
+  const solidEdge = level === 3;
 
-function goldSeal(id: string, cx: number, cy: number) {
-  const f = fonts;
-  let burst = "";
-  const N = 36;
-  for (let i = 0; i < N * 2; i++) {
-    const rad = i % 2 ? 43 : 48;
-    const a = (i * Math.PI) / N;
-    burst += `${i ? "L" : "M"}${r2(cx + rad * Math.cos(a))} ${r2(cy + rad * Math.sin(a))}`;
+  // ── lettering ──
+  const nameW = g.half(g.name - 14) * 2 - (g.ring ? 6 : 14);
+  const nm = fit(f.heavy, nameRaw.toUpperCase(), nameW, g.nameMax, 15, 0.4);
+  const ow = g.ring ? fit(f.condensed, ownerRaw.toUpperCase(), 250, 19, 11, 3) : fit(f.condensed, ownerRaw.toUpperCase(), g.half(g.owner - 6) * 2 - 12, 18, 10, 2.6);
+  const ownerPath = g.ring ? arcText(f.condensed, ow.text, ow.size, C, C, 111, "top", 3) : lineText(f.condensed, ow.text, ow.size, g.x, g.owner, 2.6);
+  const tally = `${LEVELS[level].numeral}  ·  ${count} MERGED`;
+  const side = shape === "frame" || shape === "slant";
+  const footPath = g.ring
+    ? arcText(f.condensed, tally, 15, C, C, 122.5, "bottom", 2.4)
+    : side
+      ? lineText(f.condensed, tally, 14.5, C + (shape === "frame" ? 66 : -58), g.date, 1.2)
+      : lineText(f.condensed, tally, 14, C, g.foot, 1.8);
+  const datePath = lineText(f.mono, fmtDate(date), side ? 13.5 : 14, side ? C + (shape === "frame" ? -62 : 62) : C, g.date, 0.4);
+
+  const [bt, bh] = g.band;
+  const bandHalf = Math.min(g.half(bt), g.half(bt + bh)) * (side ? 1.5 : 1);
+  const label = fit(f.heavy, word.toUpperCase(), bandHalf * 2 - 44, bh * 0.76, 10, 2.2);
+  const gs = (bh * 0.58) / 24;
+  const total = label.width + 9 + 24 * gs;
+  const bx = C - total / 2;
+  const glyph = GLYPHS[kind];
+  const paint = (on: string) =>
+    `<g transform="translate(${r2(bx)} ${r2(bt + bh / 2 - 12 * gs)}) scale(${r2(gs)})"><path d="${glyph.d}" ${glyph.fill ? `fill="${on}" stroke="none"` : `fill="none" stroke="${on}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"`}/></g>
+     <path fill="${on}" stroke="none" d="${lineText(f.heavy, label.text, label.size, bx + 24 * gs + 9 + label.width / 2, bt + bh / 2 + label.size * 0.35, 2.2)}"/>`;
+
+  const mark = (c: string) => `<g fill="${c}" stroke="${c}">${crest(design.crest, ...g.crest, design.crestPath)}</g>`;
+  const words = (c: string) => `<g fill="${c}" stroke="none"><path d="${g.ring ? "" : ownerPath}${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}${datePath}${g.ring ? "" : footPath}"/></g>`;
+  const ringWords = (c: string) => (g.ring ? `<path fill="${c}" stroke="none" d="${ownerPath}${footPath}"/>` : "");
+  const edge = g.ring ? 31 : 11;
+  const bandRect = `<rect x="0" y="${bt}" width="320" height="${bh}"/>`;
+  const ground = `<path d="${rosette(`${repo}`, g.ring ? C : g.crest[0], g.ring ? C : g.crest[1] + 18, g.ring ? 104 : 150, 7)}" fill="none" stroke-width=".6"/>`;
+
+  // ── layers: `cut` is what gets knocked out of the ink ──
+  let inked = "", cut = "", second = "";
+  if (reversed) {
+    inked = `<path d="${g.path(0)}"/>`;
+    cut = `<g clip-path="url(#${id}c)" stroke="#000" opacity=".4">${ground}</g>
+      <path d="${g.path(edge - 3)}" fill="none" stroke="#000" stroke-width="1.8"/>
+      ${ringWords("#000")}${mark("#000")}${words("#000")}<g clip-path="url(#${id}c)" fill="#000">${bandRect}</g>`;
+  } else {
+    inked = `
+      ${level >= 2 ? `<g clip-path="url(#${id}c)" stroke="${solidEdge ? ink2 : ink}" opacity="${solidEdge ? 0.5 : 0.42}">${ground}</g>` : ""}
+      ${solidEdge
+        ? `<path fill-rule="evenodd" d="${g.path(0)}${g.path(g.ring ? 28 : 12)}"/><path d="${g.path(g.ring ? 33 : 17)}" fill="none" stroke="${ink}" stroke-width="1.6"/>`
+        : `<path d="${g.path(2.5)}" fill="none" stroke="${ink}" stroke-width="5"/>${g.ring || level === 2 ? `<path d="${g.path(g.ring ? 29 : 11)}" fill="none" stroke="${ink}" stroke-width="1.8"/>` : ""}`}
+      ${solidEdge ? "" : ringWords(ink)}${mark(ink)}${words(ink)}`;
+    const band = `<g clip-path="url(#${id}c)">${bandRect}</g>`;
+    if (solidEdge) second = band;
+    else inked += band;
+    cut = `${paint("#000")}${solidEdge ? (g.ring ? ringWords("#000") : `<path d="${g.path(6)}" fill="none" stroke="#000" stroke-width="3.4" stroke-dasharray=".1 8" stroke-linecap="round"/>`) : ""}`;
   }
-  return `
-  <g filter="url(#${id}sh)">
-    <path d="${burst}Z" fill="url(#${id}gold)"/>
-    <circle cx="${cx}" cy="${cy}" r="37" fill="url(#${id}gold2)"/>
-    <circle cx="${cx}" cy="${cy}" r="37" fill="none" stroke="#8a6414" stroke-width=".9" opacity=".7"/>
-    <circle cx="${cx}" cy="${cy}" r="32" fill="none" stroke="#fff3c4" stroke-width=".7" stroke-dasharray=".2 2.4" stroke-linecap="round"/>
-    <g fill="#6e4f0f" opacity=".85">
-      <path d="${arcText(f.condensed, "RESIDENT", 10, cx, cy, 22.5, "top", 1.6)}"/>
-      <path d="${arcText(f.condensed, "OPEN SOURCE", 8.5, cx, cy, 30.5, "bottom", 1.2)}"/>
-    </g>
-    <g stroke="#6e4f0f" opacity=".85">${mergeGlyph(cx, cy + 1, 0.62)}</g>
-    <g fill="#fff6d0" opacity=".5" transform="translate(-.6 -.6)">
-      <path d="${arcText(f.condensed, "RESIDENT", 10, cx, cy, 22.5, "top", 1.6)}"/>
+
+  // the engraving stays clear of the lettering
+  const lean = g.lean ? ` transform="translate(${r2(-C * Math.tan((g.lean * Math.PI) / 180))} 0) skewX(${g.lean})"` : "";
+  return `<defs>
+    ${inkFilter(`${id}f`, seed, reversed || solidEdge)}
+    <clipPath id="${id}c"><path d="${g.path(reversed ? edge : solidEdge ? (g.ring ? 33 : 17) : g.ring ? 29 : level === 2 ? 11 : 2.5)}"/></clipPath>
+    <mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="320"><rect width="320" height="320" fill="#fff"/>${cut}</mask>
+    ${reversed ? FOIL(`${id}g`) : ""}
+  </defs>
+  <g transform="rotate(${angle} ${C} ${C}) translate(${C} ${C}) scale(.985) translate(${-C} ${-C})">
+    <g${lean}>
+      <g filter="url(#${id}f)"><g mask="url(#${id}m)" fill="${ink}" stroke="none">${inked}</g>${second ? `<g mask="url(#${id}m)" fill="${ink2}">${second}</g>` : ""}</g>
+      ${reversed ? `<path d="${g.path(-3.5)}" fill="none" stroke="url(#${id}g)" stroke-width="4.5"/><g clip-path="url(#${id}c)" fill="url(#${id}g)">${bandRect}</g><path d="M0 ${bt + 2.500}H320M0 ${bt + bh - 2.500}H320" clip-path="url(#${id}c)" stroke="#7a5510" stroke-width=".8" opacity=".6"/>${paint(ink)}` : ""}
     </g>
   </g>`;
 }
 
-function citizenCard(id: string, seed: number, ink: string) {
-  const r = rng(seed ^ 0x27d4eb2d);
-  let waves = "";
-  for (let i = 0; i < 26; i++) {
-    const y = 20 + i * 11;
-    const a = 6 + r() * 4;
-    waves += `<path d="M8 ${y}C70 ${y - a * 2} 120 ${y + a * 2} 160 ${y}S250 ${y - a * 2} 312 ${y}" fill="none" stroke="${i % 2 ? "#9fd3c7" : "#b8aef0"}" stroke-width=".6" opacity=".9"/>`;
-  }
-  return `
-  <rect x="6" y="6" width="308" height="308" rx="26" fill="#f6f5ef"/>
-  <g clip-path="url(#${id}clip)">${waves}
-    <rect x="6" y="6" width="308" height="308" fill="url(#${id}holo)" opacity=".38"/>
-  </g>
-  <rect x="6" y="6" width="308" height="308" rx="26" fill="none" stroke="${ink}" stroke-opacity=".25" stroke-width="1.2"/>
-  <rect x="14" y="14" width="292" height="292" rx="20" fill="none" stroke="#c9b26a" stroke-width="1" stroke-dasharray="1 3" opacity=".9"/>`;
+export const stampTitle = (o: StampInput) => `${o.repo}: ${o.design.stamps[o.kind].name}, level ${LEVELS[o.level].numeral}, ${o.count} merged`;
+
+export function stampSvg(o: StampInput, size = 320): string {
+  const t = esc(stampTitle(o));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 320 320" role="img" aria-label="${t}"><title>${t}</title>${stampBody(o)}</svg>`;
 }
 
-export type RenderOptions = {
-  repo: string;
-  tier: Tier;
-  date: string; // ISO date of the first merge
-  pr: number;
-  /** extra suffix for element ids when several copies share a page */
-  uid?: string;
-  /** set false for a straight stamp (e.g. in share images) */
-  tilt?: boolean;
-};
+export const TILE = { w: 320, h: 366 };
 
-export function renderStamp({ repo, tier, date, pr, uid = "", tilt = true }: RenderOptions): string {
-  const t = stampTraits(repo);
-  const [ownerRaw, nameRaw] = repo.split("/");
-  const id = `s${t.seed.toString(36)}${tier[0]}${uid}`;
-  const ctx: Ctx = {
-    owner: ownerRaw.toUpperCase(),
-    name: nameRaw.toUpperCase(),
-    date: fmtDate(date),
-    pr,
-    fill: t.ink.hex,
-  };
-  const body = shapeBody(t.shape, ctx);
-  const rot = tilt ? r2(t.rotation) : 0;
-  const isCitizen = tier === "citizen";
+/** A stamp on its own scrap of passport paper: readable on GitHub's light and dark themes. */
+export function tileBody(o: StampInput & { login: string }, stamp = true): string {
+  const id = `t${hash(o.repo + o.kind).toString(36)}${o.uid ?? ""}`;
+  const f = fonts;
+  const [ink, ink2] = o.design.inks;
+  const who = fit(f.sansBold, `@${o.login}`, 168, 17, 9);
+  let waves = "";
+  for (let i = 0; i < 40; i++) waves += `M-4 ${i * 9.5}q41 -13 82 0t82 0t82 0t82 0`;
+  return `<defs><linearGradient id="${id}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f7fb"/><stop offset="1" stop-color="#eef4f3"/></linearGradient><clipPath id="${id}k"><rect x="1" y="1" width="318" height="364" rx="20"/></clipPath></defs>
+  <rect x="1" y="1" width="318" height="364" rx="20" fill="url(#${id}p)" stroke="#c9cedb" stroke-width="1.5"/>
+  <g clip-path="url(#${id}k)"><path d="${waves}" fill="none" stroke="${ink}" stroke-width=".8" opacity=".13"/><path d="${waves}" transform="translate(20 4.700)" fill="none" stroke="${ink2}" stroke-width=".8" opacity=".12"/>
+  <rect x="0" y="326" width="320" height="42" fill="#141736"/></g>
+  <path fill="#fff" d="${lineText(f.sansBold, who.text, who.size, 18 + who.width / 2, 352)}"/>
+  <path fill="#b9bfdc" d="${lineText(f.sansBold, o.sample ? "Sample" : "Verify", 14, 260, 351.500)}"/>
+  <path d="M288 353l8.500-8.500M289.500 344h7.300v7.300" fill="none" stroke="#b9bfdc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  ${stamp ? `<g transform="translate(6 4)scale(.9625)">${stampBody(o)}</g>` : ""}`;
+}
 
-  const defs = `<defs>
-    ${inkFilter(`${id}f`, t.seed)}
-    ${inkFilter(`${id}f2`, t.seed + 7, 1.8)}
-    ${pressureMask(`${id}m`, t.pressureAngle, isCitizen ? 0.15 : t.pressure)}
-    <linearGradient id="${id}gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8c6516"/><stop offset=".3" stop-color="#f1d77e"/><stop offset=".5" stop-color="#b98d2a"/>
-      <stop offset=".72" stop-color="#ffe9a3"/><stop offset="1" stop-color="#7c5810"/>
-    </linearGradient>
-    <radialGradient id="${id}gold2" cx=".35" cy=".3" r=".9">
-      <stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#dcb551"/><stop offset="1" stop-color="#946b18"/>
-    </radialGradient>
-    <linearGradient id="${id}holo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff9bd2"/><stop offset=".25" stop-color="#9be7ff"/><stop offset=".5" stop-color="#c6ffa8"/>
-      <stop offset=".75" stop-color="#ffe59b"/><stop offset="1" stop-color="#c3a6ff"/>
-    </linearGradient>
-    <clipPath id="${id}clip"><rect x="6" y="6" width="308" height="308" rx="26"/></clipPath>
-    <filter id="${id}sh" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#3b2a06" flood-opacity=".45"/>
-    </filter>
-  </defs>`;
-
-  const main = `
-    <g mask="url(#${id}m)">
-      <g filter="url(#${id}f)" opacity=".94">
-        <g transform="rotate(${rot} ${C} ${C})" fill="${t.ink.hex}" stroke="${t.ink.hex}" stroke-width=".35">${body}</g>
-      </g>
-    </g>`;
-
-  const layers = [
-    isCitizen ? citizenCard(id, t.seed, t.ink.hex) : "",
-    main,
-    tier === "visa" || tier === "resident" ? visaStrike(ctx, t.secondInk.hex, t.seed, id) : "",
-    tier === "resident" || tier === "citizen" ? goldSeal(id, isCitizen ? 262 : 70, isCitizen ? 262 : 258) : "",
-  ];
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="${repo.replace(/[<>&"]/g, "")} stamp">${defs}${layers.join("")}</svg>`;
+export function tileSvg(o: StampInput & { login: string }, width = 160): string {
+  const t = esc(`@${o.login}. ${stampTitle(o)}. ${o.sample ? "Sample, not a real contributor" : "Verify on Upstream"}.`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round((width * TILE.h) / TILE.w)}" viewBox="0 0 ${TILE.w} ${TILE.h}" role="img" aria-label="${t}"><title>${t}</title>${tileBody(o)}</svg>`;
 }
