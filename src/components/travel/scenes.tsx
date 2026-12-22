@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Lean } from "@/components/motion";
 import { InstaButton, ShareSheet } from "@/components/ShareSheet";
+import { ART } from "@/lib/config";
 import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
@@ -331,7 +332,7 @@ function Traveller({ trip }: SceneProps) {
         <Lean className="tb-id-wrap">
           <button type="button" aria-pressed={open} aria-label="Open the passport" onClick={() => { setOpen(!open); play(open ? "whoosh" : "land"); }} className={`tb-flip tb-id ${open ? "is-back" : "is-shut"}`}>
             <img src={`/cover/${trip.login}.svg`} alt={`${possessive(trip.name)} passport`} className="tb-face" />
-            <span className="tb-face tb-face-b"><img src={`/travel-back/${trip.login}/id.svg`} alt={`${trip.type.name}. ${trip.type.line}`} className="size-full" /><span className="tb-holo" /></span>
+            <span className="tb-face tb-face-b"><img src={`/travel-back/${trip.login}/id.svg?${ART}`} alt={`${trip.type.name}. ${trip.type.line}`} className="size-full" /><span className="tb-holo" /></span>
           </button>
         </Lean>
       </div>

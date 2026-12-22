@@ -12,7 +12,7 @@ import { Notice, Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import type { Badge } from "@/lib/badge/achievements";
 import { careerBadges } from "@/lib/badge/badges";
-import { appUrl, isValidLogin } from "@/lib/config";
+import { appUrl, ART, isValidLogin } from "@/lib/config";
 import { isDemo } from "@/lib/demo";
 import { opened } from "@/lib/community";
 import { getDesign } from "@/lib/design/store";
@@ -107,7 +107,7 @@ export default async function PassportPage({ params }: Props) {
               {earned.map((b) => (
                 <li key={b.kind} className="flex flex-col items-center text-center">
                   <Link href={`/@${login}/badges?badge=${b.kind}`} className="block transition hover:-translate-y-1" aria-label={`${upper(b.sentence)}. Open this badge`}>
-                    <img src={`/badge/${login}/${b.kind}.svg?size=360`} alt={upper(b.sentence)} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)]" />
+                    <img src={`/badge/${login}/${b.kind}.svg?size=360&${ART}`} alt={upper(b.sentence)} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)]" />
                   </Link>
                   <p className="mt-2 font-bold">{b.title}</p>
                   <p className="text-sm text-ink-soft capitalize">{b.level}</p>
@@ -130,7 +130,7 @@ export default async function PassportPage({ params }: Props) {
             <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
               {more.map((b) => (
                 <li key={b.kind} className="flex flex-col items-center text-center">
-                  <img src={`/badge/${login}/${b.kind}.svg?size=360&still=1`} alt={`${b.title}, not earned yet`} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)] opacity-55 grayscale" />
+                  <img src={`/badge/${login}/${b.kind}.svg?size=360&still=1&${ART}`} alt={`${b.title}, not earned yet`} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)] opacity-55 grayscale" />
                   <p className="mt-2 font-bold">{b.title}</p>
                   <p className="max-w-[16rem] text-sm text-ink-soft">{b.how}</p>
                 </li>

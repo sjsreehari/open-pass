@@ -9,6 +9,7 @@ import { Steps } from "@/components/landing/Steps";
 import { InView } from "@/components/motion";
 import { Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
+import { ART } from "@/lib/config";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 
 const h2 = "text-[clamp(2rem,3.9vw,3.3rem)] leading-[1.02] text-balance";
@@ -40,7 +41,7 @@ export default function Home() {
               <h2 className={h2}>Badges for your README</h2>
               <p className={lead}>They count your merges, projects and years, and update on their own. Share them on LinkedIn and X too.</p>
               <div className="mt-8 grid max-w-md grid-cols-2 gap-6">
-                {BADGES.map(([kind, name]) => <img key={kind} src={`/badge/demo/${kind}.svg?size=360`} alt={`${name} badge`} width={180} height={180} loading="lazy" className="h-auto w-full" />)}
+                {BADGES.map(([kind, name]) => <img key={kind} src={`/badge/demo/${kind}.svg?size=360&${ART}`} alt={`${name} badge`} width={180} height={180} loading="lazy" className="h-auto w-full" />)}
               </div>
               <Link href="/@demo/badges" className="link mt-8 inline-block font-semibold">See all the badges</Link>
             </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ART } from "@/lib/config";
 import type { Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
 import { PICK, SCENES, TripShare } from "./scenes";
@@ -59,7 +60,7 @@ export function Journey({ trip }: { trip: Trip }) {
 
   // fetch the drawings while the plane is still on the ground
   useEffect(() => {
-    const list = [`/cover/${trip.login}.svg`, ...["postcard", "id", "ticket"].map((p) => `/travel-back/${trip.login}/${p}.svg`), ...trip.stamps.map((s) => s.src)];
+    const list = [`/cover/${trip.login}.svg`, ...["postcard.svg", `id.svg?${ART}`, "ticket.svg"].map((p) => `/travel-back/${trip.login}/${p}`), ...trip.stamps.map((s) => s.src)];
     const t = setTimeout(() => list.forEach((src) => { new Image().src = src; }), 600);
     return () => clearTimeout(t);
   }, [trip]);

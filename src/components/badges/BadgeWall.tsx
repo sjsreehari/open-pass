@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { Lean } from "@/components/motion";
 import { ShareSheet } from "@/components/ShareSheet";
+import { ART } from "@/lib/config";
 import { RANK_LIST, RANKS, type Rank } from "@/lib/badge/ranks";
 
 export type WallBadge = {
@@ -45,7 +46,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
       <aside className="min-w-0 lg:sticky lg:top-6 lg:order-2">
         <Lean className="badge-stage rounded-[22px] bg-[#0d1030] px-6 pt-6 pb-5 text-center text-white">
           <div className="badge-tilt mx-auto w-[min(280px,72%)]">
-            <img key={b.id} src={`${b.src}.svg?size=560`} alt={b.title} className={`strike w-full ${b.earned ? "" : "opacity-45 grayscale"}`} />
+            <img key={b.id} src={`${b.src}.svg?size=560&${ART}`} alt={b.title} className={`strike w-full ${b.earned ? "" : "opacity-45 grayscale"}`} />
           </div>
           <h2 className="mt-4 text-3xl leading-tight text-balance">{b.title}</h2>
           <p className="mt-1.5 text-[15px] leading-snug text-[#c3c7e2] text-balance">{b.about}</p>
@@ -67,7 +68,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
             {row.length > 0 && (
               <div className="rounded-2xl border border-[#30363d] bg-[#0d1117] p-4">
                 <p className="font-mono text-[13px] text-[#8b949e]">{login} / README.md</p>
-                <div className="mt-3 flex flex-wrap gap-1">{row.map((x) => <img key={x.id} src={`${x.src}.svg`} alt={x.title} className="w-[104px]" />)}</div>
+                <div className="mt-3 flex flex-wrap gap-1">{row.map((x) => <img key={x.id} src={`${x.src}.svg?${ART}`} alt={x.title} className="w-[104px]" />)}</div>
               </div>
             )}
             <CopyField value={(row.length ? row : [b]).map(code).join("\n")} label="Copy" />
@@ -86,7 +87,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
               {badges.filter((x) => x.group === g).map((x) => (
                 <li key={x.id}>
                   <button type="button" aria-pressed={x.id === b.id} onClick={() => pick(x.id)} className={`badge-pick block w-full cursor-pointer rounded-2xl p-2 transition ${x.id === b.id ? "bg-white shadow-[0_0_0_2px_var(--cover)]" : "hover:bg-white/70"}`}>
-                    <img src={`${x.src}.svg?still=1&size=300`} alt={x.title} loading="lazy" className={`w-full ${x.earned ? "" : "opacity-35 grayscale"}`} />
+                    <img src={`${x.src}.svg?still=1&size=300&${ART}`} alt={x.title} loading="lazy" className={`w-full ${x.earned ? "" : "opacity-35 grayscale"}`} />
                     <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? RANKS[x.rank].name : "Not yet"}</span>
                   </button>
                 </li>
@@ -99,7 +100,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           <ol className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
             {RANK_LIST.map((r) => (
               <li key={r} className="text-center">
-                <img src={`/press/badge.svg?repo=your-org/project&kind=fix&count=${RANKS[r].min}&still=1`} alt={`${RANKS[r].name} badge`} loading="lazy" className="w-full" />
+                <img src={`/press/badge.svg?repo=your-org/project&kind=fix&count=${RANKS[r].min}&still=1&${ART}`} alt={`${RANKS[r].name} badge`} loading="lazy" className="w-full" />
                 <p className="mt-1 text-sm font-bold">{RANKS[r].name}</p>
                 <p className="text-[13px] text-ink-soft">{RANKS[r].min === 1 ? "First merge" : `${RANKS[r].min} merges`}</p>
               </li>

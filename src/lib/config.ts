@@ -17,3 +17,6 @@ export const REPO_PART_RE = /^[a-zA-Z0-9._-]{1,100}$/;
 export function isValidLogin(s: string): boolean {
   return LOGIN_RE.test(s);
 }
+
+/** Browsers keep a drawing for an hour. Raise this when a drawing changes, and our own pages show the new one at once. */
+export const ART = "v=2";
