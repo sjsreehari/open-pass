@@ -17,8 +17,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ login: 
     const [style, colour] = look.split("-") as [CardStyle, CardColour];
     const { trip } = await loadTrip(login);
     if (!trip) return null;
-    const png = await drawn(`cardpng:${look}:${name}`, trip, async () => sharp(Buffer.from(await cardSvg(trip, style, colour, name))).removeAlpha().png({ compressionLevel: 8 }).toBuffer());
+    const png = await drawn(`card2png:${look}:${name}`, trip, async () => sharp(Buffer.from(await cardSvg(trip, style, colour, name))).removeAlpha().png({ compressionLevel: 8 }).toBuffer());
     if (ext === "png") return { buf: png, type: "image/png" as const };
-    return { buf: await drawn(`cardwebp:${look}:${name}`, trip, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
+    return { buf: await drawn(`card2webp:${look}:${name}`, trip, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
   });
 }

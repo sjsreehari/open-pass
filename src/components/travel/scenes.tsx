@@ -7,6 +7,7 @@ import { InstaButton, ShareSheet } from "@/components/ShareSheet";
 import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
+import { crest } from "@/lib/stamp/crest";
 import { COLOUR_LABEL, COLOURS, OWN_COLOUR, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
@@ -177,26 +178,45 @@ function Route({ trip }: SceneProps) {
 function Guess({ trip }: SceneProps) {
   const [pick, setPick] = useState<string | null>(null);
   const world = useMemo(() => buildWorld(trip.stops, trip.login), [trip]);
+  // each card arrives showing whose project it is, then turns to the place
+  useEffect(() => {
+    if (still()) return;
+    const t = trip.guess.map((_, i) => setTimeout(() => play("flap"), 1500 + i * 260));
+    return () => t.forEach(clearTimeout);
+  }, [trip]);
   const best = trip.top.count, chosen = trip.guess.find((g) => g.repo === pick), right = chosen?.count === best;
   return (
     <Layout title={<Swap on={pick ?? "q"}>{!chosen ? "Where did you go most?" : right ? "You know yourself well" : `It was ${trip.top.name}`}</Swap>}
       sub={<Swap on={`s${pick}`}>{!chosen ? "Passport control has one question. Pick a place." : `${many(right ? chosen.count : best, "merge")} in ${right ? chosen.repo : trip.top.repo} this year. They call you ${/^[aeiou]/i.test(trip.stops.find((s) => s.repo === (right ? chosen.repo : trip.top.repo))!.standing) ? "an" : "a"} ${trip.stops.find((s) => s.repo === (right ? chosen.repo : trip.top.repo))!.standing.toLowerCase()}.`}</Swap>}>
       <div className="tb-guess" style={{ "--n": trip.guess.length } as CSSProperties}>
         {trip.guess.map((g, i) => {
-          const o = world.islands.find((x) => x.stop!.repo === g.repo), inks = trip.stops.find((s) => s.repo === g.repo)!.inks;
+          const o = world.islands.find((x) => x.stop!.repo === g.repo), stop = trip.stops.find((s) => s.repo === g.repo)!, inks = stop.inks;
+          const visited = pick && g.count === best && <span className="tb-visited" aria-hidden>Most visited</span>;
           const turn = o && facing(o.lat, o.lon), k = o ? 40 / (o.size * 0.0175) : 1;
           const d = (pts: Parameters<typeof outline>[0]) => (outline(pts, turn!) ?? []).map(([x, y], j) => `${j ? "L" : "M"}${(x * k).toFixed(1)} ${(y * k).toFixed(1)}`).join("") + "Z";
           return (
             <button key={g.repo} type="button" disabled={!!pick} onClick={() => { setPick(g.repo); play("thud"); }}
-              className={`tb-poster ${pick ? (g.count === best ? "is-best" : "is-rest") : ""}`} style={{ "--i": i, background: `linear-gradient(170deg, ${mix(inks[0], "#ffffff", 0.14)}, ${mix(inks[0], "#05061a", 0.28)})` } as CSSProperties}>
-              {o && (
-                <svg viewBox="-70 -62 140 124" className="tb-isle w-full" aria-hidden>
-                  <path d={d(o.shelf)} fill="#fff" opacity=".13" /><path d={d(o.coast)} fill={mix(inks[1], "#ffffff", 0.35)} stroke="#fff6e6" strokeWidth="1.6" /><path d={d(o.high)} fill="none" stroke="#fff6e6" opacity=".7" />
-                </svg>
-              )}
-              <span className="block w-full px-[8cqw] pb-[9cqw] text-left font-print leading-[0.95] font-extrabold break-words text-white uppercase" style={{ fontSize: `${Math.min(21, 128 / Math.max(5, g.name.length))}cqw` }}>{g.name}</span>
+              onPointerEnter={(e) => { if (e.pointerType === "mouse") play("flap"); }}
+              className={`tb-poster ${pick ? (g.count === best ? "is-best" : "is-rest") : ""}`} style={{ "--i": i } as CSSProperties}>
+              <span className="tb-spin">
+                <span className="tb-side" style={{ background: `linear-gradient(170deg, ${mix(inks[0], "#ffffff", 0.14)}, ${mix(inks[0], "#05061a", 0.28)})` }}>
+                  {o && (
+                    <svg viewBox="-70 -62 140 124" className="tb-isle w-full" aria-hidden>
+                      <path d={d(o.shelf)} fill="#fff" opacity=".13" /><path d={d(o.coast)} fill={mix(inks[1], "#ffffff", 0.35)} stroke="#fff6e6" strokeWidth="1.6" /><path d={d(o.high)} fill="none" stroke="#fff6e6" opacity=".7" />
+                    </svg>
+                  )}
+                  <span className="block w-full px-[8cqw] pb-[9cqw] text-left font-print leading-[0.95] font-extrabold break-words text-white uppercase" style={{ fontSize: `${Math.min(21, 128 / Math.max(5, g.name.length))}cqw` }}>{g.name}</span>
+                  {visited}
+                </span>
+                <span className="tb-side is-owner" aria-hidden>
+                  {stop.avatar
+                    ? <img src={`${stop.avatar}${stop.avatar.includes("?") ? "&" : "?"}s=400`} alt="" className="tb-owner" />
+                    : <svg viewBox="0 0 100 100" className="tb-owner" style={{ background: inks[0] }}><g fill="#fff" stroke="#fff" dangerouslySetInnerHTML={{ __html: crest(g.repo, 50, 50, 31) }} /></svg>}
+                  <span className="tb-owner-name" style={{ fontSize: `${Math.min(13, 118 / Math.max(6, g.repo.split("/")[0].length))}cqw` }}>{g.repo.split("/")[0]}</span>
+                  {visited}
+                </span>
+              </span>
               {pick && <span className="tb-count">{g.count}</span>}
-              {pick && g.count === best && <span className="tb-visited" aria-hidden>Most visited</span>}
             </button>
           );
         })}
@@ -324,43 +344,48 @@ type Shape = "story" | "post";
 const SHAPES: [Shape, string][] = [["story", "Story"], ["post", "Post"]];
 /** #pick-stamps-yellow-story: a phone that scanned the code lands on the same picture. */
 export const PICK = "#pick-";
-function picking(): { style: CardStyle; colour: CardColour | null; shape: Shape } {
-  const [style, colour, shape] = typeof window !== "undefined" && window.location.hash.startsWith(PICK) ? window.location.hash.slice(PICK.length).split("-") : [];
-  return { style: STYLES.find((s) => s === style) ?? "passport", colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
+/** Five that take any colour, then the three from the trip itself. */
+const EXTRAS = ["ticket", "postcard", "globe"] as const;
+type Choice = CardStyle | (typeof EXTRAS)[number];
+const CHOICES: Choice[] = [...STYLES, ...EXTRAS];
+const CHOICE_LABEL: Record<Choice, string> = { ...STYLE_LABEL, ticket: "Ticket", postcard: "Postcard", globe: "Globe" };
+const isStyle = (c: Choice): c is CardStyle => (STYLES as readonly string[]).includes(c);
+
+function picking(): { choice: Choice; colour: CardColour | null; shape: Shape } {
+  const [choice, colour, shape] = typeof window !== "undefined" && window.location.hash.startsWith(PICK) ? window.location.hash.slice(PICK.length).split("-") : [];
+  return { choice: CHOICES.find((s) => s === choice) ?? "passport", colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
 }
 
 function Cards({ trip }: SceneProps) {
   const [start] = useState(picking);
-  const [style, setStyle] = useState<CardStyle>(start.style);
+  const [choice, setChoice] = useState<Choice>(start.choice);
   const [picked, setPicked] = useState<CardColour | null>(start.colour);
   const [shape, setShape] = useState<Shape>(start.shape);
-  const colour = picked ?? OWN_COLOUR[style];
-  const card = (s: CardStyle) => `/travel-back/${trip.login}/card/${s}-${picked ?? OWN_COLOUR[s]}`;
-  const base = card(style);
-  // the other pictures, so switching is instant
-  useEffect(() => {
-    const t = setTimeout(() => STYLES.forEach((s) => { new Image().src = `/travel-back/${trip.login}/card/${s}-${picked ?? OWN_COLOUR[s]}/${shape}.webp`; }), 300);
-    return () => clearTimeout(t);
-  }, [picked, shape, trip.login]);
+  const strip = useRef<HTMLDivElement>(null);
+  const plain = !isStyle(choice), colour = picked ?? (plain ? null : OWN_COLOUR[choice]);
+  const src = (c: Choice) => (isStyle(c) ? `/travel-back/${trip.login}/card/${c}-${picked ?? OWN_COLOUR[c]}` : `/share/${trip.login}/travel-back/${c}`);
+  const base = src(choice);
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
-  const text = `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
-  const item = { image: base, set: STYLES.map(card), url, phone: `${url}${PICK}${style}-${colour}-${shape}`, text, name: `travel-back-${trip.year}-${trip.login}-${style}` };
+  const text = plain ? TEXT[choice](trip) : `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
+  const item = { image: base, set: CHOICES.map(src), url, phone: `${url}${PICK}${choice}-${colour ?? "own"}-${shape}`, text, name: `travel-back-${trip.year}-${trip.login}-${choice}` };
+  function choose(c: Choice) {
+    if (c === choice) return;
+    setChoice(c);
+    play("shuffle");
+    const row = strip.current, el = row?.children[CHOICES.indexOf(c)] as HTMLElement | undefined;
+    if (row && el) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: still() ? "auto" : "smooth" });
+  }
   return (
-    <Layout title="Pick your picture" sub="Made to Instagram's size. Share one, or all five."
+    <Layout title="Pick your picture" sub={`Made to Instagram's size. Share one, or all ${["", "", "", "", "", "", "", "seven", "eight"][CHOICES.length]}.`}
       extra={
         <div className="tb-pick" data-hold>
-          <div role="radiogroup" aria-label="Picture" className="tb-chips">
-            {STYLES.map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={s === style} className={`tb-chip ${s === style ? "is-on" : ""}`} onClick={() => { if (s !== style) { setStyle(s); play("shuffle"); } }}>{STYLE_LABEL[s]}</button>
-            ))}
-          </div>
           <div className="tb-options">
             <div role="radiogroup" aria-label="Shape" className="tb-shapes">
               {SHAPES.map(([s, label]) => (
                 <button key={s} type="button" role="radio" aria-checked={s === shape} className={`tb-shape ${s === shape ? "is-on" : ""}`} onClick={() => { if (s !== shape) { setShape(s); play("pop"); } }}><i className={`is-${s}`} />{label}</button>
               ))}
             </div>
-            <div role="radiogroup" aria-label="Colour" className="tb-swatches">
+            <div role="radiogroup" aria-label="Colour" className={`tb-swatches ${plain ? "is-off" : ""}`} inert={plain}>
               {COLOURS.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_LABEL[c]} title={COLOUR_LABEL[c]} className={`tb-swatch ${c === colour ? "is-on" : ""}`} style={{ background: PALETTE[c].bg, color: PALETTE[c].accent }} onClick={() => { if (c !== colour) { setPicked(c); play("pop"); } }}><span /></button>
               ))}
@@ -372,8 +397,18 @@ function Cards({ trip }: SceneProps) {
           </div>
         </div>
       }>
-      <div className="relative size-full">
-        <img key={`${base}${shape}`} src={`${base}/${shape}.webp`} alt={`${STYLE_LABEL[style]} picture: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className={`tb-card is-${shape}`} />
+      <div className="tb-picker">
+        <div className="tb-show">
+          <img key={`${base}${shape}`} src={`${base}/${shape}.webp`} alt={`${CHOICE_LABEL[choice]} picture: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className={`tb-card is-${shape}`} />
+        </div>
+        <div ref={strip} role="radiogroup" aria-label="Picture" className="tb-strip" data-hold>
+          {CHOICES.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={c === choice} className={`tb-thumb ${c === choice ? "is-on" : ""}`} onClick={() => choose(c)}>
+              <img src={`${src(c)}/${shape}.webp`} alt="" className={`is-${shape}`} />
+              <span>{CHOICE_LABEL[c]}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </Layout>
   );

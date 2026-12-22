@@ -21,7 +21,7 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
   return (
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
       <Logo light={light} />
-      <nav className={`flex items-center gap-5 text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
+      <nav className={`flex items-center gap-4 whitespace-nowrap text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
         <Link href="/#how" className={`hidden sm:inline ${hover}`}>How it works</Link>
         <Link href="/travel-back" className={hover}>Travel Back</Link>
         <Link href="/studio" className={`hidden sm:inline ${hover}`}>For maintainers</Link>

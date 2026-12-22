@@ -5,7 +5,7 @@ import { getBrand } from "../design/store";
 import { FORMATS, type Format } from "../formats";
 import { COVER_RATIO, openPhoto, passportPhoto, thingPhoto, type Thing } from "../insta";
 import { r2 } from "../rand";
-import { crest } from "../stamp/crest";
+import { crest, rosette } from "../stamp/crest";
 import { fonts, lineText, measure } from "../stamp/glyphs";
 import { esc, fit, stampBody } from "../stamp/render";
 import { left, visaBody } from "../visa/render";
@@ -23,6 +23,12 @@ const into = (t: Trip) => many(t.stops.length, "project");
 const prs = (n: number) => (n === 1 ? "pull request" : "pull requests");
 const col = (F: Frame) => (F.wide ? F.w * 0.5 - F.pad : F.w - F.pad * 2);
 
+/** The fine line-work of a banknote, in the background's own colour, so no picture has an empty corner. */
+const engraving = (seed: string, c: Ink, F: Frame) => {
+  const at = F.wide ? [[F.w * 0.74, F.h * 0.5, 470]] : [[F.w * 0.97, F.h * 0.12, 560], [F.w * 0.08, F.h * 0.8, 760]];
+  return `<g fill="none" stroke="${c.ink}" stroke-opacity="${c.ink === "#ffffff" ? 0.17 : 0.13}" stroke-width="${F.wide ? 1.4 : 2.2}">${at.map(([x, y, r], i) => `<path d="${rosette(`${seed}${i}`, x, y, r, 13)}"/>`).join("")}</g>`;
+};
+
 // ── Passport: the number, and whose it is ──
 const passport: Draw = async (t, c, F) => {
   const h = head(t.login, t.sample, c, F);
@@ -31,11 +37,11 @@ const passport: Draw = async (t, c, F) => {
     const l = say([`${prs(t.merges)} merged`, `into ${into(t)}`, `in ${t.year}`], c.ink, F.pad, n.y + 30, col(F), 46);
     return h.svg + n.svg + l.svg + (await passportPhoto(t.login, F.w - 452, 108, 340, 7));
   }
-  const n = shout(num(t.merges), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 400 : 330);
-  const l = say([`${prs(t.merges)} merged into`, `${into(t)} in ${t.year}`], c.ink, F.pad, n.y + 36, col(F), 66);
-  // as large as fits, running off the bottom but keeping the name in view
-  const y = l.y + 62, room = (F.story ? F.bottom + 40 : F.h - 24) - y, cw = Math.min(F.story ? 700 : 640, room / (COVER_RATIO * 0.9));
-  return h.svg + n.svg + l.svg + (await passportPhoto(t.login, (F.w - cw) / 2 + 20, y, cw, -6));
+  const n = shout(num(t.merges), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 590 : 360);
+  const l = say([`${prs(t.merges)} merged into`, `${into(t)} in ${t.year}`], c.ink, F.pad, n.y + 40, col(F), F.story ? 76 : 66);
+  // as large as fits, with the name still in view
+  const y = l.y + (F.story ? 78 : 62), room = (F.story ? F.h - 60 : F.h + 40) - y, cw = Math.min(F.story ? 700 : 640, room / COVER_RATIO);
+  return h.svg + n.svg + l.svg + (await passportPhoto(t.login, (F.w - cw) / 2 + 30, y, cw, -8));
 };
 
 // ── Projects: the number over everyone who said yes ──
@@ -102,10 +108,10 @@ const stamps: Draw = async (t, c, F) => {
     const y = say([`in ${t.year}`], c.accent, F.pad, l.y + 18, F.w * 0.4, 40);
     return h.svg + (await openPhoto(t.login, F.w - 400, 62, 356, 5, vis, page)) + l.svg + y.svg;
   }
-  const l = say(n === 1 ? words : [words[0], "stamped my passport"], c.ink, F.pad, h.y + (F.story ? 56 : 36), col(F), 90);
-  const y = say([`in ${t.year}`], c.accent, F.pad, l.y + 10, col(F), 60);
-  const top = y.y + 74, w = Math.min(F.story ? 700 : 620, ((F.story ? F.bottom + 90 : F.h - 50) - top) / 1.41);
-  return h.svg + l.svg + y.svg + (await openPhoto(t.login, F.w - w - 60, top, w, -5, vis, page));
+  const big = say([words[0]], c.accent, F.pad, h.y + (F.story ? 50 : 32), col(F), F.story ? 172 : 128);
+  const l = say(["stamped my passport", `in ${t.year}`], c.ink, F.pad, big.y + 4, col(F), F.story ? 88 : 72);
+  const top = l.y + (F.story ? 92 : 66), w = Math.min(F.story ? 830 : 660, ((F.story ? F.h - 70 : F.h + 30) - top) / 1.41);
+  return h.svg + big.svg + l.svg + (await openPhoto(t.login, F.w - w - 50, top, w, -5, vis, page));
 };
 
 // ── Line-up: the year as a festival bill ──
@@ -179,6 +185,9 @@ function highlightOf(t: Trip): { thing: Thing; n: number; words: string[] } {
   return { thing: "flame", n: peak, words: [peak === 1 ? "pull request merged" : "pull requests merged", `in ${MONTHS[t.busiest]} ${t.year}`] };
 }
 
+/** Where the smaller bugs crawl on a tall picture: x, y, size, heading. Clear of the words. */
+const CRAWL = [[945, 690, 250, -38], [120, 1190, 270, 64], [978, 1130, 230, -70], [150, 1660, 300, 30], [930, 1720, 290, -28], [560, 130, 210, 84], [880, 440, 165, 20], [90, 90, 190, 130], [560, 1850, 220, 172], [985, 110, 200, 215], [62, 1420, 180, 100]];
+
 const highlight: Draw = async (t, c, F) => {
   const h = head(t.login, t.sample, c, F), { thing, n, words } = highlightOf(t), beetle = thing === "beetle", tilt = beetle ? 14 : 6;
   // the book and the flame carry the number themselves
@@ -188,10 +197,14 @@ const highlight: Draw = async (t, c, F) => {
     const a = say([first], beetle ? c.ink : c.accent, F.pad, s.y + 30, col(F), beetle ? 46 : 84), b = say(more, c.ink, F.pad, a.y + 8, col(F), 40);
     return h.svg + s.svg + a.svg + b.svg + (await thingPhoto(thing, F.w - 300, 330, 600, num(n), tilt));
   }
-  const s = beetle ? shout(num(n), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 420 : 310) : { svg: "", y: h.y + (F.story ? 20 : 0) };
-  const a = say([first], beetle ? c.ink : c.accent, F.pad, s.y + 36, col(F), beetle ? 66 : 128), b = say(more, c.ink, F.pad, a.y + 8, col(F), 66);
-  const room = (F.story ? F.bottom + 60 : F.h) - b.y, size = Math.min(F.story ? 1200 : 1000, room * (beetle ? 1.02 : F.story ? 1.12 : 1.04));
-  return h.svg + s.svg + a.svg + b.svg + (await thingPhoto(thing, F.w / 2 + 10, b.y + room / 2 - (beetle || F.story ? -10 : 14), size, num(n), tilt));
+  const s = beetle ? shout(num(n), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 560 : 330) : { svg: "", y: h.y + (F.story ? 20 : 0) };
+  const a = say([first], beetle ? c.ink : c.accent, F.pad, s.y + 36, col(F), beetle ? (F.story ? 104 : 80) : 128), b = say(more, c.ink, F.pad, a.y + 8, col(F), 66);
+  const room = (F.story ? F.h - 40 : F.h) - b.y, size = Math.min(F.story ? 1240 : 1000, room * (beetle ? 0.98 : F.story ? 1.06 : 1.04));
+  const cy = b.y + room / 2 + (F.story ? (beetle ? 24 : 0) : 10), main = await thingPhoto(thing, F.w / 2 + 10, cy, size, num(n), tilt);
+  // as many bugs as were fixed, up to a dozen: one large, the rest crawling round it
+  const small = beetle && F.story ? CRAWL.slice(0, n - 1) : [];
+  const crawl = small.length ? `<defs><g id="bug">${await thingPhoto("beetle", 0, 0, 400, "")}</g></defs>${small.map(([x, y, z, r]) => `<use href="#bug" transform="translate(${x} ${y}) rotate(${r}) scale(${r2(z / 400)})"/>`).join("")}` : "";
+  return h.svg + crawl + s.svg + a.svg + b.svg + main;
 };
 
 const DRAW: Record<CardStyle, Draw> = { passport, number, stamps, lineup, highlight };
@@ -199,5 +212,5 @@ const DRAW: Record<CardStyle, Draw> = { passport, number, stamps, lineup, highli
 /** One card, laid out for one network. */
 export async function cardSvg(t: Trip, style: CardStyle, colour: CardColour, format: Format): Promise<string> {
   const { w, h } = FORMATS[format], F = frame(format), c = PALETTE[colour];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]}`)}</title><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${await DRAW[style](t, c, F)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]}`)}</title><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${engraving(t.login, c, F)}${await DRAW[style](t, c, F)}</svg>`;
 }

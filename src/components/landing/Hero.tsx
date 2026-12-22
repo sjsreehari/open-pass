@@ -6,6 +6,7 @@ import { useDeferredValue, useEffect, useRef, useState, useTransition } from "re
 import { Holder } from "@/components/Cover";
 import { LiveCount } from "@/components/LiveCount";
 import { Photo } from "@/components/Photo";
+import { openIntro } from "@/components/Intro";
 import { play } from "@/components/sound";
 import { LOGIN_RE } from "@/lib/config";
 import { clothKey, CLOTHS, coverStyle } from "@/lib/cover";
@@ -87,6 +88,7 @@ export function Hero() {
             e.preventDefault();
             if (!LOGIN_RE.test(login)) return setError("Enter a GitHub username, like torvalds.");
             setError("");
+            openIntro(login, "passport");
             start(() => router.push(`/@${login}`));
           }}
         >

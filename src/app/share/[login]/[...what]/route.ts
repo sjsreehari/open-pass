@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { careerBadges, findProjectBadge } from "@/lib/badge/badges";
 import { isValidLogin, REPO_PART_RE } from "@/lib/config";
 import { drawn, findStamp, loadPassport, loadVisa, visaInput } from "@/lib/documents";
@@ -43,13 +44,16 @@ async function subject(login: string, what: string[]): Promise<Poster | Night | 
 //   /share/<login>/passport/story.png      /share/<login>/visa/<owner>/<repo>/post.png
 //   /share/<login>/travel-back/ticket/story.png (or postcard, globe, id)
 //   /share/<login>/badge/<owner>/<repo>/<kind>/x.png      /share/<login>/career/merged/linkedin.png
+// The same with .webp is a small copy for the page.
 export async function GET(_req: Request, { params }: Ctx) {
   const { login, what } = await params;
-  const format = (what.pop() ?? "").replace(/\.png$/, "");
+  const file = what.pop() ?? "", small = file.endsWith(".webp"), format = file.replace(/\.(png|webp)$/, "");
   return image(async () => {
     if (!isValidLogin(login) || !isFormat(format)) return null;
     const poster = await subject(login, what);
     if (!poster) return null;
-    return { buf: await drawn(`share:${what.join("/")}:${format}`, poster, () => toPoster(posterSvg(poster, format))), type: "image/png" as const };
+    const png = await drawn(`share:${what.join("/")}:${format}`, poster, () => toPoster(posterSvg(poster, format)));
+    if (!small) return { buf: png, type: "image/png" as const };
+    return { buf: await drawn(`sharewebp:${what.join("/")}:${format}`, poster, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
   });
 }

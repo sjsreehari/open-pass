@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- generated SVGs */
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LOGIN_RE } from "@/lib/config";
 import { coverStyle } from "@/lib/cover";
 import { play } from "./sound";
@@ -17,23 +17,51 @@ const seen = new Set<string>();
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const EASE = "cubic-bezier(0.45, 0.05, 0.2, 1)";
 
-export function Intro({ to }: { to: "passport" | "trip" }) {
+type To = "passport" | "trip";
+type Flight = { who: string; to: To };
+const idOf = (f: Flight) => `${f.to}:${f.who.toLowerCase()}`;
+
+// Someone pressed the button: start now, while the next page is still on its way.
+let flight: Flight | null = null;
+const listeners = new Set<() => void>();
+const set = (f: Flight | null) => { flight = f; listeners.forEach((l) => l()); };
+export function openIntro(who: string, to: To) {
+  const f = { who, to };
+  if (seen.has(idOf(f))) return;
+  seen.add(idOf(f));
+  set(f);
+}
+/** Lives in the root layout, so it carries on from the page with the button to the passport. */
+export function IntroHost() {
+  const f = useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => flight, () => null);
+  return f && <Opener key={idOf(f)} {...f} onEnd={() => set(null)} />;
+}
+
+/** For anyone who came straight to the page, or by a link. */
+export function Intro({ to }: { to: To }) {
   const { login = "" } = useParams<{ login?: string }>();
-  const who = decodeURIComponent(login), id = `${to}:${who.toLowerCase()}`;
-  const [on, setOn] = useState(() => LOGIN_RE.test(who) && !seen.has(id));
+  const who = decodeURIComponent(login);
+  const [on, setOn] = useState(() => LOGIN_RE.test(who) && !seen.has(idOf({ who, to })));
+  return on && <Opener who={who} to={to} onEnd={() => setOn(false)} />;
+}
+
+function Opener({ who, to, onEnd }: Flight & { onEnd: () => void }) {
+  const id = idOf({ who, to });
+  const done = useRef(onEnd);
   const [art, setArt] = useState<string[]>([]);
+  const [slow, setSlow] = useState(false);
   const { cloth, deep } = coverStyle(who);
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = root.current;
-    if (!on || !el) return;
+    if (!el) return;
     let live = true;
     const end = () => {
       if (!live) return;
       live = false;
       seen.add(id);
-      setOn(false);
+      done.current();
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const t = setTimeout(end, 0);
@@ -47,8 +75,8 @@ export function Intro({ to }: { to: "passport" | "trip" }) {
       running.push(a);
       return a.finished.catch(() => {});
     };
-    // the page is here once the waiting screen has gone
-    const ready = () => !document.querySelector("[data-waiting]");
+    // the page is here once we are on it and its waiting screen has gone
+    const ready = () => decodeURIComponent(location.pathname).toLowerCase().startsWith(`/@${who.toLowerCase()}`) && !document.querySelector("[data-waiting]");
     const load = () => {
       const from = document.querySelector<HTMLElement>("[data-art]")?.dataset.art;
       if (from) setArt(JSON.parse(from) as string[]);
@@ -107,10 +135,14 @@ export function Intro({ to }: { to: "passport" | "trip" }) {
         }
         // still reading: put it back to closed, which looks the same, and go again
         for (const a of running.splice(0)) a.cancel();
+        setSlow(true);
         await sleep(420);
       }
     }
     void show();
+    // never in the way for long, nor when someone goes back
+    const limit = setTimeout(end, 25_000);
+    window.addEventListener("popstate", end);
 
     // any tap, scroll or key goes straight in, once there is somewhere to go
     const skip = () => {
@@ -122,12 +154,13 @@ export function Intro({ to }: { to: "passport" | "trip" }) {
     return () => {
       live = false;
       clearInterval(watch);
+      clearTimeout(limit);
+      window.removeEventListener("popstate", end);
       skips.forEach((e) => window.removeEventListener(e, skip));
       running.forEach((a) => a.cancel());
     };
-  }, [on, id, to]);
+  }, [id, to, who]);
 
-  if (!on) return null;
   return (
     <div ref={root} className="intro" data-to={to} role="status" aria-label={to === "trip" ? "Packing the bags" : "Opening the passport"}>
       <noscript><style>{".intro{display:none}"}</style></noscript>
@@ -149,7 +182,7 @@ export function Intro({ to }: { to: "passport" | "trip" }) {
           })}
         </div>
       </div>
-      <p className="intro-words">{to === "trip" ? "Packing the bags" : `Opening @${who}'s passport`}</p>
+      <p className="intro-words">{slow ? "Reading GitHub. Big passports take a little longer." : to === "trip" ? "Packing the bags" : `Opening @${who}'s passport`}</p>
     </div>
   );
 }

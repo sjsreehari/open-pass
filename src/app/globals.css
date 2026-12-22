@@ -415,6 +415,8 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 /* ---------- the way in ---------- */
 .intro { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; perspective: 2400px; color: #fff; }
 .intro-ground { position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 40%, #1b202b, #0a0c11); }
+body > .intro .intro-ground { animation: intro-in 0.2s ease-out; }
+@keyframes intro-in { from { opacity: 0; } }
 .intro[data-to="trip"] .intro-ground { background: radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470); }
 .intro-cam {
   --pw: min(44vw, 480px, max(390px, calc((100dvh - 262px) * 0.71)));
@@ -434,7 +436,7 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .intro-words { position: absolute; bottom: max(7vh, 34px); inset-inline: 16px; text-align: center; font-weight: 700; font-size: 19px; overflow-wrap: anywhere; }
 @media (max-width: 767px) { .intro-cam { --pw: min(calc(100vw - 32px), 460px); transform: scale(0.5); } }
 /* the page keeps its passport closed and out of sight until this one lands on it */
-.intro[data-to="passport"] ~ * .stage { visibility: hidden; }
+.intro[data-to="passport"] ~ * .stage, .intro ~ * [data-waiting] { visibility: hidden; }
 .intro ~ * .book[data-opening], .intro ~ * .book[data-opening] > * { animation-play-state: paused !important; }
 
 /* ---------- while a passport is being read ---------- */

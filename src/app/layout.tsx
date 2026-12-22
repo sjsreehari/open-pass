@@ -1,3 +1,4 @@
+import { IntroHost } from "@/components/Intro";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { appUrl, BRAND, TAGLINE } from "@/lib/config";
@@ -50,7 +51,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${sans.variable} ${sansExt.variable} ${mono.variable} ${foil.variable} ${print.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh"><IntroHost />{children}</body>
     </html>
   );
 }
