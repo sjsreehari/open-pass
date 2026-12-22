@@ -2,9 +2,9 @@ import "server-only";
 import { coverStyle } from "../cover";
 import { isDemo } from "../demo";
 import { getDesign } from "../design/store";
-import { getMergedPulls, getProfile } from "../github";
+import { countYearMerges, getMerges, getProfile, getYearMerges, visitedBefore } from "../github";
 import { passportNumber } from "../mrz";
-import { archetypeFor, buildPassport, countsTowardPassport, type Visa } from "../passport";
+import { archetypeFor, buildPassport, buildVisas, countsTowardPassport, type Visa } from "../passport";
 import { hash, rng } from "../rand";
 import { KIND_INFO, KINDS, listing } from "../work";
 import { TRAVEL_YEAR, type Stop, type Trip } from "./trip";
@@ -13,9 +13,13 @@ const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
 /** null when nothing was merged that year. */
 export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ login: string; trip: Trip | null }> {
-  const [profile, all] = await Promise.all([getProfile(asked), getMergedPulls(asked)]);
+  const [profile, known] = await Promise.all([getProfile(asked), getMerges(asked)]);
   const { login } = profile;
   const yearOf = (iso: string) => new Date(iso).getUTCFullYear();
+  // the main list holds the newest merges; when it was cut short, read the year itself
+  const cut = !known.complete;
+  const [thisYear, lastYear] = cut ? await Promise.all([getYearMerges(asked, year), countYearMerges(asked, year - 1).catch(() => 0)]) : [known, 0];
+  const all = cut ? [...new Map([...known.pulls, ...thisYear.pulls].map((p) => [p.url, p])).values()] : known.pulls;
   const counted = all.filter(countsTowardPassport);
   const pulls = counted.filter((p) => yearOf(p.mergedAt) === year).sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
   if (!pulls.length) return { login, trip: null };
@@ -26,12 +30,16 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
   const visas = new Map(passport.visas.map((v): [string, Visa] => [v.repo, v]));
   const designs = new Map(await Promise.all([...visited.keys()].map(async (r) => [r, await getDesign(r, visas.get(r)!.ownerAvatar)] as const)));
 
+  const before = cut ? await visitedBefore(login, buildVisas(pulls).sort((a, b) => b.pulls.length - a.pulls.length).map((v) => v.repo), year).catch(() => null) : null;
+  // when we can't tell, don't claim it's somebody's first time somewhere
+  const isNew = (v: Visa) => yearOf(v.firstMergedAt) === year && (!cut || (!!before && !before.has(v.repo)));
+
   const stops: Stop[] = [...visited].map(([repo, list]) => {
     const v = visas.get(repo)!, d = designs.get(repo)!;
     const kinds = KINDS.map((k) => [k, list.filter((p) => p.kind === k).length] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
     return {
       repo, owner: v.owner, name: repo.split("/")[1], count: list.length, date: list[0].mergedAt, inks: d.inks, stars: v.stars,
-      isNew: yearOf(v.firstMergedAt) === year, standing: d.classes[v.tier], title: list[0].title,
+      isNew: isNew(v), standing: d.classes[v.tier], title: list[0].title,
       did: `${upper(listing(kinds.slice(0, 3).map(([k, n]) => KIND_INFO[k].did(n))))}.`,
     };
   });
@@ -54,7 +62,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
       login, name: profile.name ?? login, year, sample: isDemo(login), number: passportNumber(login),
       until: new Date(Math.min(Date.now(), end)).toISOString().slice(0, 10),
       merges: pulls.length,
-      before: counted.filter((p) => yearOf(p.mergedAt) === year - 1).length,
+      before: cut ? lastYear : counted.filter((p) => yearOf(p.mergedAt) === year - 1).length,
       stops,
       added: pulls.reduce((s, p) => s + p.additions, 0),
       removed: pulls.reduce((s, p) => s + p.deletions, 0),

@@ -97,7 +97,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
           <label htmlFor="repo" className="mb-1.5 block font-semibold">Project</label>
           <div className="flex gap-2">
             <input id="repo" value={typed} onChange={(e) => setTyped(e.target.value)} spellCheck={false} autoCapitalize="none" className={field} />
-            <button className="rounded-lg bg-cover px-4 text-sm font-semibold text-white hover:bg-[#262d63]">Load</button>
+            <button className="rounded-lg bg-cover px-4 text-sm font-semibold text-white hover:bg-[#6930cd]">Load</button>
           </div>
           <p role="status" className="mt-1.5 min-h-5 text-sm text-ink-soft">{status}</p>
         </form>
@@ -199,7 +199,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
             <code className="font-mono text-[13px] text-ink">.github</code> repository instead. Passports pick it up within an hour.
           </p>
           <div className="mt-4"><CopyField value={json} /></div>
-          <a href={commit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#262d63]">
+          <a href={commit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#6930cd]">
             Commit it on GitHub
           </a>
         </div>

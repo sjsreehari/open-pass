@@ -87,7 +87,7 @@ export default async function BadgesPage({ params, searchParams }: Props) {
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-8">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
           <div className="max-w-2xl">
-            <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">{projects.length ? `@${login}'s badges` : "No badges yet"}</h1>
+            <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03]">{projects.length ? `@${login}'s badges` : "No badges yet"}</h1>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">
               {projects.length
                 ? "Your totals across open source come first, then a badge from each project. Put them in a README, or share them anywhere."

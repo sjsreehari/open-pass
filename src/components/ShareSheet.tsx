@@ -17,7 +17,7 @@ export type Shareable = {
 const TABS: Format[] = ["story", "post", "linkedin", "x"];
 const FULL: Record<Format, string> = { story: "Instagram story", post: "Instagram post", linkedin: "LinkedIn", x: "X" };
 const btn = "flex w-full cursor-pointer items-center justify-center rounded-xl px-4 py-3 text-center font-semibold transition active:scale-[.99] disabled:opacity-60";
-const solid = `${btn} bg-cover text-white hover:bg-[#262d63]`;
+const solid = `${btn} bg-cover text-white hover:bg-[#6930cd]`;
 const quiet = `${btn} bg-white text-ink ring-1 ring-[#ccd0e0] hover:ring-cover`;
 
 /** A button that opens every way to share one thing. */
@@ -115,7 +115,7 @@ export function Sheet({ item, onClose }: { item: Shareable; onClose: () => void 
         </div>
         <div className="flex flex-col p-5 sm:p-7">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-extrabold tracking-[-0.02em]">Share it</h2>
+            <h2 className="text-3xl">Share it</h2>
             <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white">
               <svg viewBox="0 0 24 24" className="size-5" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
             </button>

@@ -47,7 +47,7 @@ export default async function EmbedPage({ params }: Props) {
   return (
     <Shell>
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-8">
-        <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">Badges for your README</h1>
+        <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03]">Badges for your README</h1>
         <p className="mt-3 max-w-2xl text-lg leading-relaxed text-ink-soft">
           Pick the ones you&apos;re proud of and paste the code. Each one links to its evidence, and upgrades itself as more of your work gets merged.
         </p>

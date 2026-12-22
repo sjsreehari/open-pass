@@ -32,11 +32,23 @@ const CAREER: Record<BadgeKind, { shape: Shape; field: Field; glyph: Glyph }> = 
   years: { shape: "diamond", field: "weave", glyph: { d: "M6 2.500h12M6 21.500h12M7.500 2.500c0 5.500 9 7 9 13v6M16.500 2.500c0 5.500-9 7-9 13v6" } },
 };
 
+// Under the ribbon, where repeating the badge's label would say the same word twice.
+const LINES: Partial<Record<BadgeKind, (one: boolean) => string>> = {
+  merged: (one) => (one ? "pull request" : "pull requests"),
+  projects: () => "in open source",
+};
+
 export function careerSeal(login: string, b: Badge): SealInput {
   const { cloth, foil } = coverStyle(login);
   const c = CAREER[b.kind];
   const rank = (b.earned ? METALS.indexOf(b.level) + 2 : 1) as Rank;
-  return { ...c, inks: [cloth, foil[4]], crest: login, over: `@${login}`, name: b.value.replace(/ (stars|years?)$/, ""), ribbon: b.short, line: b.kind === "landmark" || b.kind === "years" ? b.line : b.label, rank };
+  return { ...c, inks: [cloth, foil[4]], crest: login, over: `@${login}`, name: b.value.replace(/ (stars|years?)$/, ""), ribbon: b.short, line: LINES[b.kind]?.(b.value === "1") ?? (b.kind === "landmark" || b.kind === "years" ? b.line : b.label), rank };
+}
+
+/** The merged badge as it looks at any count, for showing how the metals climb. */
+export function mergedSeal(count: number, ink: string): SealInput {
+  const rank = ([250, 100, 25, 10].findIndex((n) => count >= n) + 1 || 5) as 1 | 2 | 3 | 4 | 5;
+  return { ...CAREER.merged, inks: [ink, "#8f5f1c"], crest: "you", over: "@you", name: String(count), ribbon: "Merged", line: count === 1 ? "pull request" : "pull requests", rank: (7 - rank) as Rank };
 }
 
 export type ProjectBadge = { repo: string; kind: Kind; count: number; rank: Rank; seal: SealInput; title: string; next: ReturnType<typeof nextRank> };
@@ -67,6 +79,6 @@ export async function findProjectBadge(login: string, owner: string, repo: strin
 export async function careerBadges(login: string): Promise<Badge[]> {
   const [p, pulls] = await Promise.all([loadPassport(login), getMergedPulls(login)]);
   const stats = await getAchievementStats(login, p.visas.map((v) => ({ repo: v.repo, stars: v.stars, merges: v.pulls.length })));
-  const all = achievements(pulls, stats);
+  const all = achievements(pulls, stats, p);
   return [...all.filter((b) => b.earned), ...all.filter((b) => !b.earned)];
 }

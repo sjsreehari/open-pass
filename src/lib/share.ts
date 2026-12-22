@@ -1,6 +1,8 @@
 import "server-only";
-import { coverArt, coverStyle } from "./cover";
+import { coverStyle, HOLDER } from "./cover";
+import { coverArt } from "./cover-art";
 import { isDemo } from "./demo";
+import { hash, rng } from "./rand";
 import { stampInput } from "./documents";
 import { compact, type Passport } from "./passport";
 import { fonts, lineText } from "./stamp/glyphs";
@@ -13,16 +15,16 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 export function record(p: Passport) {
   if (!p.merges) return "A new passport, ready for its first stamp.";
-  const n = p.partial ? `${p.merges}+ pull requests` : plural(p.merges, "pull request");
+  const n = `${p.total.toLocaleString("en-US")} ${p.total === 1 ? "pull request" : "pull requests"}`;
   return `${n} merged by ${p.partial ? `${p.visas.length}+ projects` : plural(p.visas.length, "project")} since ${year(p.since)}`;
 }
 
 /** Cover with lettering, 710x1000. */
 export function coverBody(login: string, id = "cv") {
   const f = fonts;
-  const who = fit(f.condensed, `@${login}`, 480, 50, 20, 1);
+  const who = fit(f.serif, `@${login}`, 460, HOLDER.size, 20, 1.5);
   const foil = `url(#${id}f)`;
-  return `${coverArt(login, id)}<g fill="${foil}"><path d="${lineText(f.condensed, "OPEN SOURCE", 44, 365, 152, 13)}${lineText(f.heavy, "PASSPORT", 104, 365, 252, 16)}${lineText(f.condensed, who.text, who.size, 365, 800, 1)}"/></g>`;
+  return `${coverArt(login, id)}<g fill="${foil}"><path d="${lineText(f.serif, who.text, who.size, HOLDER.x, HOLDER.y, 1.5)}"/></g>`;
 }
 
 export const coverSvg = (login: string) =>
@@ -36,10 +38,15 @@ async function bestStamps(p: Passport, n: number): Promise<StampInput[]> {
 }
 
 const at = (x: number, y: number, size: number, body: string, box = 320) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${box} ${box}">${body}</svg>`;
+/** Light ground with a faint contribution graph fading in from the right. */
 const paper = (id: string, w: number, h: number, tint: string) => {
-  let waves = "";
-  for (let y = 0; y < h + 20; y += 11) waves += `M-10 ${y}q45 -15 90 0${"t90 0".repeat(Math.ceil(w / 90) + 1)}`;
-  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9f8fc"/><stop offset="1" stop-color="#ebf1f3"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${id})"/><path d="${waves}" fill="none" stroke="${tint}" stroke-width=".9" opacity=".13"/>`;
+  const step = 34, r = rng(hash(`${id}${tint}${w}`));
+  let tiles = "";
+  for (let y = 8; y < h; y += step) for (let x = 8; x < w; x += step) {
+    const lit = r() < 0.13;
+    tiles += `<rect x="${x}" y="${y}" width="27" height="27" rx="6" fill="${lit ? "#8250df" : "#59636e"}" opacity="${((lit ? 0.12 : 0.035) * (0.25 + 0.75 * (x / w))).toFixed(3)}"/>`;
+  }
+  return `<rect width="${w}" height="${h}" fill="#f6f8fa"/>${tiles}`;
 };
 
 /** Wide README banner: the closed book and the best stamps. */
@@ -49,15 +56,15 @@ export async function passportStrip(p: Passport): Promise<string> {
   const W = 880, H = 250;
   const stamps = await bestStamps(p, 3);
   const room = W - 206 - stamps.length * 138 - 34;
-  const name = fit(f.sansHeavy, p.profile.name ?? login, room, 40, 18, -0.4);
+  const name = fit(f.sansHeavy, p.profile.name ?? login, room, 40, 18);
   const who = fit(f.sansBold, `@${login}`, room, 19, 10);
-  const facts: [string, string][] = [[compact(p.merges), p.merges === 1 ? "merge" : "merges"], [String(p.visas.length), p.visas.length === 1 ? "project" : "projects"], [String(year(p.since) ?? "New"), p.since ? "since" : "passport"]];
+  const facts: [string, string][] = [[compact(p.total), p.total === 1 ? "merge" : "merges"], [`${p.visas.length}${p.partial ? "+" : ""}`, p.visas.length === 1 ? "project" : "projects"], [String(year(p.since) ?? "New"), p.since ? "since" : "passport"]];
   const title = esc(`${p.profile.name ?? login} on Upstream: ${record(p)}`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><title>${title}</title>
   <defs><clipPath id="sk"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18"/></clipPath></defs>
   <g clip-path="url(#sk)">${paper("sp", W, H, cloth)}</g><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18" fill="none" stroke="#c9cedb" stroke-width="1.5"/>
   <svg x="26" y="22" width="146" height="206" viewBox="0 0 710 1000">${coverBody(login)}</svg>
-  <path fill="#12152e" d="${left(f.sansHeavy, name.text, name.size, 202, 74, -0.4)}"/>
+  <path fill="#12152e" d="${left(f.sansHeavy, name.text, name.size, 202, 74)}"/>
   <path fill="#565b7c" d="${left(f.sansBold, who.text, who.size, 203, 102)}"/>
   ${facts.map(([v, l], i) => { const x = 203 + i * 80; return `<path fill="#12152e" d="${left(f.heavy, v, 38, x, 180)}"/><path fill="#565b7c" d="${left(f.sansBold, l, 14, x, 203)}"/>`; }).join("")}
   ${stamps.map((s, i) => at(W - 22 - (stamps.length - i) * 138, 54, 136, stampBody({ ...s, uid: `s${i}` }))).join("")}
@@ -69,11 +76,11 @@ export async function passportOg(p: Passport): Promise<string> {
   const f = fonts, { login } = p.profile;
   const { cloth } = coverStyle(login);
   const stamps = await bestStamps(p, 4);
-  const name = fit(f.sansHeavy, p.profile.name ?? `@${login}`, 660, 78, 34, -1);
+  const name = fit(f.sansHeavy, p.profile.name ?? `@${login}`, 660, 78, 34);
   const line = fit(f.sansBold, record(p), 660, 28, 16);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">${paper("op", 1200, 630, cloth)}
   <svg x="64" y="60" width="362" height="510" viewBox="0 0 710 1000">${coverBody(login)}</svg>
-  <path fill="#12152e" d="${left(f.sansHeavy, name.text, name.size, 480, 158, -1)}"/>
+  <path fill="#12152e" d="${left(f.sansHeavy, name.text, name.size, 480, 158)}"/>
   <path fill="#4b5070" d="${left(f.sansBold, line.text, line.size, 482, 212)}"/>
   ${stamps.map((s, i) => at(470 + i * 170, 290, 176, stampBody({ ...s, uid: `o${i}` }))).join("")}
   <path fill="#4b5070" d="${left(f.sansBold, isDemo(login) ? "Sample passport on Upstream" : "Every stamp can be checked on Upstream", 22, 482, 556)}"/></svg>`;
@@ -83,11 +90,11 @@ export function stampOg(o: StampInput & { login: string }): string {
   const f = fonts;
   const [ink] = o.design.inks;
   const did = KIND_INFO[o.kind].did(o.count);
-  const a = fit(f.sansHeavy, `@${o.login}`, 610, 74, 30, -1);
+  const a = fit(f.sansHeavy, `@${o.login}`, 610, 74, 30);
   const b = fit(f.sansBold, `${did} in`, 610, 40, 18);
-  const c = fit(f.sansHeavy, o.repo, 610, 60, 22, -0.8);
+  const c = fit(f.sansHeavy, o.repo, 610, 60, 22);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">${paper("ip", 1200, 630, ink)}
   <svg x="56" y="50" width="464" height="530" viewBox="0 0 320 366">${tileBody({ ...o, uid: "og" })}</svg>
-  <path fill="#12152e" d="${left(f.sansHeavy, a.text, a.size, 566, 230, -1)}"/><path fill="#4b5070" d="${left(f.sansBold, b.text, b.size, 568, 292)}"/><path fill="${ink}" d="${left(f.sansHeavy, c.text, c.size, 566, 362, -0.8)}"/>
+  <path fill="#12152e" d="${left(f.sansHeavy, a.text, a.size, 566, 230)}"/><path fill="#4b5070" d="${left(f.sansBold, b.text, b.size, 568, 292)}"/><path fill="${ink}" d="${left(f.sansHeavy, c.text, c.size, 566, 362)}"/>
   <path fill="#4b5070" d="${left(f.sansBold, `Level ${LEVELS[o.level].numeral} ${o.design.stamps[o.kind].name.toLowerCase()} stamp${o.sample ? ", sample only" : ", checked against GitHub"}`, 24, 568, 420)}"/></svg>`;
 }

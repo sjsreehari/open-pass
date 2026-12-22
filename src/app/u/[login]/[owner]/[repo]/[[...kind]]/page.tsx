@@ -133,7 +133,7 @@ export default async function ProofPage({ params }: Props) {
                 Verified with GitHub
               </p>
             )}
-            <h1 className="mt-5 text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.03] font-extrabold tracking-[-0.02em]">
+            <h1 className="mt-5 text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.03]">
               <Link href={`/@${login}`} className="hover:underline">@{login}</Link> {stamp ? KIND_INFO[stamp.kind].did(stamp.count) : `got ${plural(pulls.length, "pull request")} merged`} in{" "}
               <span className="break-words" style={{ color: ink }}>{visa.repo}</span>
             </h1>
@@ -151,7 +151,7 @@ export default async function ProofPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-            <div className="mt-7"><ShareSheet item={share} className="cursor-pointer rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#262d63]" /></div>
+            <div className="mt-7"><ShareSheet item={share} className="cursor-pointer rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#6930cd]" /></div>
             {credential && (
               <div className="mt-7">
                 {signed && <BrowserVerify credentialUrl={credential} keysUrl="/.well-known/upstream-keys.json" />}
@@ -161,7 +161,7 @@ export default async function ProofPage({ params }: Props) {
         </div>
 
         <section className="mt-16" aria-labelledby="evidence">
-          <h2 id="evidence" className="text-2xl font-extrabold tracking-[-0.015em]">{pulls.length === 1 ? "The pull request" : `The ${pulls.length} pull requests`}</h2>
+          <h2 id="evidence" className="text-3xl">{pulls.length === 1 ? "The pull request" : `The ${pulls.length} pull requests`}</h2>
           <ul className="mt-5 divide-y divide-line border-y border-line bg-white/50">
             {pulls.map((p) => {
               const row = (

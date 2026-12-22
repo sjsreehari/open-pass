@@ -1,22 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { appUrl, BRAND, TAGLINE } from "@/lib/config";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  variable: "--font-display",
-  subsets: ["latin"],
-  axes: ["wdth", "opsz"],
+// The files live in the repo, so the site looks the same even when a build
+// can't reach a font service.
+// GitHub's own typefaces, both open source: Mona Sans for words, Monaspace for anything you'd type
+const sans = localFont({ variable: "--font-text", src: "./fonts/mona.woff2", weight: "200 900", declarations: [{ prop: "font-stretch", value: "75% 125%" }] });
+const mono = localFont({ variable: "--font-mrz", src: "./fonts/monaspace-500.woff2", weight: "500" });
+
+// accented letters outside western Europe, only fetched when a name needs them
+const sansExt = localFont({
+  variable: "--font-text-ext",
+  src: "./fonts/mona-ext.woff2",
+  weight: "200 900",
+  preload: false,
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-stretch", value: "75% 125%" },
+    { prop: "unicode-range", value: "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF" },
+  ],
 });
 
-const mrz = IBM_Plex_Mono({
-  variable: "--font-mrz",
-  subsets: ["latin"],
-  weight: ["500"],
-});
+// the holder's name, in the face stamped on the cover
+const foil = localFont({ variable: "--font-foil", src: "./fonts/garamond.woff2", weight: "400 800", adjustFontFallback: "Times New Roman" });
 
 // the typeface printed on stamps and visas
-const print = Barlow_Condensed({ variable: "--font-print-face", subsets: ["latin"], weight: ["700", "800"] });
+const print = localFont({
+  variable: "--font-print-face",
+  src: [
+    { path: "./fonts/barlow-700.woff2", weight: "700" },
+    { path: "./fonts/barlow-800.woff2", weight: "800" },
+  ],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
@@ -28,12 +44,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2f3f9",
+  themeColor: "#07090d",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${display.variable} ${mrz.variable} ${print.variable}`}>
+    <html lang="en" className={`${sans.variable} ${sansExt.variable} ${mono.variable} ${foil.variable} ${print.variable}`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

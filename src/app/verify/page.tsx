@@ -1,4 +1,6 @@
+/* eslint-disable @next/next/no-img-element -- pre-sized render */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Shell } from "@/components/SiteChrome";
 import { VerifyForm } from "@/components/VerifyForm";
 
@@ -14,18 +16,22 @@ const RULES: [string, string][] = [
 export default function VerifyPage() {
   return (
     <Shell>
-      <main className="mx-auto grid max-w-6xl gap-x-20 gap-y-14 px-4 pt-10 pb-28 sm:px-8 lg:grid-cols-[1.1fr_1fr]">
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-8">
+        <div className="grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <h1 className="text-[clamp(2.2rem,5vw,3.6rem)] leading-[1] font-extrabold tracking-[-0.02em]">Is this stamp real?</h1>
+          <h1 className="text-[clamp(2.4rem,5vw,4rem)] leading-[0.96] ">Is this stamp real?</h1>
           <p className="mt-4 mb-8 max-w-lg text-lg leading-relaxed text-ink-soft">Paste a link from someone&apos;s README, a pull request, or their GitHub username.</p>
           <VerifyForm />
+          <p className="mt-1 text-ink-soft">Nothing to paste? <Link href="/v/facebook/react/27513" className="font-semibold text-ink underline decoration-lilac decoration-2 underline-offset-4 hover:decoration-cover">Check a real React pull request</Link></p>
         </div>
-        <div>
-          <h2 className="text-xl font-bold">What a stamp has to pass</h2>
-          <dl className="mt-4 divide-y divide-line border-y border-line">
+        <img src="/art/open.webp" alt="An open passport with a visa on one page and four stamps on the other" width={1600} height={1200} className="order-first h-auto w-full rounded-2xl lg:order-none" />
+        </div>
+        <div className="mt-16">
+          <h2 className="text-3xl">What a stamp has to pass</h2>
+          <dl className="mt-6 grid gap-x-12 border-t border-line sm:grid-cols-2">
             {RULES.map(([t, d]) => (
-              <div key={t} className="py-4">
-                <dt className="font-semibold">{t}</dt>
+              <div key={t} className="border-b border-line py-5">
+                <dt className="text-lg font-bold">{t}</dt>
                 <dd className="mt-0.5 leading-relaxed text-ink-soft">{d}</dd>
               </div>
             ))}

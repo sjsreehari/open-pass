@@ -1,6 +1,9 @@
 import { LOGIN_RE, REPO_PART_RE } from "./config";
 import { isKind } from "./work";
 
+/** The username in "@name", "github.com/name" or a full profile link. */
+export const cleanLogin = (v: string) => v.trim().replace(/^https?:\/\//i, "").replace(/^(www\.)?github\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0];
+
 /** Turns whatever someone pastes into the page that can answer it. Pure. */
 export function lookup(input: string): string | null {
   // people often paste the whole README snippet: the link target is what counts

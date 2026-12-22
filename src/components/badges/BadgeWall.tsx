@@ -47,7 +47,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           <div className="badge-tilt mx-auto w-[min(280px,72%)]">
             <img key={b.id} src={`${b.src}.svg?size=560`} alt={b.title} className={`strike w-full ${b.earned ? "" : "opacity-45 grayscale"}`} />
           </div>
-          <h2 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-0.02em] text-balance">{b.title}</h2>
+          <h2 className="mt-4 text-3xl leading-tight text-balance">{b.title}</h2>
           <p className="mt-1.5 text-[15px] leading-snug text-[#c3c7e2] text-balance">{b.about}</p>
           {b.next && (
             <div className="mt-5 text-left">
@@ -59,7 +59,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
         {b.earned ? (
           <div className="mt-4 space-y-4">
             <div className="grid grid-cols-2 gap-2.5">
-              <ShareSheet key={b.id} label="Share" item={{ image: b.share, url: `${base}${b.page}`, text: b.text, name: `${login}-${b.id.replaceAll("/", "-")}` }} className="cursor-pointer rounded-xl bg-cover px-4 py-3 font-semibold text-white transition hover:bg-[#262d63]" />
+              <ShareSheet key={b.id} label="Share" item={{ image: b.share, url: `${base}${b.page}`, text: b.text, name: `${login}-${b.id.replaceAll("/", "-")}` }} className="cursor-pointer rounded-xl bg-cover px-4 py-3 font-semibold text-white transition hover:bg-[#6930cd]" />
               <button type="button" aria-pressed={inRow} onClick={() => setReadme(inRow ? readme.filter((k) => k !== b.id) : [...readme, b.id])} className="cursor-pointer rounded-xl bg-white px-4 py-3 font-semibold ring-1 ring-[#ccd0e0] transition hover:ring-cover">
                 {inRow ? "Remove from README" : "Add to README"}
               </button>

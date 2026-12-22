@@ -33,7 +33,7 @@ export function VerifyForm() {
           aria-describedby="proof-error"
           className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3.5 text-lg ring-1 ring-[#ccd0e0] outline-none placeholder:text-[#70758f] focus:ring-2 focus:ring-cover"
         />
-        <button disabled={pending} className="rounded-xl bg-cover px-6 py-3.5 font-semibold text-white transition hover:bg-[#262d63] disabled:opacity-70">
+        <button disabled={pending} className="rounded-xl bg-cover px-6 py-3.5 font-semibold text-white transition hover:bg-[#6930cd] disabled:opacity-70">
           {pending ? "Checking…" : "Check it"}
         </button>
       </div>

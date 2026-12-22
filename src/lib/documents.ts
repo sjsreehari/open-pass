@@ -1,7 +1,7 @@
 import "server-only";
 import { isDemo } from "./demo";
 import { getBrand, getDesign } from "./design/store";
-import { getMergedPulls, getMergeSummary, getProfile } from "./github";
+import { getMerges, getMergeSummary, getProfile } from "./github";
 import { memo } from "./memo";
 import { hash } from "./rand";
 import { buildPassport, type Passport, type Visa, type WorkStamp } from "./passport";
@@ -13,10 +13,11 @@ import { KIND_INFO, type Kind } from "./work";
 // Pages and image routes all go through here, so they can never disagree.
 
 export async function loadPassport(login: string): Promise<Passport> {
-  const [profile, pulls] = await Promise.all([getProfile(login), getMergedPulls(login)]);
-  // only worth the extra call when the list may have been cut short
-  const summary = pulls.length >= 400 ? await getMergeSummary(login).catch(() => undefined) : undefined;
-  return buildPassport(profile, pulls, summary);
+  const [profile, { pulls, total, complete }] = await Promise.all([getProfile(login), getMerges(login)]);
+  if (complete) return buildPassport(profile, pulls);
+  // the list was cut short, so ask separately when it all started
+  const earliest = await getMergeSummary(login).then((s) => s.earliest, () => null);
+  return buildPassport(profile, pulls, { total, earliest });
 }
 
 export async function loadVisa(login: string, owner: string, repo: string): Promise<{ passport: Passport; visa: Visa } | null> {

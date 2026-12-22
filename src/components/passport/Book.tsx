@@ -196,7 +196,7 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
           <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label="Previous page">
             <Arrow d="M14.5 5.5L8 12l6.5 6.5" />
           </button>
-          <p className="w-56 truncate text-center text-[15px] font-semibold text-ink" aria-live="polite">
+          <p className="w-56 truncate text-center text-[15px] font-semibold" aria-live="polite">
             <span className="md:hidden">{pages[page].label}</span>
             <span className="hidden md:inline">{[...new Set(labels)].join(" and ").toString()}</span>
           </p>

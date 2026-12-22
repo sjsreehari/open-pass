@@ -74,13 +74,14 @@ function make(
 
 const SHORT: Record<BadgeKind, string> = { merged: "Merged", projects: "Projects", top: "Top rank", issues: "Resolved", reviews: "Reviewer", landmark: "Landmark", years: "Years" };
 
-export function achievements(pulls: MergedPull[], stats: AchievementStats, now = new Date()): Badge[] {
+export function achievements(pulls: MergedPull[], stats: AchievementStats, whole?: { total: number; since: string | null }, now = new Date()): Badge[] {
   const counted = pulls.filter(countsTowardPassport);
   const stamps = buildVisas(pulls);
-  const merged = counted.length;
+  // for prolific people the list is only the newest part, so their totals come from GitHub's own count
+  const merged = whole?.total ?? counted.length;
   const projects = stamps.length;
   const biggest = stamps.reduce<{ stars: number; repo: string } | null>((m, s) => (!m || s.stars > m.stars ? { stars: s.stars, repo: s.repo } : m), null);
-  const first = counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
+  const first = whole?.since ?? counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
   const years = first ? Math.floor((now.getTime() - new Date(first).getTime()) / (365.25 * 864e5)) : 0;
   const repoName = (r: string) => r.split("/")[1];
 

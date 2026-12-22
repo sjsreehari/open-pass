@@ -30,13 +30,17 @@ export const fonts = {
     return load("barlow-condensed-latin-600-normal.woff");
   },
   get sans() {
-    return load("bricolage-grotesque-latin-500-normal.woff");
+    return load("mona-sans-latin-500-normal.woff");
   },
   get sansBold() {
-    return load("bricolage-grotesque-latin-700-normal.woff");
+    return load("mona-sans-latin-700-normal.woff");
   },
   get sansHeavy() {
-    return load("bricolage-grotesque-latin-800-normal.woff");
+    return load("mona-sans-latin-800-normal.woff");
+  },
+  /** The face the passport cover is stamped in. */
+  get serif() {
+    return load("eb-garamond-latin-600-normal.woff");
   },
   get mono() {
     return load("ibm-plex-mono-latin-600-normal.woff");

@@ -42,7 +42,7 @@ export function BrowserVerify({ credentialUrl, keysUrl }: { credentialUrl: strin
           type="button"
           onClick={run}
           disabled={state.kind === "busy"}
-          className="rounded-xl bg-cover px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#262d63] disabled:opacity-70"
+          className="rounded-xl bg-cover px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6930cd] disabled:opacity-70"
         >
           {state.kind === "busy" ? "Checking…" : "Verify in my browser"}
         </button>

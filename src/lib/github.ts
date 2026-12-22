@@ -48,7 +48,7 @@ const HOUR = 60 * 60;
 const cached = <T,>(key: string, fn: () => Promise<T>, seconds = 6 * HOUR) => shared(key, seconds, fn);
 
 /** When we last read this person's merges from GitHub. */
-export const pullsCheckedAt = (login: string) => fetchedAt(`pulls:${login.toLowerCase()}`);
+export const pullsCheckedAt = (login: string) => fetchedAt(`merges:${login.toLowerCase()}`);
 
 async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const token = await githubToken();
@@ -159,48 +159,104 @@ export async function getProfile(login: string): Promise<Profile> {
  * server token can see ever leaks into a public passport.
  */
 export async function getMergedPulls(login: string): Promise<MergedPull[]> {
+  return (await getMerges(login)).pulls;
+}
+
+export type Merges = {
+  pulls: MergedPull[];
+  /** how many GitHub says there are in all */
+  total: number;
+  /** false when there are more than we read */
+  complete: boolean;
+};
+
+export async function getMerges(login: string): Promise<Merges> {
   if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
-  if (isDemo(login)) return demoPulls;
+  if (isDemo(login)) return { pulls: demoPulls, total: demoPulls.length, complete: true };
   await admit(login);
-  return cached(`pulls:${login.toLowerCase()}`, async () => {
-    const out: MergedPull[] = [];
-    let after: string | null = null;
-    // GitHub times out (502) on big pages for prolific people: halve and retry
-    let size = 100;
-    for (let fetched = 0; fetched < 500; ) {
-      type Page = { search: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] } };
-      let data: Page;
-      try {
-        data = await gql<Page>(
-        `query($q:String!,$after:String,$size:Int!){
-          search(query:$q, type:ISSUE, first:$size, after:$after){
-            pageInfo{ hasNextPage endCursor }
-            nodes{ ... on PullRequest { ${PR_FIELDS} } }
-          }
-        }`,
-        { q: `is:pr is:merged is:public author:${login} -user:${login} sort:created-desc`, after, size },
-        );
-      } catch (e) {
-        if (e instanceof GitHubError && e.code === "upstream" && size > 25) {
-          size /= 2;
-          continue;
-        }
-        // keep what we have rather than failing the whole passport
-        if (out.length && e instanceof GitHubError && e.code === "upstream") break;
-        throw e;
-      }
-      fetched += data.search.nodes.length;
-      for (const n of data.search.nodes) {
-        const p = n as RawPull;
-        if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
-        if (p.author?.login.toLowerCase() !== login.toLowerCase()) continue;
-        out.push(toPull(p));
-      }
-      if (!data.search.pageInfo.hasNextPage) break;
-      after = data.search.pageInfo.endCursor;
-    }
-    return out;
+  return cached(`merges:${login.toLowerCase()}`, () => searchMerges(login, "", 500));
+}
+
+/**
+ * Everything merged in one calendar year. The main list stops at the newest 500,
+ * which for some people doesn't reach back to January.
+ */
+export async function getYearMerges(login: string, year: number): Promise<Merges> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  await admit(login);
+  return cached(`year:${year}:${login.toLowerCase()}`, () => searchMerges(login, `merged:${year}-01-01..${year}-12-31`, 1000));
+}
+
+/** Merges in one year, counted by GitHub without reading them. */
+export async function countYearMerges(login: string, year: number): Promise<number> {
+  if (!isValidLogin(login)) return 0;
+  return cached(`count:${year}:${login.toLowerCase()}`, async () => {
+    const data = await gql<{ search: { issueCount: number } }>(`query($q:String!){ search(query:$q, type:ISSUE, first:1){ issueCount } }`, {
+      q: `is:pr is:merged is:public author:${login} -user:${login} merged:${year}-01-01..${year}-12-31`,
+    });
+    return data.search.issueCount;
   });
+}
+
+/** Which of these projects had already merged this person's work before `year`. */
+export async function visitedBefore(login: string, repos: string[], year: number): Promise<Set<string>> {
+  const ask = repos.filter((r) => r.split("/").every((x) => REPO_PART_RE.test(x))).slice(0, 25);
+  if (!isValidLogin(login) || !ask.length) return new Set();
+  const hits = await cached(`before:${year}:${login.toLowerCase()}:${ask.join(",").toLowerCase()}`, async () => {
+    const data = await gql<Record<string, { issueCount: number }>>(
+      `query{ ${ask.map((r, i) => `r${i}: search(query:"is:pr is:merged author:${login} repo:${r} merged:<${year}-01-01", type:ISSUE, first:1){ issueCount }`).join(" ")} }`,
+      {},
+    );
+    return ask.filter((_, i) => (data[`r${i}`]?.issueCount ?? 0) > 0);
+  });
+  // projects we didn't ask about are counted as visited, so nobody is told a false "first time"
+  return new Set([...hits, ...repos.filter((r) => !ask.includes(r))]);
+}
+
+async function searchMerges(login: string, extra: string, most: number): Promise<Merges> {
+  const out: MergedPull[] = [];
+  let after: string | null = null;
+  let total = 0, complete = false;
+  // GitHub times out (502) on big pages for prolific people: halve and retry
+  let size = 100;
+  for (let fetched = 0; fetched < most; ) {
+    type Page = { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] } };
+    let data: Page;
+    try {
+      data = await gql<Page>(
+      `query($q:String!,$after:String,$size:Int!){
+        search(query:$q, type:ISSUE, first:$size, after:$after){
+          issueCount
+          pageInfo{ hasNextPage endCursor }
+          nodes{ ... on PullRequest { ${PR_FIELDS} } }
+        }
+      }`,
+      { q: `is:pr is:merged is:public author:${login} -user:${login} ${extra} sort:created-desc`, after, size },
+      );
+    } catch (e) {
+      if (e instanceof GitHubError && e.code === "upstream" && size > 25) {
+        size /= 2;
+        continue;
+      }
+      // keep what we have rather than failing the whole passport
+      if (out.length && e instanceof GitHubError && e.code === "upstream") break;
+      throw e;
+    }
+    fetched += data.search.nodes.length;
+    total = data.search.issueCount;
+    for (const n of data.search.nodes) {
+      const p = n as RawPull;
+      if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
+      if (p.author?.login.toLowerCase() !== login.toLowerCase()) continue;
+      out.push(toPull(p));
+    }
+    if (!data.search.pageInfo.hasNextPage) {
+      complete = true;
+      break;
+    }
+    after = data.search.pageInfo.endCursor;
+  }
+  return { pulls: out, total: complete ? out.length : Math.max(total, out.length), complete };
 }
 
 /**

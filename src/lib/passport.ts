@@ -94,13 +94,17 @@ export function buildVisas(pulls: MergedPull[]): Visa[] {
 
 export type Archetype = { name: string; line: string };
 
-const ARCHETYPES: { name: string; line: string; re: RegExp }[] = [
-  { name: "The Bug Hunter", line: "You find what's broken and you fix it.", re: /\b(fix|bug|crash|panic|race|leak|regression|error)\b/ },
-  { name: "The Speed Demon", line: "You make other people's code faster.", re: /\b(perf|speed|fast|optimi[sz]|cache|memoi[sz])/ },
-  { name: "The Docs Hero", line: "You make projects understandable.", re: /\b(docs?|readme|guide|tutorial|example|documentation)\b/ },
-  { name: "The Test Pilot", line: "You make sure it stays working.", re: /\b(test|tests|spec|coverage|ci)\b/ },
-  { name: "The Builder", line: "You ship features people use.", re: /\b(add|feat|feature|support|implement|introduce|new)\b/ },
-];
+// One per kind of work, so the title always agrees with the breakdown beside it.
+const ARCHETYPES: Record<Kind, Archetype> = {
+  fix: { name: "The Bug Hunter", line: "You find what's broken and you fix it." },
+  performance: { name: "The Speed Demon", line: "You make other people's code faster." },
+  docs: { name: "The Docs Hero", line: "You make projects understandable." },
+  tests: { name: "The Test Pilot", line: "You make sure it stays working." },
+  security: { name: "The Locksmith", line: "You close the doors others left open." },
+  refactor: { name: "The Tidier", line: "You leave the code easier to work in." },
+  build: { name: "The Engineer", line: "You keep the machinery running." },
+  feature: { name: "The Builder", line: "You ship features people use." },
+};
 
 export function archetypeFor(pulls: MergedPull[]): Archetype {
   const adds = pulls.reduce((s, p) => s + p.additions, 0);
@@ -108,22 +112,16 @@ export function archetypeFor(pulls: MergedPull[]): Archetype {
   if (pulls.length >= 3 && dels > adds * 1.2) {
     return { name: "The Minimalist", line: "You leave codebases smaller than you found them." };
   }
-  let best = ARCHETYPES[4];
-  let bestScore = 0;
-  for (const a of ARCHETYPES) {
-    const score = pulls.filter((p) => a.re.test(p.title.toLowerCase())).length;
-    if (score > bestScore) {
-      best = a;
-      bestScore = score;
-    }
-  }
-  return { name: best.name, line: best.line };
+  const count = (k: Kind) => pulls.filter((p) => p.kind === k).length;
+  return ARCHETYPES[KINDS.reduce((best, k) => (count(k) > count(best) ? k : best), KINDS[0])];
 }
 
 export type Passport = {
   profile: Profile;
   visas: Visa[];
   merges: number;
+  /** what to print as the number of merges: every one GitHub has, even past what we read */
+  total: number;
   orgs: number;
   since: string | null;
   /** GitHub has more merges than one lookup can read: totals are a floor */
@@ -137,11 +135,12 @@ export function buildPassport(profile: Profile, pulls: MergedPull[], summary?: {
   const counted = pulls.filter(countsTowardPassport);
   const first = counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
   // for prolific people the oldest merges fall outside what search returns
-  const partial = !!summary && summary.total > pulls.length;
+  const partial = !!summary;
   return {
     profile,
     visas,
     merges: counted.length,
+    total: summary ? Math.max(summary.total, counted.length) : counted.length,
     orgs: new Set(visas.map((s) => s.owner.toLowerCase())).size,
     since: partial && summary?.earliest && (!first || summary.earliest < first) ? summary.earliest : first,
     partial,

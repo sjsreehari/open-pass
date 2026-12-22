@@ -55,10 +55,10 @@ function Field({ label, value }: { label: string; value: string }) {
 function Identity({ p }: { p: Passport }) {
   const { profile } = p;
   const lace = rosette(profile.login, 200, 200, 196, 10);
-  const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.merges, stamps: p.visas.length, since: p.since });
+  const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.total, stamps: p.visas.length, since: p.since });
   const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
   const totals: [string, string][] = [
-    [`${compact(p.merges)}${p.partial ? "+" : ""}`, p.merges === 1 ? "merge" : "merges"],
+    [compact(p.total), p.total === 1 ? "merge" : "merges"],
     [String(p.visas.length), p.visas.length === 1 ? "visa" : "visas"],
     [String(stamps), stamps === 1 ? "stamp" : "stamps"],
   ];
@@ -159,11 +159,14 @@ function RecordOfWork({ p, ink }: { p: Passport; ink: string }) {
       years.set(y, (years.get(y) ?? 0) + 1);
     }
   }
+  // when we only read the newest merges, the oldest year in the list is cut short
+  if (p.partial && years.size > 1) years.delete(Math.min(...years.keys()));
   const to = Math.max(...years.keys()), from = Math.max(Math.min(...years.keys()), to - 7);
   const peak = Math.max(...years.values());
   return (
     <div className="pg pg-paper flex flex-col">
       <div className="pg-title">Record of work</div>
+      {p.partial && <p className="mt-[1.5cqw] text-[3.2cqw] text-ink-soft">{`From the latest ${p.merges} of ${p.total.toLocaleString("en-US")} merges`}</p>}
       <ul className="mt-[6cqw] space-y-[2.6cqw]">
         {p.kinds.map(({ kind, count }, i) => (
           <li key={kind} className="grid grid-cols-[4.4cqw_23cqw_1fr_7cqw] items-center gap-[2.4cqw]">
