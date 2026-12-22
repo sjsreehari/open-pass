@@ -15,8 +15,15 @@ async function fetchLimited(url: string, max: number, ms = 2500): Promise<Buffer
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "no-store", headers: { "User-Agent": "upstream-passport" } });
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > max) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    return buf.length <= max ? buf : null;
+    // content-length can be missing or describe the compressed size, so count as it arrives
+    const parts: Uint8Array[] = [];
+    let size = 0;
+    for await (const part of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+      size += part.length;
+      if (size > max) return null; // leaving the loop cancels the download
+      parts.push(part);
+    }
+    return Buffer.concat(parts);
   } catch {
     return null;
   }
@@ -51,7 +58,7 @@ export async function getBrand(owner: string, avatarUrl: string, size = 160): Pr
     const buf = await fetchLimited(url.toString(), 600_000, 5000);
     if (!buf) throw new Error(`no avatar for ${owner}`);
     try {
-      const flat = sharp(buf).resize(size, size).flatten({ background: "#ffffff" });
+      const flat = sharp(buf, { limitInputPixels: 2048 * 2048 }).resize(size, size).flatten({ background: "#ffffff" });
       const [jpeg, raw] = await Promise.all([
         flat.clone().jpeg({ quality: 82 }).toBuffer(),
         flat.clone().resize(32, 32).removeAlpha().raw().toBuffer(),

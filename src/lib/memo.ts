@@ -1,21 +1,51 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { once } from "./once";
 
 // One small in-memory cache for everything we fetch or render. Concurrent
-// callers share the same promise, and failures are never remembered.
-const store = new Map<string, { at: number; ttl: number; value: Promise<unknown> }>();
+// callers share the same promise. Failures are never remembered, except "there is
+// no such person", which is kept for a few minutes so asking again costs nothing.
+// The least recently used go first when it's full.
+const store = once("memo", () => new Map<string, { at: number; ttl: number; size: number; value: Promise<unknown> }>());
 const MAX = 1500;
+const MAX_BYTES = 256 * 1024 * 1024;
+const MISSING_TTL = 5 * 60_000;
+const held = once("memo-held", () => ({ bytes: 0 }));
+
+const weigh = (v: unknown) => (Buffer.isBuffer(v) ? v.length : typeof v === "string" ? v.length * 2 : 50_000);
+function drop(key: string) {
+  held.bytes -= store.get(key)?.size ?? 0;
+  store.delete(key);
+}
 
 export function memo<T>(key: string, ttl: number, fn: () => Promise<T>): Promise<T> {
   const hit = store.get(key);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value as Promise<T>;
+  if (hit && Date.now() - hit.at < hit.ttl) {
+    store.delete(key);
+    store.set(key, hit);
+    return hit.value as Promise<T>;
+  }
   const value = fn();
-  store.delete(key);
-  store.set(key, { at: Date.now(), ttl, value });
-  value.catch(() => {
-    if (store.get(key)?.value === value) store.delete(key);
-  });
-  while (store.size > MAX) store.delete(store.keys().next().value!);
+  const entry = { at: Date.now(), ttl, size: 0, value };
+  drop(key);
+  store.set(key, entry);
+  const trim = () => {
+    while (store.size > MAX || held.bytes > MAX_BYTES) drop(store.keys().next().value!);
+  };
+  value.then(
+    (v) => {
+      if (store.get(key) !== entry) return;
+      entry.size = weigh(v);
+      held.bytes += entry.size;
+      trim();
+    },
+    (e) => {
+      if (store.get(key) !== entry) return;
+      if (isMissing(e)) entry.ttl = Math.min(ttl, MISSING_TTL);
+      else drop(key);
+    },
+  );
+  trim();
   return value;
 }
 
@@ -23,7 +53,7 @@ export function memo<T>(key: string, ttl: number, fn: () => Promise<T>): Promise
 export const fetchedAt = (key: string) => store.get(key)?.at ?? null;
 
 // The last good answer for each key, kept for when GitHub says "slow down".
-const lastGood = new Map<string, unknown>();
+const lastGood = once("last-good", () => new Map<string, unknown>());
 
 /**
  * Like memo, but the answer is also kept in Next's shared cache, so every

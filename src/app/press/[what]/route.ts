@@ -6,6 +6,7 @@ import { REPO_PART_RE } from "@/lib/config";
 import { stampSvg } from "@/lib/stamp/render";
 import { svgHeaders } from "@/lib/svg";
 import { visaSvg } from "@/lib/visa/render";
+import { within } from "@/lib/visitor";
 import { CLASSES, isKind, levelFor, type VisaClass } from "@/lib/work";
 
 type Ctx = { params: Promise<{ what: string }> };
@@ -17,6 +18,7 @@ type Ctx = { params: Promise<{ what: string }> };
 //   /press/merged.svg?count=25&ink=4a1220
 //   /press/visa.svg?repo=o/r&class=resident&design={json}
 export async function GET(req: Request, { params }: Ctx) {
+  if (!(await within("press", 1200))) return new Response("Too many previews. Try again in a minute.", { status: 429, headers: { "Cache-Control": "no-store" } });
   const q = new URL(req.url).searchParams;
   const what = (await params).what.replace(/\.svg$/, "");
   const repo = q.get("repo") ?? "your-org/your-project";

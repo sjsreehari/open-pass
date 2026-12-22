@@ -8,7 +8,8 @@ import { createSign } from "node:crypto";
 // account. Set GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY (the .pem contents, real
 // newlines or \n) and GITHUB_APP_INSTALLATION_ID.
 //
-// For local development a personal token in GITHUB_TOKEN still works.
+// For local development a personal token in GITHUB_TOKEN still works. Use a
+// fine-grained one with public read-only access, never the one from `gh auth`.
 
 let installation: { token: string; until: number } | null = null;
 let pending: Promise<string> | null = null;
@@ -29,6 +30,7 @@ async function installationToken(appId: string, pem: string, id: string): Promis
     method: "POST",
     headers: { Authorization: `Bearer ${appJwt(appId, pem)}`, Accept: "application/vnd.github+json", "User-Agent": "upstream-passport" },
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`GitHub App token request failed with ${res.status}`);
   const json = (await res.json()) as { token: string; expires_at: string };
@@ -46,5 +48,8 @@ export async function githubToken(): Promise<string | null> {
     pending ??= installationToken(appId, pem, id).finally(() => { pending = null; });
     return pending;
   }
+  // A personal token can often write to its owner's repositories, so the live
+  // site never uses one, even if it is set there by mistake.
+  if (process.env.VERCEL_ENV === "production") return null;
   return process.env.GITHUB_TOKEN ?? null;
 }

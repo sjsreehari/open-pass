@@ -1,6 +1,7 @@
 import "server-only";
 import { isValidLogin, REPO_PART_RE } from "./config";
 import { demoProfile, demoPulls, isDemo } from "./demo";
+import { askGitHub } from "./github-ask";
 import { githubToken } from "./github-auth";
 import { GitHubError } from "./github-error";
 import { fetchedAt, shared } from "./memo";
@@ -53,7 +54,7 @@ export const pullsCheckedAt = (login: string) => fetchedAt(`merges:${login.toLow
 async function gql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
   const token = await githubToken();
   if (!token) throw new GitHubError("The server has no GitHub credentials set up.", "no_token");
-  const res = await fetch("https://api.github.com/graphql", {
+  const res = await askGitHub("graphql", "https://api.github.com/graphql", {
     method: "POST",
     headers: {
       Authorization: `bearer ${token}`,
@@ -61,13 +62,14 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
       "User-Agent": "upstream-passport",
     },
     body: JSON.stringify({ query, variables }),
-    cache: "no-store",
   });
   if (res.status === 403 || res.status === 429) {
     throw new GitHubError("GitHub is rate limiting us. Try again in a few minutes.", "rate_limited");
   }
   if (!res.ok) throw new GitHubError(`GitHub returned ${res.status}.`, "upstream");
-  const json = (await res.json()) as { data?: T; errors?: { type?: string; message: string }[] };
+  const json = (await res.json().catch(() => {
+    throw new GitHubError("GitHub's answer was cut off.", "upstream");
+  })) as { data?: T; errors?: { type?: string; message: string }[] };
   if (json.errors?.length) {
     if (json.errors.some((e) => e.type === "NOT_FOUND")) {
       throw new GitHubError("No GitHub user with that name.", "not_found");
@@ -75,7 +77,11 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
     if (json.errors.some((e) => e.type === "RATE_LIMITED")) {
       throw new GitHubError("GitHub is rate limiting us. Try again in a few minutes.", "rate_limited");
     }
-    if (!json.data) throw new GitHubError(json.errors[0].message, "upstream");
+    // the details are for our logs, not for visitors
+    if (!json.data) {
+      console.error("GitHub:", json.errors[0].message);
+      throw new GitHubError("GitHub couldn't answer that. Try again in a minute.", "upstream");
+    }
   }
   return json.data as T;
 }
@@ -281,7 +287,8 @@ export async function getPull(
   name: string,
   number: number,
 ): Promise<(MergedPull & { authorLogin: string; merged: boolean }) | null> {
-  if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name) || !Number.isInteger(number) || number < 1) return null;
+  if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name) || !Number.isInteger(number) || number < 1 || number > 2 ** 31 - 1) return null;
+  await admit(`${owner}/${name}#${number}`);
   return cached(`pull:${owner}/${name}#${number}`.toLowerCase(), async () => {
     const data = await gql<{ repository: { pullRequest: (RawPull & { merged: boolean }) | null } | null }>(
       `query($owner:String!,$name:String!,$number:Int!){
@@ -307,6 +314,23 @@ export type AchievementStats = {
   topRank: { rank: number; repo: string; stars: number } | null;
 };
 
+/** A project's hundred biggest contributors, bots left out. One answer serves everyone who worked there. */
+const topContributors = (repo: string) =>
+  cached(`contributors:${repo.toLowerCase()}`, async (): Promise<string[]> => {
+    const token = await githubToken();
+    const res = await askGitHub("core", `https://api.github.com/repos/${repo}/contributors?per_page=100`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "upstream-passport",
+        ...(token ? { Authorization: `bearer ${token}` } : {}),
+      },
+    });
+    if (res.status >= 500 || res.status === 429) throw new GitHubError(`GitHub returned ${res.status}.`, "upstream");
+    if (res.status !== 200) return []; // empty, gone, or too big for GitHub to list
+    const list = (await res.json()) as { login?: string; type?: string }[];
+    return list.flatMap((c) => (c.login && c.type !== "Bot" && !c.login.endsWith("[bot]") ? [c.login.toLowerCase()] : []));
+  }, 24 * HOUR);
+
 /**
  * Extra numbers for the achievement badges. Two searches and a handful of
  * contributor-list lookups; each part fails soft so one slow repo can't break
@@ -315,6 +339,11 @@ export type AchievementStats = {
 export async function getAchievementStats(login: string, repos: { repo: string; stars: number; merges: number }[]): Promise<AchievementStats> {
   if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
   if (isDemo(login)) return { issuesResolved: 14, reviews: 38, topRank: { rank: 7, repo: "tidewater/tide", stars: 18400 } };
+  // one slow repo is skipped, but "slow down" isn't: zeros would be remembered for hours
+  const soft = (e: unknown) => {
+    if (e instanceof GitHubError && e.code === "rate_limited") throw e;
+    return null;
+  };
   return cached(`stats:${login.toLowerCase()}`, async () => {
     const counts = gql<{ issues: { issueCount: number }; reviews: { issueCount: number } }>(
       `query($a:String!,$b:String!){
@@ -325,38 +354,24 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
         a: `is:issue is:public author:${login} -user:${login} is:closed reason:completed`,
         b: `is:pr is:public reviewed-by:${login} -author:${login} -user:${login}`,
       },
-    ).catch(() => null);
+    ).catch(soft);
 
     const candidates = repos
       .filter((r) => r.stars >= 50)
       .sort((a, b) => b.merges - a.merges || b.stars - a.stars)
       .slice(0, 8);
-    const token = await githubToken();
-    const ranks = await Promise.all(
+    const ranks = Promise.all(
       candidates.map(async (r) => {
-        try {
-          const res = await fetch(`https://api.github.com/repos/${r.repo}/contributors?per_page=100`, {
-            headers: {
-              Accept: "application/vnd.github+json",
-              "User-Agent": "upstream-passport",
-              ...(token ? { Authorization: `bearer ${token}` } : {}),
-            },
-            cache: "no-store",
-          });
-          if (res.status !== 200) return null;
-          const list = (await res.json()) as { login?: string; type?: string }[];
-          const humans = list.filter((c) => c.type !== "Bot" && !c.login?.endsWith("[bot]"));
-          const i = humans.findIndex((c) => c.login?.toLowerCase() === login.toLowerCase());
-          return i >= 0 ? { rank: i + 1, repo: r.repo, stars: r.stars } : null;
-        } catch {
-          return null;
-        }
+        const people = await topContributors(r.repo).catch(soft);
+        const i = people?.indexOf(login.toLowerCase()) ?? -1;
+        return i >= 0 ? { rank: i + 1, repo: r.repo, stars: r.stars } : null;
       }),
     );
-    const best = ranks
+    // awaited together, so neither can fail with nobody listening
+    const [c, found] = await Promise.all([counts, ranks]);
+    const best = found
       .filter((x): x is NonNullable<typeof x> => !!x)
       .sort((a, b) => a.rank - b.rank || b.stars - a.stars)[0] ?? null;
-    const c = await counts;
     return { issuesResolved: c?.issues.issueCount ?? 0, reviews: c?.reviews.issueCount ?? 0, topRank: best };
   }, 12 * HOUR);
 }
@@ -364,6 +379,7 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
 /** Public facts the studio needs. Null when the repo is missing or private. */
 export async function getRepoFacts(owner: string, name: string): Promise<{ repo: string; branch: string; ownerAvatar: string } | null> {
   if (!REPO_PART_RE.test(owner) || !REPO_PART_RE.test(name)) return null;
+  await admit(`${owner}/${name}`);
   return cached(`repo:${owner}/${name}`.toLowerCase(), async () => {
     const data = await gql<{ repository: { nameWithOwner: string; isPrivate: boolean; defaultBranchRef: { name: string } | null; owner: { avatarUrl: string } } | null }>(
       `query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){ nameWithOwner isPrivate defaultBranchRef{ name } owner{ avatarUrl } } }`,

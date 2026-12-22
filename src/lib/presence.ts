@@ -1,5 +1,5 @@
 import "server-only";
-import { hasRedis, redis } from "./redis";
+import { hasRedis, redis, scoped } from "./redis";
 
 // Who is looking at a passport or a Travel Back right now. Each open tab sends
 // a heartbeat; anyone not heard from in WINDOW seconds has left.
@@ -9,7 +9,8 @@ import { hasRedis, redis } from "./redis";
 // server copy counts only its own visitors, which is right for local work.
 
 const WINDOW = 75;
-const KEY = "presence:v1";
+const KEY = scoped("presence:v1");
+const FRESH = 3000;
 const local = new Map<string, number>();
 
 function countLocal(id?: string) {
@@ -20,8 +21,16 @@ function countLocal(id?: string) {
   return local.size;
 }
 
+// Everyone reading the count within a few seconds shares one answer.
+let last: { at: number; count: Promise<number> } | null = null;
+export function presence(id?: string): Promise<number> {
+  if (id) return beat(id);
+  if (!last || Date.now() - last.at > FRESH) last = { at: Date.now(), count: beat() };
+  return last.count;
+}
+
 /** Records a heartbeat when `id` is given, and returns how many tabs are open. */
-export async function presence(id?: string): Promise<number> {
+async function beat(id?: string): Promise<number> {
   if (!hasRedis) return countLocal(id);
   const now = Math.floor(Date.now() / 1000);
   const cmds: (string | number)[][] = [["ZREMRANGEBYSCORE", KEY, "-inf", now - WINDOW]];
