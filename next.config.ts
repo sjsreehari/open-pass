@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
       { source: "/@:login/embed", destination: "/u/:login/embed" },
       { source: "/@:login/:owner/:repo", destination: "/u/:login/:owner/:repo" },
       { source: "/@:login/:owner/:repo/:kind", destination: "/u/:login/:owner/:repo/:kind" },
+      { source: "/.well-known/open-pass-keys.json", destination: "/api/keys" },
+      // the name before Open Pass, written into credentials people already downloaded
       { source: "/.well-known/upstream-keys.json", destination: "/api/keys" },
     ];
   },

@@ -154,7 +154,7 @@ export default async function ProofPage({ params }: Props) {
             <div className="mt-7"><ShareSheet item={share} className="cursor-pointer rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#6930cd]" /></div>
             {credential && (
               <div className="mt-7">
-                {signed && <BrowserVerify credentialUrl={credential} keysUrl="/.well-known/upstream-keys.json" />}
+                {signed && <BrowserVerify credentialUrl={credential} keysUrl="/.well-known/open-pass-keys.json" />}
               </div>
             )}
           </div>

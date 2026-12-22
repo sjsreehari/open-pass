@@ -59,7 +59,7 @@ async function gql<T>(query: string, variables: Record<string, unknown>): Promis
     headers: {
       Authorization: `bearer ${token}`,
       "Content-Type": "application/json",
-      "User-Agent": "upstream-passport",
+      "User-Agent": "open-pass",
     },
     body: JSON.stringify({ query, variables }),
   });
@@ -362,7 +362,7 @@ const topContributors = (repo: string) =>
     const res = await askGitHub("core", `https://api.github.com/repos/${repo}/contributors?per_page=100`, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "upstream-passport",
+        "User-Agent": "open-pass",
         ...(token ? { Authorization: `bearer ${token}` } : {}),
       },
     });

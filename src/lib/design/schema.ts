@@ -2,7 +2,7 @@ import { hash, rng } from "../rand";
 import { CLASS_INFO, CLASSES, KIND_INFO, KINDS, type Kind, type VisaClass } from "../work";
 
 // How a project's stamps and visas look. Maintainers own this: they commit an
-// `upstream.json` to their repo, so GitHub's own write access is the login.
+// `open-pass.json` to their repo, so GitHub's own write access is the login.
 // Everything is optional; whatever is missing is derived from the project.
 
 export const SHAPES = ["circle", "hexagon", "slant", "shield", "page", "scallop", "diamond", "frame", "arch", "oval"] as const;
@@ -15,7 +15,7 @@ export const DEFAULT_SHAPE: Record<Kind, Shape> = {
   docs: "page", tests: "scallop", refactor: "diamond", build: "frame",
 };
 
-/** What a maintainer may write in upstream.json. */
+/** What a maintainer may write in open-pass.json. */
 export type DesignFile = {
   version?: 1;
   inks?: [string, string];

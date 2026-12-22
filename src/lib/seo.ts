@@ -3,7 +3,7 @@ import { appUrl, BRAND } from "./config";
 
 // What search engines, link previews and AI assistants are told about a page.
 
-export const REPO_URL = "https://github.com/sjsreehari/hallmark";
+export const REPO_URL = "https://github.com/sjsreehari/open-pass";
 export const SITE_PICTURE = "/brand/og.png";
 /** When the written pages last changed. Raise it when their words change. */
 export const WRITTEN = "2026-12-22";

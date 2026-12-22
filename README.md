@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://hallmark-rose.vercel.app"><img src="public/brand/social.png" alt="Upstream: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
+  <a href="https://hallmark-rose.vercel.app"><img src="public/brand/social.png" alt="Open Pass: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
 </p>
 
 <p align="center">
@@ -9,9 +9,9 @@
   <a href="https://hallmark-rose.vercel.app/how-it-works">How it works</a>
 </p>
 
-# Upstream
+# Open Pass
 
-Upstream turns the pull requests other projects merged into **GitHub README badges**, stamps and an **open source passport**. Type a GitHub username and it's ready. There is nothing to sign in to, and no token or workflow to set up.
+Open Pass turns the pull requests other projects merged into **GitHub README badges**, stamps and an **open source passport**. Type a GitHub username and it's ready. There is nothing to sign in to, and no token or workflow to set up.
 
 <p align="center">
   <img src="https://hallmark-rose.vercel.app/badge/demo/merged.svg" alt="Sample badge: 60 pull requests merged" width="150">
@@ -76,7 +76,7 @@ For assistants and agents:
 - **The passport.** A book you can leaf through, with a visa for each project and a stamp for each kind of work.
 - **Travel Back 2026.** Your year in open source as a trip, a GitHub Wrapped that only counts work other people accepted.
 - **Pictures to post.** Sized for Instagram, LinkedIn and X.
-- **Stamps for maintainers.** [Design what your project stamps](https://hallmark-rose.vercel.app/studio), then commit one file: `.github/upstream.json`.
+- **Stamps for maintainers.** [Design what your project stamps](https://hallmark-rose.vercel.app/studio), then commit one file: `.github/open-pass.json`.
 - **Proof.** Every badge links to the pull requests behind it, and stamps come with a signed credential [anyone can check](https://hallmark-rose.vercel.app/verify).
 
 <p align="center">
@@ -104,8 +104,8 @@ Only public GitHub data is read. There are no accounts, and nobody gives any acc
 You need Node 22 or newer and a GitHub token with public read-only access.
 
 ```bash
-git clone https://github.com/sjsreehari/hallmark.git
-cd hallmark
+git clone https://github.com/sjsreehari/open-pass.git
+cd open-pass
 npm install
 cp .env.example .env.local   # then put your token in GITHUB_TOKEN
 npm run keygen
@@ -129,4 +129,4 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## Licence
 
-[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License. Upstream isn't affiliated with GitHub.
+[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License. Open Pass isn't affiliated with GitHub.

@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     const row = await projectBadges(p, 5);
     if (!row.length) return null;
     const w = 164, h = Math.round((w * SEAL.h) / SEAL.w), W = row.length * w;
-    const title = esc(`@${p.profile.login} on Upstream: ${row.map((b) => b.title).join(", ")}`);
+    const title = esc(`@${p.profile.login} on Open Pass: ${row.map((b) => b.title).join(", ")}`);
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" role="img" aria-label="${title}"><title>${title}</title>${row.map((b, i) => `<svg x="${i * w}" width="${w}" height="${h}" viewBox="0 0 ${SEAL.w} ${SEAL.h}">${sealBody({ ...b.seal, uid: `r${i}`, shine: false })}</svg>`).join("")}</svg>`;
   });
 }

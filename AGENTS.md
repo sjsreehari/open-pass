@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## This project
 
-Upstream turns pull requests that other projects merged into passports, stamps and README badges. Live at https://hallmark-rose.vercel.app; every push to `main` deploys.
+Open Pass turns pull requests that other projects merged into passports, stamps and README badges. Live at https://hallmark-rose.vercel.app; every push to `main` deploys.
 
 - `npm run dev` starts it, `npm run check` runs types and lint, `npm run build` must pass. `npm run icons` redraws the logo files after `src/lib/logo.ts` changes.
 - Data comes from GitHub through `src/lib/github.ts` and is joined with project designs in `src/lib/documents.ts`. Pages and pictures both go through there, so they can't disagree.

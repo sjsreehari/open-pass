@@ -83,7 +83,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
 
   const set = (patch: Partial<Design>) => setDesign((d) => ({ ...d, ...patch }));
   const setStamp = (k: Kind, patch: Partial<{ name: string; shape: Shape }>) => setDesign((d) => ({ ...d, stamps: { ...d.stamps, [k]: { ...d.stamps[k], ...patch } } }));
-  const commit = `https://github.com/${repo}/new/${branch ?? "HEAD"}?filename=.github/upstream.json&value=${encodeURIComponent(`${json}\n`)}`;
+  const commit = `https://github.com/${repo}/new/${branch ?? "HEAD"}?filename=.github/open-pass.json&value=${encodeURIComponent(`${json}\n`)}`;
 
   return (
     <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[360px_minmax(0,1fr)]">
@@ -195,7 +195,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
         <div className="mt-10 rounded-2xl bg-white p-5 ring-1 ring-[#ccd0e0] sm:p-6">
           <h2 className="text-xl font-bold">Make it official</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">
-            Commit this as <code className="font-mono text-[13px] text-ink">.github/upstream.json</code>. To cover every repository you own, put <code className="font-mono text-[13px] text-ink">upstream.json</code> in your{" "}
+            Commit this as <code className="font-mono text-[13px] text-ink">.github/open-pass.json</code>. To cover every repository you own, put <code className="font-mono text-[13px] text-ink">open-pass.json</code> in your{" "}
             <code className="font-mono text-[13px] text-ink">.github</code> repository instead. Passports pick it up within an hour.
           </p>
           <div className="mt-4"><CopyField value={json} /></div>

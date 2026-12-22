@@ -1,5 +1,5 @@
 // One place to rename the product.
-export const BRAND = "Upstream";
+export const BRAND = "Open Pass";
 export const TAGLINE = "Your open source passport";
 
 export function appUrl(): string {
@@ -19,4 +19,4 @@ export function isValidLogin(s: string): boolean {
 }
 
 /** Browsers keep a drawing for an hour. Raise this when a drawing changes, and our own pages show the new one at once. */
-export const ART = "v=4";
+export const ART = "v=5";

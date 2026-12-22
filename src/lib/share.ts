@@ -59,7 +59,7 @@ export async function passportStrip(p: Passport): Promise<string> {
   const name = fit(f.sansHeavy, p.profile.name ?? login, room, 40, 18);
   const who = fit(f.sansBold, `@${login}`, room, 19, 10);
   const facts: [string, string][] = [[compact(p.total), p.total === 1 ? "merge" : "merges"], [`${p.visas.length}${p.partial ? "+" : ""}`, p.visas.length === 1 ? "project" : "projects"], [String(year(p.since) ?? "New"), p.since ? "since" : "passport"]];
-  const title = esc(`${p.profile.name ?? login} on Upstream: ${record(p)}`);
+  const title = esc(`${p.profile.name ?? login} on Open Pass: ${record(p)}`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}"><title>${title}</title>
   <defs><clipPath id="sk"><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18"/></clipPath></defs>
   <g clip-path="url(#sk)">${paper("sp", W, H, cloth)}</g><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="18" fill="none" stroke="#c9cedb" stroke-width="1.5"/>
@@ -83,7 +83,7 @@ export async function passportOg(p: Passport): Promise<string> {
   <path fill="#12152e" d="${left(f.sansHeavy, name.text, name.size, 480, 158)}"/>
   <path fill="#4b5070" d="${left(f.sansBold, line.text, line.size, 482, 212)}"/>
   ${stamps.map((s, i) => at(470 + i * 170, 290, 176, stampBody({ ...s, uid: `o${i}` }))).join("")}
-  <path fill="#4b5070" d="${left(f.sansBold, isDemo(login) ? "Sample passport on Upstream" : "Every stamp can be checked on Upstream", 22, 482, 556)}"/></svg>`;
+  <path fill="#4b5070" d="${left(f.sansBold, isDemo(login) ? "Sample passport on Open Pass" : "Every stamp can be checked on Open Pass", 22, 482, 556)}"/></svg>`;
 }
 
 export function stampOg(o: StampInput & { login: string }): string {

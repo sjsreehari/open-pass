@@ -5,17 +5,16 @@ import opentype from "opentype.js";
 import sharp from "sharp";
 import ts from "typescript";
 
-// logo.ts needs one small helper, so it is loaded without a bundler
-const src = readFileSync("src/lib/logo.ts", "utf8").replace(/^import .*$/m, "const r2 = (n: number) => Math.round(n * 100) / 100;");
-const js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { markBody, BRAND_INK } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
+// loaded without a bundler
+const js = ts.transpileModule(readFileSync("src/lib/logo.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const { markBody, MARK_INK, MARK_ON_PURPLE } = await import(`data:text/javascript;base64,${Buffer.from(js).toString("base64")}`);
 
 const svg = (body, box = "0 0 64 64") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${body}</svg>`;
 const png = (s, size) => sharp(Buffer.from(s), { density: Math.min(2400, (72 * size) / 64 * 4) }).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
 
-const mark = svg(markBody(BRAND_INK));
+const mark = svg(markBody());
 // phones cut their own shape, so those get the colour edge to edge
-const solid = (scale) => svg(`<rect width="64" height="64" fill="${BRAND_INK.seal}"/><g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${markBody(BRAND_INK, false)}</g>`);
+const solid = (scale) => svg(`<rect width="64" height="64" fill="${MARK_INK.hex}"/><g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${markBody(MARK_ON_PURPLE)}</g>`);
 
 /** An .ico holding PNGs. */
 const ico = (images) => {
@@ -40,9 +39,9 @@ mkdirSync("public/brand", { recursive: true });
 writeFileSync("src/app/icon.svg", mark);
 writeFileSync("public/brand/logo.svg", mark);
 writeFileSync("src/app/favicon.ico", ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, buf: await png(mark, size) })))));
-writeFileSync("src/app/apple-icon.png", await png(solid(1.12), 180));
+writeFileSync("src/app/apple-icon.png", await png(solid(0.66), 180));
 for (const size of [192, 512]) writeFileSync(`public/brand/icon-${size}.png`, await png(mark, size));
-writeFileSync("public/brand/icon-maskable.png", await png(solid(0.92), 512));
+writeFileSync("public/brand/icon-maskable.png", await png(solid(0.56), 512));
 writeFileSync("public/brand/logo.png", await png(mark, 1024));
 
 // The picture shown when a link to the site is posted, and at the top of the repository
@@ -53,7 +52,7 @@ async function card(file, w, h) {
   const left = 72, top = h / 2;
   const art = await sharp("public/art/open.webp").resize({ width: 712 }).toBuffer({ resolveWithObject: true });
   const base = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#f6f8fa"/></svg>`);
-  const front = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g transform="translate(${left - 4} ${top - 226}) scale(1.06)">${markBody(BRAND_INK)}</g>${words(heavy, "Upstream", 40, left + 80, top - 178, "#0d1117", -0.03)}
+  const front = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><g transform="translate(${left - 4} ${top - 226}) scale(1.06)">${markBody()}</g>${words(heavy, "Open Pass", 40, left + 80, top - 178, "#0d1117", -0.03)}
     ${["Your open", "source", "passport"].map((l, i) => words(heavy, l, 80, left - 4, top - 48 + i * 78, "#0d1117", -0.03)).join("")}
     ${words(medium, "GitHub README badges from the", 27, left, top + 178, "#59636e")}${words(medium, "pull requests other projects merged", 27, left, top + 214, "#59636e")}</svg>`;
   await sharp(base).composite([{ input: art.data, left: w - 706, top: Math.round((h - art.info.height) / 2) + 6 }]).toBuffer()

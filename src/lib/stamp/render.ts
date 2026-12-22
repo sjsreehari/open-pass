@@ -172,6 +172,6 @@ export function tileBody(o: StampInput & { login: string }, stamp = true): strin
 }
 
 export function tileSvg(o: StampInput & { login: string }, width = 160): string {
-  const t = esc(`@${o.login}. ${stampTitle(o)}. ${o.sample ? "Sample, not a real contributor" : "Verify on Upstream"}.`);
+  const t = esc(`@${o.login}. ${stampTitle(o)}. ${o.sample ? "Sample, not a real contributor" : "Verify on Open Pass"}.`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round((width * TILE.h) / TILE.w)}" viewBox="0 0 ${TILE.w} ${TILE.h}" role="img" aria-label="${t}"><title>${t}</title>${tileBody(o)}</svg>`;
 }

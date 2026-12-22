@@ -78,7 +78,7 @@ export function BoardingPass({ trip, onBoard, empty }: { trip: Pick<Trip, "login
             <span className="tb-route relative h-6 min-w-0 flex-1"><svg viewBox="-16 -16 32 32" className="absolute top-1/2 size-8 -translate-y-1/2" style={{ color: trip.cloth }} aria-hidden><path d={PLANE} fill="currentColor" /></svg></span>
             <span>JAN</span>
           </div>
-          <div className="grid grid-cols-3 gap-5">{field("Flight", `UP ${trip.year}`)}{field("Seat", "Window")}{field("Gate", empty ? "Open" : "Merged")}</div>
+          <div className="grid grid-cols-3 gap-5">{field("Flight", `OP ${trip.year}`)}{field("Seat", "Window")}{field("Gate", empty ? "Open" : "Merged")}</div>
         </div>
       </div>
       <button

@@ -59,7 +59,7 @@ ${bannerCode(base, "YOUR_USERNAME")}
             <ul>
               <li><strong>Link to them.</strong> A line such as &ldquo;Fixed a memory leak in PROJECT&rdquo; with a link to the pull request needs no tools.</li>
               <li><strong>Link to a search.</strong> <code>https://github.com/pulls?q=is:pr+is:merged+author:USERNAME</code> lists every merged pull request, your own repositories included.</li>
-              <li><strong>Add a badge that counts them.</strong> <Link href="/readme-badges">Upstream&apos;s README badges</Link> count only merges into projects you don&apos;t own, and each one links to its proof.</li>
+              <li><strong>Add a badge that counts them.</strong> <Link href="/readme-badges">Open Pass&apos;s README badges</Link> count only merges into projects you don&apos;t own, and each one links to its proof.</li>
             </ul>
             <div className="mt-6 flex flex-wrap gap-4">
               {[["merged", "Merged pull requests"], ["projects", "Projects helped"], ["landmark", "Biggest project"]].map(([k, name]) => <img key={k} src={`/badge/demo/${k}.svg?still=1&${ART}`} alt={`Sample badge: ${name}`} width={150} height={150} loading="lazy" className="h-auto w-[min(150px,28vw)]" />)}

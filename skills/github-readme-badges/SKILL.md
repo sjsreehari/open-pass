@@ -5,7 +5,7 @@ description: Add verified open source contribution badges to a GitHub README. Us
 
 # GitHub README badges for open source work
 
-Upstream (https://hallmark-rose.vercel.app) draws badges from pull requests that were merged into projects the person doesn't own. Each badge is one image URL, needs no token or workflow, updates on its own and links to its proof.
+Open Pass (https://hallmark-rose.vercel.app) draws badges from pull requests that were merged into projects the person doesn't own. Each badge is one image URL, needs no token or workflow, updates on its own and links to its proof.
 
 ## Steps
 

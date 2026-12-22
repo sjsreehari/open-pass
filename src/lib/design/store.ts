@@ -13,7 +13,7 @@ const HOUR = 60 * 60 * 1000;
 
 async function fetchLimited(url: string, max: number, ms = 2500): Promise<Buffer | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "no-store", headers: { "User-Agent": "upstream-passport" } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "no-store", headers: { "User-Agent": "open-pass" } });
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > max) return null;
     // content-length can be missing or describe the compressed size, so count as it arrives
     const parts: Uint8Array[] = [];
@@ -32,8 +32,9 @@ async function fetchLimited(url: string, max: number, ms = 2500): Promise<Buffer
 async function fromGitHub(owner: string, name: string): Promise<DesignFile | null> {
   const raw = `https://raw.githubusercontent.com/${owner}`;
   // the project's own file wins over the one shared by the whole organisation
-  for (const url of [`${raw}/${name}/HEAD/.github/upstream.json`, `${raw}/.github/HEAD/upstream.json`]) {
-    const buf = await fetchLimited(url, 20_000);
+  // upstream.json is what the file was called before the project became Open Pass
+  const places = [`${name}/HEAD/.github/open-pass.json`, `${name}/HEAD/.github/upstream.json`, ".github/HEAD/open-pass.json", ".github/HEAD/upstream.json"];
+  for (const buf of await Promise.all(places.map((p) => fetchLimited(`${raw}/${p}`, 20_000)))) {
     if (!buf) continue;
     try {
       const file = parseDesign(JSON.parse(buf.toString("utf8")));

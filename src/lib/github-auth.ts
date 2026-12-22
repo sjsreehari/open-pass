@@ -28,7 +28,7 @@ function appJwt(appId: string, pem: string): string {
 async function installationToken(appId: string, pem: string, id: string): Promise<string> {
   const res = await fetch(`https://api.github.com/app/installations/${id}/access_tokens`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${appJwt(appId, pem)}`, Accept: "application/vnd.github+json", "User-Agent": "upstream-passport" },
+    headers: { Authorization: `Bearer ${appJwt(appId, pem)}`, Accept: "application/vnd.github+json", "User-Agent": "open-pass" },
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });

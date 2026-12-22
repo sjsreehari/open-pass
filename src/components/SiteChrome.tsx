@@ -1,21 +1,18 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/config";
-import { BRAND_INK, BRANCH_PATH, COMMIT, SEAL_PATH, STROKE } from "@/lib/logo";
+import { CHECK_PATH, HEX_PATH, MARK_INK, MARK_WIDTH } from "@/lib/logo";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { Cover } from "./Cover";
 import { SoundButton } from "./SoundButton";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className={`logo inline-flex items-center gap-2.5 font-semibold ${light ? "text-white" : "text-ink"}`}>
-      <svg viewBox="0 0 64 64" className="logo-mark size-9" aria-hidden>
-        <path d={SEAL_PATH} fill={BRAND_INK.seal} className="logo-seal" />
-        <g transform="translate(-1.2 .8)">
-          <path d={BRANCH_PATH} pathLength={1} fill="none" stroke={BRAND_INK.branch} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx={COMMIT.x} cy={COMMIT.y} r={COMMIT.r} fill={BRAND_INK.commit} />
-        </g>
+    <Link href="/" className={`logo inline-flex items-center gap-2 sm:gap-2.5 font-semibold ${light ? "text-white" : "text-ink"}`}>
+      <svg viewBox="0 0 64 64" className="size-9" fill="none" strokeWidth={MARK_WIDTH} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={HEX_PATH} stroke={MARK_INK.hex} />
+        <path d={CHECK_PATH} stroke={MARK_INK.check} pathLength={1} className="logo-check" />
       </svg>
-      <span className="display text-[21px] leading-none">{BRAND}</span>
+      <span className="display whitespace-nowrap text-[18px] leading-none sm:text-[21px]">{BRAND}</span>
     </Link>
   );
 }
@@ -23,12 +20,12 @@ export function Logo({ light = false }: { light?: boolean }) {
 export function SiteHeader({ light = false, sound = false }: { light?: boolean; sound?: boolean }) {
   const hover = light ? "hover:text-white" : "hover:text-cover";
   return (
-    <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
+    <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-8">
       <Logo light={light} />
-      <nav className={`flex items-center gap-4 whitespace-nowrap text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
+      <nav className={`flex items-center gap-3 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
         <Link href="/how-it-works" className={`hidden md:inline ${hover}`}>How it works</Link>
         <Link href="/readme-badges" className={hover}><span className="hidden sm:inline">README badges</span><span className="sm:hidden">Badges</span></Link>
-        <Link href="/travel-back" className={hover}>Travel Back</Link>
+        <Link href="/travel-back" className={`max-[350px]:hidden ${hover}`}>Travel Back</Link>
         <Link href="/studio" className={`hidden md:inline ${hover}`}>For maintainers</Link>
         <Link href="/verify" className={`hidden sm:inline ${hover}`}>Verify</Link>
         {sound && <SoundButton />}
@@ -39,7 +36,7 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
 
 const FOOT: [string, [string, string][]][] = [
   ["Your work", [["/readme-badges", "GitHub README badges"], ["/github-profile-readme", "Profile README guide"], ["/travel-back", `Travel Back ${TRAVEL_YEAR}`], ["/@demo", "Sample passport"]]],
-  ["Trust", [["/how-it-works", "How it works"], ["/verify", "Verify a stamp"], ["/.well-known/upstream-keys.json", "Public signing key"]]],
+  ["Trust", [["/how-it-works", "How it works"], ["/verify", "Verify a stamp"], ["/.well-known/open-pass-keys.json", "Public signing key"]]],
   ["Build", [["/studio", "Stamps for maintainers"], ["/llms.txt", "For AI assistants"]]],
 ];
 

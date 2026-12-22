@@ -15,7 +15,7 @@ import { ART } from "@/lib/config";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 
 export const metadata = pageMeta({
-  title: "Open source passport and GitHub README badges | Upstream",
+  title: "Open source passport and GitHub README badges | Open Pass",
   description: "Turn the pull requests other projects merged into GitHub README badges, stamps and an open source passport. Free, no sign-in, for any GitHub username.",
   path: "/",
   whole: true,

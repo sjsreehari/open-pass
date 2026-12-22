@@ -27,6 +27,7 @@ export function publicJwks() {
   return { keys: [{ ...jwk, kid, alg: "EdDSA", use: "sig" }] };
 }
 
+// keeps the first name of the project, so credentials signed before still check out
 export const PROOF_TYPE = "upstream-ed25519-jcs-v1";
 
 export type Credential = Record<string, unknown> & {
@@ -114,7 +115,7 @@ function signDoc(doc: Record<string, unknown>, created: string): Credential {
     ...doc,
     proof: {
       type: PROOF_TYPE,
-      verificationMethod: `${appUrl()}/.well-known/upstream-keys.json#${kid}`,
+      verificationMethod: `${appUrl()}/.well-known/open-pass-keys.json#${kid}`,
       created,
       proofValue: sig.toString("base64url"),
     },

@@ -15,7 +15,7 @@ const f = fonts;
 /** The address printed on pictures. Never the one of a computer they were tried on. */
 export const host = () => {
   const h = new URL(appUrl()).host;
-  return /^localhost/.test(h) ? BRAND.toLowerCase() : h;
+  return /^localhost/.test(h) ? BRAND.toLowerCase().replace(" ", "-") : h;
 };
 export const right = (font: Font, text: string, size: number, x: number, y: number, tr = 0) => left(font, text, size, x - measure(font, text, size, tr), y, tr);
 

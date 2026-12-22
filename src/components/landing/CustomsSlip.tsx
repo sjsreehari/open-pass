@@ -39,7 +39,7 @@ export function CustomsSlip() {
   return (
     <div ref={ref} className="receipt relative mx-auto w-full max-w-[360px] px-7 pt-8 pb-10 font-mono text-[13px] text-[#232430]">
       <div className="text-center">
-        <div className="text-[15px] font-semibold">UPSTREAM CUSTOMS</div>
+        <div className="text-[15px] font-semibold">OPEN PASS CUSTOMS</div>
         <div className="mt-0.5 text-[11px] text-[#6b6e80]">Stamp check · tidewater/tide · PR 4410</div>
       </div>
       <div className="my-4 border-t border-dashed border-[#9a9cab]" />

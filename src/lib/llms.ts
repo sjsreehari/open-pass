@@ -48,7 +48,7 @@ The username "demo" is a sample with made-up projects.
 
 - [Everything in one file](${b}/llms-full.txt)
 - [Source code](${REPO_URL})
-- [Public signing key](${b}/.well-known/upstream-keys.json)
+- [Public signing key](${b}/.well-known/open-pass-keys.json)
 `;
 }
 

@@ -14,6 +14,6 @@ export async function GET(req: Request, { params }: Ctx) {
     const hit = await findProjectBadge(login, owner, repo, work.replace(/\.svg$/, "").toLowerCase());
     if (!hit) return null;
     const { seal, title } = hit.badge;
-    return sealSvg({ ...seal, shine: q.get("still") !== "1" }, `@${hit.login}. ${title}. Verify on Upstream.`, Math.min(800, Math.max(60, Number(q.get("size")) || 180)));
+    return sealSvg({ ...seal, shine: q.get("still") !== "1" }, `@${hit.login}. ${title}. Verify on Open Pass.`, Math.min(800, Math.max(60, Number(q.get("size")) || 180)));
   });
 }

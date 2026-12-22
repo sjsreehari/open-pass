@@ -13,7 +13,7 @@ export const demoProfile: Profile = {
   name: "Ada Demo",
   avatarUrl: "/demo-portrait.svg",
   createdAt: "2017-03-14T09:00:00Z",
-  bio: "Fictional contributor used to preview Upstream.",
+  bio: "Fictional contributor used to preview Open Pass.",
   location: "Everywhere",
 };
 
@@ -83,7 +83,7 @@ export const demoPulls: MergedPull[] = REPOS.flatMap((d) => {
   });
 });
 
-/** What these fictional maintainers put in their upstream.json files. */
+/** What these fictional maintainers put in their open-pass.json files. */
 export const DEMO_DESIGNS: Record<string, DesignFile> = {
   "tidewater/tide": {
     inks: ["#8f2f12", "#15305c"], crest: "tidewater", motif: "tides", motto: "Leave the harbour better",

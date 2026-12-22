@@ -51,6 +51,6 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Do private or work contributions count?", a: "No. Only public repositories are read, so nothing private can show up." },
   { q: "How is this different from GitHub's stats cards and achievements?", a: "Most stats cards add up everything in your account, including commits to your own repositories. GitHub's achievements stay on your GitHub profile. These badges count only work that another project accepted, can go in any README, and link to the pull requests behind them." },
   { q: "Can someone fake a badge?", a: "Anyone can copy a picture, so every badge links to a page that reads the record again. Stamps also come as a credential signed with a public key, which you can check yourself on the Verify page." },
-  { q: "I maintain a project. Can I design our stamps?", a: "Yes. Pick inks, a crest, shapes and words in the studio, then commit the file it makes as .github/upstream.json. Only people who can push to the repository can change it." },
+  { q: "I maintain a project. Can I design our stamps?", a: "Yes. Pick inks, a crest, shapes and words in the studio, then commit the file it makes as .github/open-pass.json. Only people who can push to the repository can change it." },
   { q: "What do you store about me?", a: "Very little. The username and merge count of an opened passport are kept for the running total on the home page. There are no accounts, email addresses or tokens, and visitors' addresses are scrambled and forgotten within the hour." },
 ];
