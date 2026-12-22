@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { clothKey, coverStyle, HOLDER } from "./cover";
-import boxes from "./insta.json";
+import measured from "./insta.json";
 import { memo } from "./memo";
 import { r2 } from "./rand";
 import { fonts, lineText } from "./stamp/glyphs";
 import { fit } from "./stamp/render";
+
+/** Where things are in each photo, in its own pixels. */
+export const boxes = measured;
 
 // Real photos (Blender, from straight above) for the share pictures. The camera
 // is flat, so names, visas and stamps are printed on by plain placement.
@@ -15,7 +18,7 @@ import { fit } from "./stamp/render";
 const DIR = path.join(process.cwd(), "assets", "insta");
 
 /** The SVG renderer can't read WebP, so photos are kept small on disk and unpacked once. */
-const photo = (name: string) =>
+export const photo = (name: string) =>
   memo(`insta:${name}`, 24 * 60 * 60 * 1000, async () => {
     const buf = await sharp(readFileSync(path.join(DIR, `${name}.webp`))).png({ compressionLevel: 2 }).toBuffer();
     return `data:image/png;base64,${buf.toString("base64")}`;

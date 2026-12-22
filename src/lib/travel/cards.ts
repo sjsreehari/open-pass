@@ -1,11 +1,11 @@
 import "server-only";
-import { frame, head, path, say, shout, type Frame } from "../canvas";
+import { engraving, frame, head, path, say, shout, type Frame } from "../canvas";
 import { loadVisa, stampInput, visaInput } from "../documents";
 import { getBrand } from "../design/store";
 import { FORMATS, type Format } from "../formats";
 import { COVER_RATIO, openPhoto, passportPhoto, thingPhoto, type Thing } from "../insta";
 import { r2 } from "../rand";
-import { crest, rosette } from "../stamp/crest";
+import { crest } from "../stamp/crest";
 import { fonts, lineText, measure } from "../stamp/glyphs";
 import { esc, fit, stampBody } from "../stamp/render";
 import { left, visaBody } from "../visa/render";
@@ -22,12 +22,6 @@ type Draw = (t: Trip, c: Ink, F: Frame) => Promise<string>;
 const into = (t: Trip) => many(t.stops.length, "project");
 const prs = (n: number) => (n === 1 ? "pull request" : "pull requests");
 const col = (F: Frame) => (F.wide ? F.w * 0.5 - F.pad : F.w - F.pad * 2);
-
-/** The fine line-work of a banknote, in the background's own colour, so no picture has an empty corner. */
-const engraving = (seed: string, c: Ink, F: Frame) => {
-  const at = F.wide ? [[F.w * 0.74, F.h * 0.5, 470]] : [[F.w * 0.97, F.h * 0.12, 560], [F.w * 0.08, F.h * 0.8, 760]];
-  return `<g fill="none" stroke="${c.ink}" stroke-opacity="${c.ink === "#ffffff" ? 0.17 : 0.13}" stroke-width="${F.wide ? 1.4 : 2.2}">${at.map(([x, y, r], i) => `<path d="${rosette(`${seed}${i}`, x, y, r, 13)}"/>`).join("")}</g>`;
-};
 
 // ── Passport: the number, and whose it is ──
 const passport: Draw = async (t, c, F) => {

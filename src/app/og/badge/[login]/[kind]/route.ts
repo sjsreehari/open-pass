@@ -14,6 +14,6 @@ export async function GET(_req: Request, { params }: Ctx) {
     const p = await loadPassport(login);
     const one = kind === "all" ? null : (await careerBadges(login)).find((b) => b.kind === kind && b.earned);
     const poster = one ? careerPoster(p.profile.login, one) : await passportPoster(p);
-    return { buf: await drawn("og-badge", poster, () => toPoster(posterSvg(poster, "linkedin"))), type: "image/png" as const };
+    return { buf: await drawn("og-badge3", poster, async () => toPoster(await posterSvg(poster, "linkedin"))), type: "image/png" as const };
   });
 }

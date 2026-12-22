@@ -1,5 +1,6 @@
 import "server-only";
-import { appUrl, BRAND } from "./config";
+import { host } from "./canvas";
+import { BRAND } from "./config";
 import { mix } from "./design/schema";
 import { FORMATS, type Format } from "./formats";
 import { block, place, svgDoc, type Hero } from "./poster";
@@ -37,11 +38,6 @@ function backdrop(w: number, h: number, inks: [string, string], seed: string, su
   return `<defs><radialGradient id="bs"><stop offset="0" stop-color="${bright}" stop-opacity=".5"/><stop offset="1" stop-color="${base}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${w}" height="${h}" fill="${base}"/>${tiles}<circle cx="${sun.x}" cy="${sun.y}" r="${sun.r * 1.7}" fill="url(#bs)"/>`;
 }
-
-const host = () => {
-  const h = new URL(appUrl()).host;
-  return /^localhost/.test(h) ? BRAND.toLowerCase() : h;
-};
 
 const mark = (x: number, y: number, s: number, c: string) =>
   `<g transform="translate(${x} ${y}) scale(${s / 32})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="14" stroke-width="2.4"/><circle cx="16" cy="16" r="10.5" stroke-width="1" stroke-dasharray=".1 2.6"/><path d="M16 22V10m0 0l-5 5m5-5l5 5" stroke-width="2.6"/></g>`;

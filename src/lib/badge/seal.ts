@@ -137,8 +137,12 @@ function layout(shape: Shape, big?: boolean) {
   return { ...g, crest: b.crest, band: [b.band, g.band[1]] as [number, number], date: b.date, over: b.foot, name: b.band - 8, nameMax: cap / 0.7 };
 }
 
-/** Everything inside a 400x412 box, without the outer <svg>. */
-export function sealBody(o: SealInput): string {
+/** What a photographed medal needs to know: its metal from dark to bright, and the drawing's own frame of reference. */
+export const metalOf = (r: Rank) => [mix(DEEP[r], "#000000", 0.35), METAL[r][4], METAL[r][2], METAL[r][5], METAL[r][1], mix(METAL[r][3], "#ffffff", 0.35)];
+export const outlineOf = (shape: Shape, inset: number) => ({ d: GEOMETRY[shape].path(inset), lean: GEOMETRY[shape].lean ? ` transform="translate(${r2(-C * Math.tan((GEOMETRY[shape].lean! * Math.PI) / 180))} 0) skewX(${GEOMETRY[shape].lean})"` : "" });
+
+/** Everything inside a 400x412 box, without the outer <svg>. `mounted`: only what sits inside a real metal rim, on the 320 canvas. */
+export function sealBody(o: SealInput, mounted = false): string {
   const { shape, rank, inks: [ink, ink2] } = o;
   const g = layout(shape, o.big), f = fonts;
   const id = `b${hash(`${o.over}/${o.name}/${o.ribbon}`).toString(36)}${rank}${o.uid ?? ""}`;
@@ -202,7 +206,7 @@ export function sealBody(o: SealInput): string {
   const lean = g.lean ? ` transform="translate(${r2(-C * Math.tan((g.lean * Math.PI) / 180))} 0) skewX(${g.lean})"` : "";
   const notch = rank >= 2 && !g.ring ? `<path d="${g.path(5)}" fill="none" stroke="${deep}" stroke-width="2.600" stroke-dasharray=".1 6.500" stroke-linecap="round" opacity=".5"/>` : "";
 
-  return `<defs>
+  const defs = `<defs>
     <linearGradient id="${id}m" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="300" y2="330">${METAL[rank].map((c, i, a) => `<stop offset="${r2(i / (a.length - 1))}" stop-color="${c}"/>`).join("")}</linearGradient>
     <radialGradient id="${id}e" gradientUnits="userSpaceOnUse" cx="130" cy="70" r="250">${enamel.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join("")}</radialGradient>
     <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
@@ -210,20 +214,33 @@ export function sealBody(o: SealInput): string {
     ${rank === 6 ? `<radialGradient id="${id}h"><stop offset=".55" stop-color="#b79bff" stop-opacity=".75"/><stop offset=".8" stop-color="#7fe0ff" stop-opacity=".35"/><stop offset="1" stop-color="#ff9ccf" stop-opacity="0"/></radialGradient>` : ""}
     <filter id="${id}d" x="-20" y="-20" width="380" height="390" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="5"/></filter>
     <clipPath id="${id}i"><path d="${g.path(rim)}"/></clipPath><clipPath id="${id}o"><path d="${g.path(-3)}"/></clipPath>
-  </defs>
+  </defs>`;
+  const enamelled = `<path d="${g.path(mounted ? rim - 3 : rim)}" fill="url(#${id}e)"/>
+      <g clip-path="url(#${id}i)"><path d="${field(o.field, mx, my)}" fill="none" stroke="${METAL[rank][1]}" stroke-width="1" opacity="${rank === 1 ? 0.13 : 0.2}"/>${rank >= 3 ? `<path d="${rosette(o.over + o.name, mx, my, 128, 7)}" fill="none" stroke="${METAL[rank][1]}" stroke-width=".7" opacity=".3"/>` : ""}
+        <path d="M-10 -10H330V${my + 18}Q160 ${my + 74} -10 ${my + 18}Z" fill="url(#${id}g)" opacity=".55"/></g>`;
+  const middle = `<circle cx="${mx}" cy="${my}" r="${mr + 5}" fill="${mix(ink, "#03040f", 0.55)}" stroke="${metal}" stroke-width="2.200"/>
+      ${medal}`;
+  const words = `<path fill="#03040f" opacity=".45" transform="translate(0 2.200)" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/><path fill="${bright}" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/>
+      <path fill="${bright}" d="${linePath}"/>`;
+  if (mounted) {
+    // the rim stands above the enamel, and the ribbon and stars above the rim: each throws a shadow down and to the right
+    const raised = (body: string) => `<g transform="translate(3.500 4.500)" opacity=".5" filter="url(#${id}b)">${body}</g>${body}`;
+    return `${defs}<defs><filter id="${id}b" x="-40" y="0" width="400" height="330" filterUnits="userSpaceOnUse"><feColorMatrix values="0 0 0 0 .01  0 0 0 0 .01  0 0 0 0 .04  0 0 0 1 0"/><feGaussianBlur stdDeviation="2.200"/></filter><filter id="${id}w" x="-20" y="-20" width="360" height="360" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="4"/></filter></defs>
+    <g${lean}>${enamelled}<g clip-path="url(#${id}i)"><path d="${g.path(rim - 5)}" transform="translate(3 4)" fill="none" stroke="#02030c" stroke-width="11" opacity=".55" filter="url(#${id}w)"/></g>
+      ${middle}${g.ring ? `<path fill="#fff" opacity=".45" transform="translate(.8 1.100)" d="${ownerPath}"/>` : ""}<path fill="${g.ring ? deep : METAL[rank][1]}" d="${ownerPath}"/>
+      ${words}${winged ? raised(ribbon) : ribbon}${ribbonWords}</g>${raised(plate)}`;
+  }
+
+  return `${defs}
   <g transform="translate(40 ${side || shape === "oval" ? 38 : 34})">
     ${trim}
     <g${lean}><path d="${g.path(-2)}" transform="translate(0 8)" fill="#05061a" opacity=".34" filter="url(#${id}d)"/>
       <path d="${g.path(-5)}" fill="${deep}"/><path d="${g.path(-3)}" fill="${metal}"/>${notch}
-      <path d="${g.path(rim - 3)}" fill="${deep}"/><path d="${g.path(rim)}" fill="url(#${id}e)"/>
-      <g clip-path="url(#${id}i)"><path d="${field(o.field, mx, my)}" fill="none" stroke="${METAL[rank][1]}" stroke-width="1" opacity="${rank === 1 ? 0.13 : 0.2}"/>${rank >= 3 ? `<path d="${rosette(o.over + o.name, mx, my, 128, 7)}" fill="none" stroke="${METAL[rank][1]}" stroke-width=".7" opacity=".3"/>` : ""}
-        <path d="M-10 -10H330V${my + 18}Q160 ${my + 74} -10 ${my + 18}Z" fill="url(#${id}g)" opacity=".55"/></g>
+      <path d="${g.path(rim - 3)}" fill="${deep}"/>${enamelled}
       <path d="${g.path(rim + 4)}" fill="none" stroke="${metal}" stroke-width="1.5" opacity=".85"/>
-      <circle cx="${mx}" cy="${my}" r="${mr + 5}" fill="${mix(ink, "#03040f", 0.55)}" stroke="${metal}" stroke-width="2.200"/>
-      ${medal}
+      ${middle}
       <path fill="${g.ring ? deep : METAL[rank][1]}" d="${ownerPath}"/>
-      <path fill="#03040f" opacity=".45" transform="translate(0 2.200)" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/><path fill="${bright}" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/>
-      <path fill="${bright}" d="${linePath}"/>
+      ${words}
       ${ribbon}${ribbonWords}
       ${o.shine === false ? "" : `<g clip-path="url(#${id}o)"><rect class="gl" x="-190" y="-20" width="110" height="360" fill="url(#${id}s)" transform="skewX(-18)"/></g>`}
     </g>

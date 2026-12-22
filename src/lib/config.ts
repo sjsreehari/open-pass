@@ -19,4 +19,4 @@ export function isValidLogin(s: string): boolean {
 }
 
 /** Browsers keep a drawing for an hour. Raise this when a drawing changes, and our own pages show the new one at once. */
-export const ART = "v=2";
+export const ART = "v=3";

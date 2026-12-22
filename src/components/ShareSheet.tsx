@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- the exact picture that gets shared */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ART } from "@/lib/config";
 import { FORMATS, type Format } from "@/lib/formats";
 
 export type Shareable = {
@@ -59,7 +60,7 @@ async function toInstagram(files: File[], caption: string): Promise<"sent" | "cl
 export function InstaButton({ item, shape, className }: { item: Shareable; shape: "story" | "post"; className: string }) {
   const [open, setOpen] = useState(false);
   const [got, setGot] = useState<{ src: string; file: File } | null>(null);
-  const src = `${item.image}/${shape}.png`, name = `${item.name}-${shape}.png`;
+  const src = `${item.image}/${shape}.png?${ART}`, name = `${item.name}-${shape}.png`;
   useEffect(() => {
     if (!coarse()) return;
     let live = true;
@@ -87,7 +88,7 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState("");
   const file = files[format], instagram = format === "story" || format === "post";
-  const src = `${item.image}/${format}.png`;
+  const src = `${item.image}/${format}.png?${ART}`;
   const has = !!file;
 
   useEffect(() => {
@@ -132,7 +133,7 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
     if (!set) {
       setAll("busy");
       try {
-        set = await Promise.all(item.set.map((image, i) => grab(`${image}/${format}.png`, `${item.name.replace(/-[a-z]+$/, "")}-${format}-${i + 1}.png`)));
+        set = await Promise.all(item.set.map((image, i) => grab(`${image}/${format}.png?${ART}`, `${item.name.replace(/-[a-z]+$/, "")}-${format}-${i + 1}.png`)));
       } catch {
         setAll(null);
         return setNote("Couldn't draw all of them. Try again.");

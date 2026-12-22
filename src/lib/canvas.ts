@@ -1,7 +1,8 @@
 import "server-only";
-import { appUrl } from "./config";
+import { appUrl, BRAND } from "./config";
 import { FORMATS, type Format } from "./formats";
 import type { Ink } from "./travel/looks";
+import { rosette } from "./stamp/crest";
 import { fonts, measure } from "./stamp/glyphs";
 import { fit } from "./stamp/render";
 import { left } from "./visa/render";
@@ -11,7 +12,11 @@ import { left } from "./visa/render";
 
 export type Font = (typeof fonts)["wide"];
 const f = fonts;
-const host = () => new URL(appUrl()).host;
+/** The address printed on pictures. Never the one of a computer they were tried on. */
+export const host = () => {
+  const h = new URL(appUrl()).host;
+  return /^localhost/.test(h) ? BRAND.toLowerCase() : h;
+};
 export const right = (font: Font, text: string, size: number, x: number, y: number, tr = 0) => left(font, text, size, x - measure(font, text, size, tr), y, tr);
 
 /** top, bottom: where words may go. pad: the margin. */
@@ -48,3 +53,8 @@ export function say(lines: string[], fill: string, x: number, y: number, w: numb
   return { svg: path(fill, lines.map((l, i) => left(f.sansHeavy, fit(f.sansHeavy, l, w, size, size, -size * 0.02).text, size, x, y + size * 0.76 + i * size * 1.06, -size * 0.02)).join("")), y: y + size * 0.76 + (lines.length - 1) * size * 1.06 + size * 0.2 };
 }
 
+/** The fine line-work of a banknote, in the background's own colour, so no picture has an empty corner. */
+export const engraving = (seed: string, c: Ink, F: Frame) => {
+  const at = F.wide ? [[F.w * 0.74, F.h * 0.5, 470]] : [[F.w * 0.97, F.h * 0.12, 560], [F.w * 0.08, F.h * 0.8, 760]];
+  return `<g fill="none" stroke="${c.ink}" stroke-opacity="${c.ink === "#ffffff" ? 0.17 : 0.13}" stroke-width="${F.wide ? 1.4 : 2.2}">${at.map(([x, y, r], i) => `<path d="${rosette(`${seed}${i}`, x, y, r, 13)}"/>`).join("")}</g>`;
+};

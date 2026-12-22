@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { careerBadges, findProjectBadge } from "@/lib/badge/badges";
 import { isValidLogin, REPO_PART_RE } from "@/lib/config";
-import { drawn, findStamp, loadPassport, loadVisa, visaInput } from "@/lib/documents";
+import { drawn, findStamp, loadPassport, loadVisa, stampInput, visaInput } from "@/lib/documents";
 import { isFormat } from "@/lib/formats";
 import { badgePoster, careerPoster, passportPoster, posterSvg, stampPoster, toPoster, visaPoster, type Poster } from "@/lib/poster";
 import type { Night } from "@/lib/poster-night";
@@ -26,7 +26,10 @@ async function subject(login: string, what: string[]): Promise<Poster | Night | 
   if (!a || !b || !REPO_PART_RE.test(a) || !REPO_PART_RE.test(b)) return null;
   if (type === "visa" && what.length === 3) {
     const hit = await loadVisa(login, a, b);
-    return hit && visaPoster(await visaInput(hit.passport.profile.login, hit.visa));
+    if (!hit) return null;
+    const who = hit.passport.profile.login;
+    const [v, stamps] = await Promise.all([visaInput(who, hit.visa), Promise.all(hit.visa.work.slice(0, 3).map((w) => stampInput(who, hit.visa, w)))]);
+    return visaPoster(v, stamps);
   }
   if (what.length !== 4 || !isKind(c)) return null;
   if (type === "badge") {
@@ -52,8 +55,8 @@ export async function GET(_req: Request, { params }: Ctx) {
     if (!isValidLogin(login) || !isFormat(format)) return null;
     const poster = await subject(login, what);
     if (!poster) return null;
-    const png = await drawn(`share:${what.join("/")}:${format}`, poster, () => toPoster(posterSvg(poster, format)));
+    const png = await drawn(`share6:${what.join("/")}:${format}`, poster, async () => toPoster(await posterSvg(poster, format)));
     if (!small) return { buf: png, type: "image/png" as const };
-    return { buf: await drawn(`sharewebp:${what.join("/")}:${format}`, poster, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
+    return { buf: await drawn(`sharewebp6:${what.join("/")}:${format}`, poster, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
   });
 }
