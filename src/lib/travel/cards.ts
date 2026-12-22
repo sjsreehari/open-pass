@@ -1,167 +1,203 @@
 import "server-only";
-import { appUrl } from "../config";
+import { frame, head, path, say, shout, type Frame } from "../canvas";
+import { loadVisa, stampInput, visaInput } from "../documents";
+import { getBrand } from "../design/store";
 import { FORMATS, type Format } from "../formats";
-import { compact } from "../passport";
-import { hash, r2, rng } from "../rand";
+import { COVER_RATIO, openPhoto, passportPhoto, thingPhoto, type Thing } from "../insta";
+import { r2 } from "../rand";
 import { crest } from "../stamp/crest";
 import { fonts, lineText, measure } from "../stamp/glyphs";
-import { esc, fit } from "../stamp/render";
-import { left } from "../visa/render";
+import { esc, fit, stampBody } from "../stamp/render";
+import { left, visaBody } from "../visa/render";
 import { PALETTE, STYLE_LABEL, type CardColour, type CardStyle, type Ink } from "./looks";
-import { MONTHS, num, type Trip } from "./trip";
+import { many, MONTHS, num, type Stop, type Trip } from "./trip";
 
-// Year cards: the one picture people post. Four layouts in five colours, all
-// drawn from the same trip. Text stays clear of the top and bottom strips that
-// Instagram covers with its own buttons.
+// Year cards: the pictures people post. Five layouts, one idea each, every one
+// set for tall and for wide canvases.
 
-export { isLook, STYLE_LABEL } from "./looks";
-
-const W = 1080, H = 1920, X = 84, R = W - 84;
 const f = fonts;
-const host = () => appUrl().replace(/^https?:\/\//, "");
-const right = (font: typeof f.heavy, text: string, size: number, x: number, y: number, tr = 0) => left(font, text, size, x - measure(font, text, size, tr), y, tr);
 
-function facts(t: Trip) {
-  const fresh = t.stops.filter((s) => s.isNew).length;
-  return {
-    merges: num(t.merges),
-    projects: String(t.stops.length),
-    fresh,
-    lines: compact(t.added + t.removed),
-    month: MONTHS[t.busiest],
-    top: t.top.name,
-    topCount: t.top.count,
-    type: t.type.name.replace(/^The /, ""),
-    did: t.bags[0]?.did ?? `${num(t.merges)} merges`,
-    growth: t.before ? Math.round(((t.merges - t.before) / t.before) * 100) : null,
+type Draw = (t: Trip, c: Ink, F: Frame) => Promise<string>;
+
+const into = (t: Trip) => many(t.stops.length, "project");
+const prs = (n: number) => (n === 1 ? "pull request" : "pull requests");
+const col = (F: Frame) => (F.wide ? F.w * 0.5 - F.pad : F.w - F.pad * 2);
+
+// ── Passport: the number, and whose it is ──
+const passport: Draw = async (t, c, F) => {
+  const h = head(t.login, t.sample, c, F);
+  if (F.wide) {
+    const n = shout(num(t.merges), c.accent, F.pad, 190, col(F), 210);
+    const l = say([`${prs(t.merges)} merged`, `into ${into(t)}`, `in ${t.year}`], c.ink, F.pad, n.y + 30, col(F), 46);
+    return h.svg + n.svg + l.svg + (await passportPhoto(t.login, F.w - 452, 108, 340, 7));
+  }
+  const n = shout(num(t.merges), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 400 : 330);
+  const l = say([`${prs(t.merges)} merged into`, `${into(t)} in ${t.year}`], c.ink, F.pad, n.y + 36, col(F), 66);
+  // as large as fits, running off the bottom but keeping the name in view
+  const y = l.y + 62, room = (F.story ? F.bottom + 40 : F.h - 24) - y, cw = Math.min(F.story ? 700 : 640, room / (COVER_RATIO * 0.9));
+  return h.svg + n.svg + l.svg + (await passportPhoto(t.login, (F.w - cw) / 2 + 20, y, cw, -6));
+};
+
+// ── Projects: the number over everyone who said yes ──
+const byMerges = (t: Trip) => [...t.stops].sort((a, b) => b.count - a.count || b.stars - a.stars);
+
+async function logos(t: Trip, x: number, y: number, w: number, h: number, most: number, gap: number) {
+  const seen = new Set<string>();
+  const all = byMerges(t).filter((s) => !seen.has(s.owner) && seen.add(s.owner));
+  // the grid that covers most of the space; a short last row is fine, an empty one isn't
+  let best = { cols: 1, rows: 1, size: 0, score: 0 };
+  for (let cols = 1; cols <= 6; cols++) for (let rows = 1; rows <= 6; rows++) {
+    const n = Math.min(cols * rows, most, all.length), size = Math.min((w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows);
+    if (cols * (rows - 1) >= n) continue;
+    const score = n * size * size * (n === cols * rows ? 1.1 : 1) * (1 + n * 0.03);
+    if (score > best.score) best = { cols, rows, size, score };
+  }
+  const { cols, rows, size } = best, shown = all.slice(0, Math.min(most, cols * rows));
+  const tile = async (s: Stop, i: number) => {
+    const { logo } = t.sample ? { logo: null } : await getBrand(s.owner, s.avatar, 320);
+    const tx = x + (i % cols) * (size + gap), ty = y + Math.floor(i / cols) * (size + gap), rad = size * 0.2;
+    const art = logo
+      ? `<image x="${r2(tx)}" y="${r2(ty)}" width="${r2(size)}" height="${r2(size)}" href="${logo}"/>`
+      : `<rect x="${r2(tx)}" y="${r2(ty)}" width="${r2(size)}" height="${r2(size)}" fill="${s.inks[0]}"/><g fill="#fff" stroke="#fff">${crest(s.repo, tx + size / 2, ty + size / 2, size * 0.33)}</g>`;
+    return `<clipPath id="lg${i}"><rect x="${r2(tx)}" y="${r2(ty)}" width="${r2(size)}" height="${r2(size)}" rx="${r2(rad)}"/></clipPath><g clip-path="url(#lg${i})">${art}</g>`;
   };
+  return { svg: (await Promise.all(shown.map(tile))).join(""), h: rows * size + (rows - 1) * gap };
 }
 
-/** Twelve bars for the year, tallest month in the accent. */
-function months(t: Trip, x: number, y: number, w: number, h: number, ink: string, hi: string, labels: string) {
-  const max = Math.max(1, ...t.months), gap = 10, bw = (w - gap * 11) / 12;
-  return t.months.map((n, i) => {
-    const bh = Math.max(6, (n / max) * h), bx = x + i * (bw + gap);
-    return `<rect x="${r2(bx)}" y="${r2(y + h - bh)}" width="${r2(bw)}" height="${r2(bh)}" rx="6" fill="${i === t.busiest ? hi : ink}"/><path fill="${labels}" d="${lineText(f.sansBold, MONTHS[i][0], 22, bx + bw / 2, y + h + 34)}"/>`;
+const number: Draw = async (t, c, F) => {
+  const h = head(t.login, t.sample, c, F), n = t.stops.length;
+  if (F.wide) {
+    const s = shout(num(n), c.accent, F.pad, 190, col(F), 230);
+    const l = say(n === 1 ? ["project merged", `my code in ${t.year}`] : ["projects merged", `my code in ${t.year}`], c.ink, F.pad, s.y + 30, col(F), 50);
+    const x = F.w * 0.54;
+    return h.svg + s.svg + l.svg + (await logos(t, x, 110, F.w - F.pad - x, F.bottom - 110, 12, 14)).svg;
+  }
+  const s = shout(num(n), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 460 : 340);
+  const l = say(n === 1 ? ["project merged my", `code in ${t.year}`] : ["projects merged my", `code in ${t.year}`], c.ink, F.pad, s.y + 36, col(F), 78);
+  const y = l.y + 56, g = await logos(t, F.pad, y, col(F), F.bottom - y, F.story ? 16 : 12, 20);
+  return h.svg + s.svg + l.svg + g.svg;
+};
+
+// ── Stamps: their own page, printed from the real thing ──
+const SPOTS = [[24, 26, 318, -7], [366, 78, 304, 8], [40, 356, 336, 5], [382, 416, 296, -9], [196, 676, 300, 4]];
+const stamps: Draw = async (t, c, F) => {
+  const h = head(t.login, t.sample, c, F);
+  const [owner, name] = t.top.repo.split("/");
+  const [visa, inks] = await Promise.all([
+    loadVisa(t.login, owner, name).then((v) => (v ? visaInput(t.login, v.visa) : null)),
+    Promise.all(t.stamps.slice(0, SPOTS.length).map(async (s) => {
+      const [o, r] = s.repo.split("/");
+      const v = await loadVisa(t.login, o, r), w = v?.visa.work.find((x) => x.kind === s.kind);
+      return v && w ? stampInput(t.login, v.visa, w) : null;
+    })),
+  ]);
+  const got = inks.filter((s) => s !== null);
+  // one or two stamps sit larger, in the middle of the page
+  const spots = got.length === 1 ? [[125, 230, 460, -6]] : got.length === 2 ? [[60, 90, 420, -6], [230, 520, 420, 7]] : SPOTS;
+  const page = got.map((s, i) => { const [x, y, z, a] = spots[i]; return `<g transform="rotate(${a} ${x + z / 2} ${y + z / 2})"><svg x="${x}" y="${y}" width="${z}" height="${z}" viewBox="0 0 320 320">${stampBody({ ...s, uid: `cs${i}` })}</svg></g>`; }).join("");
+  const n = t.stops.length, words = n === 1 ? ["1 project", "stamped my", "passport"] : [`${num(n)} projects`, "stamped my", "passport"];
+  const vis = visa ? visaBody({ ...visa, uid: "cv" }) : "";
+  if (F.wide) {
+    const l = say(words, c.ink, F.pad, 178, F.w - 852 - F.pad, 84);
+    const y = say([`in ${t.year}`], c.accent, F.pad, l.y + 18, F.w * 0.4, 40);
+    return h.svg + (await openPhoto(t.login, F.w - 400, 62, 356, 5, vis, page)) + l.svg + y.svg;
+  }
+  const l = say(n === 1 ? words : [words[0], "stamped my passport"], c.ink, F.pad, h.y + (F.story ? 56 : 36), col(F), 90);
+  const y = say([`in ${t.year}`], c.accent, F.pad, l.y + 10, col(F), 60);
+  const top = y.y + 74, w = Math.min(F.story ? 700 : 620, ((F.story ? F.bottom + 90 : F.h - 50) - top) / 1.41);
+  return h.svg + l.svg + y.svg + (await openPhoto(t.login, F.w - w - 60, top, w, -5, vis, page));
+};
+
+// ── Line-up: the year as a festival bill ──
+const lineup: Draw = async (t, c, F) => {
+  const h = head(t.login, t.sample, c, F), W = F.w - F.pad * 2, cx = F.w / 2;
+  const all = byMerges(t);
+  const y0 = h.y + (F.wide ? 26 : F.story ? 60 : 44), sum = F.wide ? 24 : 38;
+  const title = fit(f.wide, `Open source ${t.year}`, W, F.wide ? 58 : 110, 20, -2);
+  const from = y0 + title.size * 0.73 + (F.wide ? 38 : 84), to = F.bottom - sum - (F.wide ? 24 : 46);
+  // headliner alone, then two, then more to a line as the names get smaller
+  const plan = all.length <= 4 ? all.map(() => 1) : [1, 2, 2, 3, 3, 4, 4, 4];
+  const gapX = F.wide ? 26 : 38;
+  const rows: { names: string[]; size: number }[] = [];
+  let i = 0, max = F.wide ? 112 : 210;
+  for (const n of plan) {
+    if (i >= all.length) break;
+    const names = all.slice(i, i + n).map((s) => s.name);
+    const width = (s: number) => names.reduce((a, x) => a + measure(f.wide, x, s, -s * 0.03), 0) + gapX * (names.length - 1);
+    let size = max;
+    while (size > 14 && width(size) > W) size -= 1;
+    // too long to share a line: this one goes alone. A short bill keeps its names larger.
+    const least = (F.wide ? 0.56 : 1) * (all.length <= 6 ? 74 : 30);
+    if (size < least && names.length > 1) {
+      names.length = 1;
+      size = Math.min(max, all.length <= 6 ? 110 * (F.wide ? 0.5 : 1) : least * 1.6);
+      while (size > 12 && width(size) > W) size -= 1;
+    }
+    const tight = F.wide ? 14 : 34, used = rows.reduce((a, r) => a + r.size * 0.8 + tight, 0) + size * 0.8;
+    if (used > to - from && rows.length) break;
+    rows.push({ names, size });
+    max = size * 0.92;
+    i += names.length;
+  }
+  // spread what's there over the whole bill
+  const ink = rows.reduce((a, r) => a + r.size * 0.8, 0), air = Math.min(F.wide ? 30 : 110, (to - from - ink) / Math.max(1, rows.length - 1)), slack = Math.max(0, to - from - ink - air * (rows.length - 1)) / 2;
+  let y = from + slack;
+  const bill = rows.map((r, k) => {
+    y += r.size * 0.8;
+    const wide = r.names.map((x) => measure(f.wide, x, r.size, -r.size * 0.03));
+    let x = cx - (wide.reduce((a, b) => a + b, 0) + gapX * (r.names.length - 1)) / 2;
+    const d = r.names.map((name, j) => { const p = left(f.wide, name, r.size, x, y - r.size * 0.1, -r.size * 0.03); x += wide[j] + gapX; return p; }).join("");
+    y += air;
+    return path(k % 2 ? c.accent : c.ink, d);
   }).join("");
+  const rest = all.length - i;
+  const line = `${rest > 0 ? `and ${many(rest, "more project")}. ` : ""}${many(t.merges, "pull request")} merged.`;
+  return `${h.svg}${path(c.ink, lineText(f.wide, title.text, title.size, cx, y0 + title.size * 0.73, -2))}${bill}${F.wide ? "" : path(c.soft, lineText(f.sansHeavy, fit(f.sansHeavy, line, W, sum, sum * 0.6).text, sum, cx, F.bottom))}`;
+};
+
+// ── Highlight: the thing they did most, as an object ──
+/** The longest run of months with a merge in each. */
+export function streak(months: number[]) {
+  let best = 0, run = 0;
+  for (const m of months) best = Math.max(best, (run = m ? run + 1 : 0));
+  return best;
 }
 
-function head(t: Trip, c: Ink, kicker: string) {
-  const who = fit(f.sansBold, `@${t.login}`, 560, 32, 20);
-  return `<path fill="${c.ink}" d="${left(f.sansBold, who.text, who.size, X, 300)}"/><path fill="${c.soft}" d="${right(f.sansBold, kicker, 30, R, 300)}"/>`;
+function highlightOf(t: Trip): { thing: Thing; n: number; words: string[] } {
+  const count = (k: string) => t.bags.find((b) => b.kind === k)?.count ?? 0;
+  const fixes = count("fix"), docs = count("docs"), run = streak(t.months), lead = t.bags[0]?.kind;
+  const bug = { thing: "beetle" as const, n: fixes, words: [fixes === 1 ? "bug fixed" : "bugs fixed", `for other people in ${t.year}`] };
+  const book = { thing: "book" as const, n: docs, words: [docs === 1 ? "docs fix" : "docs fixes", `other people read in ${t.year}`] };
+  const fire = { thing: "flame" as const, n: run, words: ["months in a row", `with code merged in ${t.year}`] };
+  if (lead === "docs") return book;
+  if (lead === "fix" && fixes > 1) return bug;
+  if (run >= 3) return fire;
+  if (fixes > 1) return bug;
+  if (docs > 1) return book;
+  if (run > 1) return fire;
+  const peak = t.months[t.busiest];
+  return { thing: "flame", n: peak, words: [peak === 1 ? "pull request merged" : "pull requests merged", `in ${MONTHS[t.busiest]} ${t.year}`] };
 }
 
-function foot(t: Trip, c: Ink) {
-  return `<path d="M${X} 1640H${R}" stroke="${c.soft}" stroke-width="2" opacity=".5"/>
-    <path fill="${c.ink}" d="${left(f.sansHeavy, "Upstream", 32, X, 1700, -0.5)}"/><path fill="${c.soft}" d="${right(f.sansBold, t.sample ? "Sample trip" : host(), 26, R, 1700)}"/>`;
-}
+const highlight: Draw = async (t, c, F) => {
+  const h = head(t.login, t.sample, c, F), { thing, n, words } = highlightOf(t), beetle = thing === "beetle", tilt = beetle ? 14 : 6;
+  // the book and the flame carry the number themselves
+  const [first, ...more] = beetle ? words : [`${num(n)} ${words[0]}`, ...words.slice(1)];
+  if (F.wide) {
+    const s = beetle ? shout(num(n), c.accent, F.pad, 180, col(F), 230) : { svg: "", y: 200 };
+    const a = say([first], beetle ? c.ink : c.accent, F.pad, s.y + 30, col(F), beetle ? 46 : 84), b = say(more, c.ink, F.pad, a.y + 8, col(F), 40);
+    return h.svg + s.svg + a.svg + b.svg + (await thingPhoto(thing, F.w - 300, 330, 600, num(n), tilt));
+  }
+  const s = beetle ? shout(num(n), c.accent, F.pad, h.y + (F.story ? 50 : 34), col(F), F.story ? 420 : 310) : { svg: "", y: h.y + (F.story ? 20 : 0) };
+  const a = say([first], beetle ? c.ink : c.accent, F.pad, s.y + 36, col(F), beetle ? 66 : 128), b = say(more, c.ink, F.pad, a.y + 8, col(F), 66);
+  const room = (F.story ? F.bottom + 60 : F.h) - b.y, size = Math.min(F.story ? 1200 : 1000, room * (beetle ? 1.02 : F.story ? 1.12 : 1.04));
+  return h.svg + s.svg + a.svg + b.svg + (await thingPhoto(thing, F.w / 2 + 10, b.y + room / 2 - (beetle || F.story ? -10 : 14), size, num(n), tilt));
+};
 
-// ── Departures: one huge number, then the board ──
-function departures(t: Trip, c: Ink) {
-  const k = facts(t);
-  const big = fit(f.heavy, k.merges, R - X, 440, 140, -2);
-  const tile = (x: number, y: number, w: number, label: string, value: string) => {
-    const v = fit(f.sansHeavy, value, w - 56, 58, 26, -0.6);
-    return `<rect x="${x}" y="${y}" width="${w}" height="190" rx="28" fill="${c.card}"/><path fill="${c.cardSoft}" d="${left(f.sansBold, label, 24, x + 28, y + 56, 2)}"/><path fill="${c.cardInk}" d="${left(f.sansHeavy, v.text, v.size, x + 28, y + 140, -0.6)}"/>`;
-  };
-  const half = (R - X - 24) / 2;
-  return `${head(t, c, `TRAVEL BACK ${t.year}`)}
-    <path fill="${c.ink}" d="${left(f.sansHeavy, "This year I landed", 62, X, 430, -1)}"/>
-    <path fill="${c.accent}" d="${left(f.heavy, big.text, big.size, X - 6, 430 + big.size * 0.86, -2)}"/>
-    <path fill="${c.ink}" d="${left(f.sansHeavy, `pull requests in ${k.projects} project${k.projects === "1" ? "" : "s"}.`, 56, X, 470 + big.size * 0.86 + 40, -1)}"/>
-    ${tile(X, 1010, half, "BUSIEST MONTH", k.month)}${tile(X + half + 24, 1010, half, "LINES CHANGED", k.lines)}
-    ${tile(X, 1224, half, "MOST VISITED", k.top)}${tile(X + half + 24, 1224, half, "TRAVELS AS", k.type)}
-    ${months(t, X, 1450, R - X, 120, c.soft, c.accent, c.soft)}${foot(t, c)}`;
-}
+const DRAW: Record<CardStyle, Draw> = { passport, number, stamps, lineup, highlight };
 
-// ── Customs form: every field boxed and numbered ──
-function customs(t: Trip, c: Ink) {
-  const k = facts(t);
-  const box = (n: number, x: number, y: number, w: number, h: number, label: string, value: string, max = 72) => {
-    const v = fit(f.sansHeavy, value, w - 48, max, 26, -0.8);
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${c.ink}" stroke-width="3"/><path fill="${c.soft}" d="${left(f.sansBold, `${n}  ${label}`, 22, x + 22, y + 44, 1.5)}"/><path fill="${c.ink}" d="${left(f.sansHeavy, v.text, v.size, x + 22, y + h - 30, -0.8)}"/>`;
-  };
-  const third = (R - X) / 3, half = (R - X) / 2;
-  const name = fit(f.heavy, t.name.toUpperCase(), R - X, 92, 40, 1);
-  const r = rng(hash(`${t.login}customs`));
-  const cx = R - 150, cy = 1500;
-  return `${head(t, c, `FORM UP-${t.year}`)}
-    <path fill="${c.soft}" d="${left(f.sansBold, "CUSTOMS DECLARATION", 30, X, 400, 3)}"/>
-    <path fill="${c.ink}" d="${left(f.heavy, name.text, name.size, X, 400 + 20 + name.size * 0.8, 1)}"/>
-    ${box(1, X, 560, R - X, 230, "PULL REQUESTS MERGED", k.merges, 150)}
-    ${box(2, X, 790, third, 190, "PROJECTS", k.projects)}${box(3, X + third, 790, third, 190, "FIRST VISITS", String(k.fresh))}${box(4, X + third * 2, 790, third, 190, "LINES", k.lines)}
-    ${box(5, X, 980, half, 190, "BUSIEST MONTH", k.month)}${box(6, X + half, 980, half, 190, "MOST VISITED", k.top)}
-    ${box(7, X, 1170, R - X, 190, "DECLARED", k.did)}
-    <path fill="${c.soft}" d="${left(f.sansBold, "8  ACTIVITY BY MONTH", 22, X, 1412, 1.5)}"/>${months(t, X, 1430, 640, 110, c.soft, c.accent, c.soft)}
-    <g transform="rotate(${r2(-14 + r() * 10)} ${cx} ${cy})" opacity=".9"><circle cx="${cx}" cy="${cy}" r="112" fill="none" stroke="${c.accent}" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="96" fill="none" stroke="${c.accent}" stroke-width="2.5"/>
-      <path fill="${c.accent}" d="${lineText(f.heavy, "CLEARED", 46, cx, cy + 16, 2)}${lineText(f.sansBold, String(t.year), 24, cx, cy + 58, 3)}${lineText(f.sansBold, "UPSTREAM", 22, cx, cy - 44, 3)}"/></g>
-    ${foot(t, c)}`;
-}
-
-// ── Itinerary: the year as a list of stops ──
-function itinerary(t: Trip, c: Ink) {
-  const k = facts(t);
-  const stops = [...t.stops].sort((a, b) => b.count - a.count || b.stars - a.stars).slice(0, 5);
-  const yr = lineText(f.heavy, String(t.year), 330, W / 2, 660, -4);
-  const rows = stops.map((s, i) => {
-    const y = 790 + i * 136;
-    const name = fit(f.sansHeavy, s.name, 600, 54, 26, -0.6);
-    const owner = fit(f.sansBold, s.owner, 600, 26, 16);
-    const n = `${num(s.count)}×`;
-    return `<path d="M${X} ${y + 108}H${R}" stroke="${c.soft}" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round"/>
-      <path fill="${c.accent}" d="${left(f.heavy, String(i + 1).padStart(2, "0"), 44, X, y + 66)}"/>
-      <path fill="${c.ink}" d="${left(f.sansHeavy, name.text, name.size, X + 104, y + 54, -0.6)}"/><path fill="${c.soft}" d="${left(f.sansBold, owner.text, owner.size, X + 104, y + 90)}"/>
-      <path fill="${c.ink}" d="${right(f.heavy, n, 58, R, y + 70)}"/>`;
-  }).join("");
-  const sum = `${k.merges} merges · ${k.projects} projects · ${k.lines} lines`;
-  return `${head(t, c, "ITINERARY")}
-    <path fill="${c.accent}" d="${yr}"/>
-    <path fill="${c.ink}" d="${lineText(f.sansHeavy, "Where my code went", 52, W / 2, 742, -0.8)}"/>
-    ${rows}
-    <path fill="${c.ink}" d="${lineText(f.sansBold, fit(f.sansBold, sum, R - X, 34, 20).text, fit(f.sansBold, sum, R - X, 34, 20).size, W / 2, 790 + stops.length * 136 + 70)}"/>
-    ${foot(t, c)}`;
-}
-
-// ── Luggage tag: who you travel as, tied to the year ──
-function tag(t: Trip, c: Ink) {
-  const k = facts(t), key = t.login.toLowerCase();
-  const tx = 150, ty = 430, tw = W - 300, th = 1110;
-  const words = k.type.toUpperCase().split(" ");
-  const lines = words.length > 1 ? [words.slice(0, -1).join(" "), words.at(-1)!] : words;
-  const big = lines.map((l) => fit(f.heavy, l, tw - 120, 150, 50, 1));
-  const r = rng(hash(`${key}tag`));
-  let bars = "";
-  for (let x = tx + 70; x < tx + tw - 70;) { const w = 3 + Math.floor(r() * 4) * 3; bars += `M${r2(x)} ${ty + th - 190}h${w}v96h${-w}Z`; x += w + 4 + Math.floor(r() * 3) * 4; }
-  const row = (y: number, label: string, value: string) => `<path fill="${c.cardSoft}" d="${left(f.sansBold, label, 24, tx + 70, y, 2)}"/><path fill="${c.cardInk}" d="${right(f.sansHeavy, fit(f.sansHeavy, value, 440, 46, 22).text, fit(f.sansHeavy, value, 440, 46, 22).size, tx + tw - 70, y + 4, -0.5)}"/>`;
-  return `${head(t, c, `TRAVEL BACK ${t.year}`)}
-    <path d="M${W / 2} ${ty + 70}C${W / 2 - 40} ${ty - 120} ${W / 2 + 160} ${ty - 200} ${W / 2 + 60} ${ty - 330}" fill="none" stroke="${c.soft}" stroke-width="6" stroke-linecap="round"/>
-    <path d="M${tx + 90} ${ty}H${tx + tw - 90}L${tx + tw} ${ty + 110}V${ty + th - 40}Q${tx + tw} ${ty + th} ${tx + tw - 40} ${ty + th}H${tx + 40}Q${tx} ${ty + th} ${tx} ${ty + th - 40}V${ty + 110}Z" fill="${c.card}"/>
-    <circle cx="${W / 2}" cy="${ty + 70}" r="30" fill="${c.bg}" stroke="${c.accent}" stroke-width="8"/>
-    <g fill="${c.accent}" stroke="${c.accent}" opacity=".9">${crest(key, W / 2, ty + 220, 66)}</g>
-    <path fill="${c.cardSoft}" d="${lineText(f.sansBold, "TRAVELS AS", 28, W / 2, ty + 360, 4)}"/>
-    <path fill="${c.accent}" d="${big.map((b, i) => lineText(f.heavy, b.text, b.size, W / 2, ty + 380 + big.slice(0, i + 1).reduce((s, x) => s + x.size * 0.9, 0), 1)).join("")}"/>
-    ${row(ty + 700, "MERGES", k.merges)}${row(ty + 770, "PROJECTS", k.projects)}${row(ty + 840, "BUSIEST", k.month)}
-    <path fill="${c.cardInk}" d="${bars}"/>
-    <path fill="${c.cardSoft}" d="${lineText(f.condensed, `@${t.login.toUpperCase()}  ${t.number}`, 26, W / 2, ty + th - 50, 3)}"/>
-    ${foot(t, c)}`;
-}
-
-const DRAW: Record<CardStyle, (t: Trip, c: Ink) => string> = { departures, customs, itinerary, tag };
-
-/** The card itself, 1080x1920. */
-export function cardBody(t: Trip, style: CardStyle, colour: CardColour): string {
-  const c = PALETTE[colour];
-  return `<rect width="${W}" height="${H}" fill="${c.bg}"/>${DRAW[style](t, c)}`;
-}
-
-/** The card as an image for one network: the story is the card, the rest frame it. */
-export function cardSvg(t: Trip, style: CardStyle, colour: CardColour, format: Format | "card"): string {
-  const title = `<title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]} card`)}</title>`;
-  const card = cardBody(t, style, colour);
-  if (format === "card" || format === "story") return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${title}${card}</svg>`;
-  const { w, h } = FORMATS[format], c = PALETTE[colour];
-  const ch = h - 80, cw = (ch * W) / H, x = (w - cw) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${title}<rect width="${w}" height="${h}" fill="${c.bg}"/><rect width="${w}" height="${h}" fill="${c.ink}" opacity=".06"/>
-    <rect x="${r2(x + 10)}" y="54" width="${r2(cw)}" height="${ch}" rx="${r2((54 * cw) / W)}" fill="#000" opacity=".22"/>
-    <svg x="${r2(x)}" y="40" width="${r2(cw)}" height="${ch}" viewBox="0 0 ${W} ${H}"><clipPath id="cc"><rect width="${W}" height="${H}" rx="54"/></clipPath><g clip-path="url(#cc)">${card}</g></svg></svg>`;
+/** One card, laid out for one network. */
+export async function cardSvg(t: Trip, style: CardStyle, colour: CardColour, format: Format): Promise<string> {
+  const { w, h } = FORMATS[format], F = frame(format), c = PALETTE[colour];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]}`)}</title><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${await DRAW[style](t, c, F)}</svg>`;
 }

@@ -15,6 +15,8 @@ export type Stop = {
   /** first merge there this year */
   date: string;
   inks: [string, string];
+  /** the owner's picture on GitHub */
+  avatar: string;
   stars: number;
   /** never been there before this year */
   isNew: boolean;
@@ -45,7 +47,7 @@ export type Trip = {
   /** where they went most, and what to guess between */
   top: Stop;
   guess: { repo: string; name: string; count: number }[];
-  stamps: { src: string; repo: string; name: string }[];
+  stamps: { src: string; repo: string; kind: Kind; name: string }[];
   stampCount: number;
   type: Archetype;
   cloth: string;

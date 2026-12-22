@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
-import { SCENES, TripShare } from "./scenes";
+import { PICK, SCENES, TripShare } from "./scenes";
 import { play, setSound } from "./sound";
 import "./travel.css";
 
@@ -25,6 +25,13 @@ export function Journey({ trip }: { trip: Trip }) {
     setAt((s) => (to === s.at ? s : { at: to, from: s.at, back: to < s.at }));
     play("whoosh");
   }, [scenes.length]);
+
+  // a phone that scanned the code goes straight to the pictures
+  useEffect(() => {
+    if (!window.location.hash.startsWith(PICK)) return;
+    const t = setTimeout(() => setAt({ at: scenes.findIndex((s) => s.id === "cards"), from: null, back: false }), 0);
+    return () => clearTimeout(t);
+  }, [scenes]);
 
   // the scene we left stays underneath until the new one has covered it
   useEffect(() => {

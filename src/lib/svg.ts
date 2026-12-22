@@ -13,7 +13,7 @@ export async function toPng(svg: string, width: number): Promise<Buffer> {
   return sharp(Buffer.from(svg), { density: 144 }).resize({ width }).png().toBuffer();
 }
 
-export const imageResponse = (buf: Buffer, type: "image/png" | "image/gif") =>
+export const imageResponse = (buf: Buffer, type: "image/png" | "image/gif" | "image/webp") =>
   new Response(new Uint8Array(buf), {
     headers: { "Content-Type": type, "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400", "Access-Control-Allow-Origin": "*" },
   });

@@ -1,24 +1,27 @@
 // The year cards' layouts and colours. Pure, so the story can list them too.
 
-export const STYLES = ["departures", "customs", "itinerary", "tag"] as const;
-export const COLOURS = ["night", "coral", "mint", "lilac", "paper"] as const;
+export const STYLES = ["passport", "number", "stamps", "lineup", "highlight"] as const;
+export const COLOURS = ["violet", "black", "yellow", "orange", "white"] as const;
 export type CardStyle = (typeof STYLES)[number];
 export type CardColour = (typeof COLOURS)[number];
 export type Look = `${CardStyle}-${CardColour}`;
 
 export const isLook = (s: string): s is Look => {
-  const [a, b] = s.split("-");
-  return (STYLES as readonly string[]).includes(a) && (COLOURS as readonly string[]).includes(b);
+  const [a, b, more] = s.split("-");
+  return more === undefined && (STYLES as readonly string[]).includes(a) && (COLOURS as readonly string[]).includes(b);
 };
 
-export type Ink = { bg: string; ink: string; soft: string; accent: string; card: string; cardInk: string; cardSoft: string };
+export type Ink = { bg: string; ink: string; soft: string; accent: string };
 export const PALETTE: Record<CardColour, Ink> = {
-  night: { bg: "#10164a", ink: "#fbf7ec", soft: "#aab2e6", accent: "#ffcf3f", card: "#1f2a78", cardInk: "#fbf7ec", cardSoft: "#aab2e6" },
-  coral: { bg: "#ff6b4a", ink: "#1d0f24", soft: "#5c1e22", accent: "#fff1c9", card: "#1d0f24", cardInk: "#fff1c9", cardSoft: "#ffb3a1" },
-  mint: { bg: "#c6f1da", ink: "#0d2b22", soft: "#3a6656", accent: "#0f8a5f", card: "#0d2b22", cardInk: "#d8f7e6", cardSoft: "#8fc7ae" },
-  lilac: { bg: "#e2dbff", ink: "#1c1547", soft: "#5d5690", accent: "#6a4cff", card: "#ffffff", cardInk: "#1c1547", cardSoft: "#6d679c" },
-  paper: { bg: "#f6f0e2", ink: "#1a1d36", soft: "#6a6872", accent: "#d2402a", card: "#1a1d36", cardInk: "#f6f0e2", cardSoft: "#b4b3c4" },
+  violet: { bg: "#7a3fe0", ink: "#ffffff", soft: "#eadfff", accent: "#ffd23f" },
+  black: { bg: "#0a0c11", ink: "#ffffff", soft: "#a9b1bd", accent: "#b794ff" },
+  yellow: { bg: "#ffc21a", ink: "#14100a", soft: "#573f00", accent: "#5b23c4" },
+  orange: { bg: "#ff5a1f", ink: "#170802", soft: "#4a1500", accent: "#ffffff" },
+  white: { bg: "#f6f8fa", ink: "#0d1117", soft: "#57606a", accent: "#7a3fe0" },
 };
 
-export const STYLE_LABEL: Record<CardStyle, string> = { departures: "Departures", customs: "Customs form", itinerary: "Itinerary", tag: "Luggage tag" };
-export const COLOUR_LABEL: Record<CardColour, string> = { night: "Night flight", coral: "Coral", mint: "Mint", lilac: "Lilac", paper: "Paper" };
+export const STYLE_LABEL: Record<CardStyle, string> = { passport: "Passport", number: "Projects", stamps: "Stamps", lineup: "Line-up", highlight: "Highlight" };
+export const COLOUR_LABEL: Record<CardColour, string> = { violet: "Violet", black: "Black", yellow: "Yellow", orange: "Orange", white: "White" };
+
+/** The colour each layout was designed on. Together they make one five-picture post. */
+export const OWN_COLOUR: Record<CardStyle, CardColour> = { passport: "violet", number: "black", stamps: "yellow", lineup: "orange", highlight: "white" };

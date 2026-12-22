@@ -3,11 +3,11 @@
 /* eslint-disable @next/next/no-img-element -- generated SVGs */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Lean } from "@/components/motion";
-import { ShareSheet } from "@/components/ShareSheet";
+import { InstaButton, ShareSheet } from "@/components/ShareSheet";
 import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
-import { COLOUR_LABEL, COLOURS, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
+import { COLOUR_LABEL, COLOURS, OWN_COLOUR, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
 import { Baggage } from "./Baggage";
@@ -320,39 +320,60 @@ function Traveller({ trip }: SceneProps) {
 }
 
 // ── 10. Your cards ──
+type Shape = "story" | "post";
+const SHAPES: [Shape, string][] = [["story", "Story"], ["post", "Post"]];
+/** #pick-stamps-yellow-story: a phone that scanned the code lands on the same picture. */
+export const PICK = "#pick-";
+function picking(): { style: CardStyle; colour: CardColour | null; shape: Shape } {
+  const [style, colour, shape] = typeof window !== "undefined" && window.location.hash.startsWith(PICK) ? window.location.hash.slice(PICK.length).split("-") : [];
+  return { style: STYLES.find((s) => s === style) ?? "passport", colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
+}
+
 function Cards({ trip }: SceneProps) {
-  const [style, setStyle] = useState<CardStyle>("departures");
-  const [colour, setColour] = useState<CardColour>(COLOURS[hash(trip.login) % COLOURS.length]);
-  const look = `${style}-${colour}`, base = `/travel-back/${trip.login}/card/${look}`;
-  // the other layouts in this colour, so switching is instant
+  const [start] = useState(picking);
+  const [style, setStyle] = useState<CardStyle>(start.style);
+  const [picked, setPicked] = useState<CardColour | null>(start.colour);
+  const [shape, setShape] = useState<Shape>(start.shape);
+  const colour = picked ?? OWN_COLOUR[style];
+  const card = (s: CardStyle) => `/travel-back/${trip.login}/card/${s}-${picked ?? OWN_COLOUR[s]}`;
+  const base = card(style);
+  // the other pictures, so switching is instant
   useEffect(() => {
-    const t = setTimeout(() => STYLES.forEach((s) => { new Image().src = `/travel-back/${trip.login}/card/${s}-${colour}/card.svg`; }), 300);
+    const t = setTimeout(() => STYLES.forEach((s) => { new Image().src = `/travel-back/${trip.login}/card/${s}-${picked ?? OWN_COLOUR[s]}/${shape}.webp`; }), 300);
     return () => clearTimeout(t);
-  }, [colour, trip.login]);
+  }, [picked, shape, trip.login]);
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
   const text = `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
+  const item = { image: base, set: STYLES.map(card), url, phone: `${url}${PICK}${style}-${colour}-${shape}`, text, name: `travel-back-${trip.year}-${trip.login}-${style}` };
   return (
-    <Layout title="Pick your card" sub="Four layouts, five colours. Sized for stories, posts, LinkedIn and X."
+    <Layout title="Pick your picture" sub="Made to Instagram's size. Share one, or all five."
       extra={
         <div className="tb-pick" data-hold>
-          <div role="radiogroup" aria-label="Layout" className="tb-chips">
+          <div role="radiogroup" aria-label="Picture" className="tb-chips">
             {STYLES.map((s) => (
               <button key={s} type="button" role="radio" aria-checked={s === style} className={`tb-chip ${s === style ? "is-on" : ""}`} onClick={() => { if (s !== style) { setStyle(s); play("shuffle"); } }}>{STYLE_LABEL[s]}</button>
             ))}
           </div>
-          <div role="radiogroup" aria-label="Colour" className="tb-swatches">
-            {COLOURS.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_LABEL[c]} title={COLOUR_LABEL[c]} className={`tb-swatch ${c === colour ? "is-on" : ""}`} style={{ background: PALETTE[c].bg, color: PALETTE[c].accent }} onClick={() => { if (c !== colour) { setColour(c); play("pop"); } }}><span /></button>
-            ))}
+          <div className="tb-options">
+            <div role="radiogroup" aria-label="Shape" className="tb-shapes">
+              {SHAPES.map(([s, label]) => (
+                <button key={s} type="button" role="radio" aria-checked={s === shape} className={`tb-shape ${s === shape ? "is-on" : ""}`} onClick={() => { if (s !== shape) { setShape(s); play("pop"); } }}><i className={`is-${s}`} />{label}</button>
+              ))}
+            </div>
+            <div role="radiogroup" aria-label="Colour" className="tb-swatches">
+              {COLOURS.map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_LABEL[c]} title={COLOUR_LABEL[c]} className={`tb-swatch ${c === colour ? "is-on" : ""}`} style={{ background: PALETTE[c].bg, color: PALETTE[c].accent }} onClick={() => { if (c !== colour) { setPicked(c); play("pop"); } }}><span /></button>
+              ))}
+            </div>
           </div>
           <div className="tb-actions">
-            <ShareSheet label="Share card" className="tb-btn" item={{ image: base, url, text, name: `travel-back-${trip.year}-${trip.login}-${look}` }} />
-            <a className="tb-btn is-quiet" href={`${base}/story.png`} download={`travel-back-${trip.year}-${trip.login}-${look}.png`}>Download</a>
+            <InstaButton item={item} shape={shape} className="tb-btn" />
+            <ShareSheet label="More" className="tb-btn is-quiet" first={shape} item={item} />
           </div>
         </div>
       }>
       <div className="relative size-full">
-        <img key={look} src={`${base}/card.svg`} alt={`${STYLE_LABEL[style]} card: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className="tb-card" />
+        <img key={`${base}${shape}`} src={`${base}/${shape}.webp`} alt={`${STYLE_LABEL[style]} picture: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className={`tb-card is-${shape}`} />
       </div>
     </Layout>
   );

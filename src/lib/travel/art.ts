@@ -2,7 +2,8 @@ import "server-only";
 import { coverStyle } from "../cover";
 import { mix } from "../design/schema";
 import { getDesign } from "../design/store";
-import { nested, svgDoc, wrap, type Hero, type Poster } from "../poster";
+import { nested, svgDoc, wrap, type Hero } from "../poster";
+import type { Night } from "../poster-night";
 import { compact } from "../passport";
 import { hash, r2, rng } from "../rand";
 import { crest, rosette } from "../stamp/crest";
@@ -153,11 +154,11 @@ export async function drawPiece(t: Trip, piece: Piece): Promise<Hero> {
 
 export const pieceSvg = (h: Hero, title: string) => svgDoc(h.w, h.h, `<title>${esc(title)}</title>${nested(0, 0, h.w, h.h, h.w, h.h, h.body)}`);
 
-export async function tripPoster(t: Trip, piece: Piece): Promise<Poster> {
+export async function tripPoster(t: Trip, piece: Piece): Promise<Night> {
   const hero = await drawPiece(t, piece), { cloth, deep } = coverStyle(t.login);
-  const base = { login: t.login, hero, sample: t.sample, kicker: `Travel Back ${t.year}`, path: `/@${t.login}/travel-back`, seed: t.login };
+  const base = { login: t.login, night: true as const, hero, sample: t.sample, kicker: `Travel Back ${t.year}`, path: `/@${t.login}/travel-back`, seed: t.login };
   const across = `across ${many(t.stops.length, "project")}`;
-  if (piece === "ticket") return { ...base, inks: [mix(cloth, "#ffffff", 0.2), "#c2542b"], title: `My ${t.year}, stamped`, line: `${many(t.merges, "merge")} ${across}, and a passport to prove it.` };
+  if (piece === "ticket") return { ...base, inks: [mix(cloth, "#ffffff", 0.2), "#c2542b"] as [string, string], title: `My ${t.year}, stamped`, line: `${many(t.merges, "merge")} ${across}, and a passport to prove it.` };
   if (piece === "postcard") return { ...base, inks: t.landmark.inks, seed: t.landmark.repo, title: `My code landed in ${t.landmark.name}`, line: `${many(t.landmark.count, "merge")} there in ${t.year}${t.landmark.stars > 9 ? `. It has ${compact(t.landmark.stars)} stars` : ""}.` };
   if (piece === "id") return { ...base, inks: [mix(cloth, "#ffffff", 0.22), deep], title: `I travel as ${t.type.name.replace(/^The /, "the ")}`, line: `${many(t.merges, "merge")} ${across} in ${t.year}.` };
   return { ...base, inks: ["#1d3596", "#0b6470"], title: `${many(t.stops.length, "project")}, one year`, line: `${many(t.merges, "merge")} in ${t.year}. Every island is a project that merged my code.` };

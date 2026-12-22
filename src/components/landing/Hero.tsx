@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- an animated render, already sized */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,7 +14,7 @@ import spec from "@/lib/photo-hero.json";
 
 const picture = (key: string) => `/art/hero-${key}.webp`;
 
-/** The passport opens and closes by itself. Type a username and it becomes theirs. */
+/** The passport opens and a hand stamp fills its page. Type a username and it becomes theirs. */
 export function Hero() {
   const router = useRouter();
   const [value, setValue] = useState("");
@@ -39,25 +38,24 @@ export function Hero() {
     };
   }, [name, first]);
 
-  // the photo is there first; the film of the same passport opening takes over once it has loaded
-  const [moving, setMoving] = useState(false);
+  // the photo is there first; the film of the same passport takes over once it plays.
+  // Where it can't (less motion asked for, battery saver), the photo simply stays.
+  const [film, setFilm] = useState("");
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const img = new Image();
-    img.onload = () => setMoving(true);
-    img.src = "/art/motion-hero.webp";
-    return () => {
-      img.onload = null;
-    };
+    const t = setTimeout(() => setFilm(matchMedia("(max-width: 767px)").matches ? "/art/hero-s.mp4" : "/art/hero.mp4"), 0);
+    return () => clearTimeout(t);
   }, []);
+  const show = !name && colour === first;
 
   return (
     <section className="hero">
-      <div className="hero-photo" aria-hidden>
+      <div className={`hero-photo ${show && playing ? "is-moving" : ""}`} aria-hidden>
         <Photo src={picture(colour)} spec={spec} size={[1400, 1322]} eager>
           {name && <Holder name={name} id="hero-foil" />}
         </Photo>
-        {moving && !name && colour === first && <img src="/art/motion-hero.webp" alt="" width={900} height={1000} className="hero-moving" />}
+        {show && film && <video src={film} width={820} height={912} className="hero-moving" autoPlay muted loop playsInline disablePictureInPicture onPlaying={() => setPlaying(true)} />}
       </div>
       <div className="hero-words">
         <LiveCount className="mb-6" />

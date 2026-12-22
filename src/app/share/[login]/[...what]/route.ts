@@ -3,6 +3,7 @@ import { isValidLogin, REPO_PART_RE } from "@/lib/config";
 import { drawn, findStamp, loadPassport, loadVisa, visaInput } from "@/lib/documents";
 import { isFormat } from "@/lib/formats";
 import { badgePoster, careerPoster, passportPoster, posterSvg, stampPoster, toPoster, visaPoster, type Poster } from "@/lib/poster";
+import type { Night } from "@/lib/poster-night";
 import { image } from "@/lib/respond";
 import { isPiece, tripPoster } from "@/lib/travel/art";
 import { loadTrip } from "@/lib/travel/load";
@@ -10,7 +11,7 @@ import { isKind } from "@/lib/work";
 
 type Ctx = { params: Promise<{ login: string; what: string[] }> };
 
-async function subject(login: string, what: string[]): Promise<Poster | null> {
+async function subject(login: string, what: string[]): Promise<Poster | Night | null> {
   const [type, a, b, c] = what;
   if (type === "passport" && what.length === 1) return passportPoster(await loadPassport(login));
   if (type === "travel-back" && what.length === 2 && isPiece(a)) {

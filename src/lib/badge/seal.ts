@@ -87,33 +87,24 @@ function field(kind: Field, cx: number, cy: number): string {
   return d;
 }
 
-/** Pointed rays all round, the way orders and medals are finished. */
-function sunburst(cx: number, cy: number, inner: number, outer: number, n: number, turn = 0) {
-  let d = "";
-  for (let i = 0; i < n * 2; i++) {
-    const a = turn + (i / (n * 2)) * 2 * Math.PI, r = i % 2 ? inner : outer * (i % 4 ? 0.955 : 1);
-    d += `${i ? "L" : "M"}${r2(cx + r * Math.sin(a))} ${r2(cy - r * Math.cos(a))}`;
-  }
-  return `${d}Z`;
-}
-
-/** Two laurel branches meeting at the bottom. */
-function laurel(cx: number, cy: number, R: number) {
-  let d = "", stem = "";
+/** Two laurel branches meeting at the bottom. More pairs reach further round; `size` is the length of a leaf. */
+function laurel(cx: number, cy: number, R: number, pairs = 11, size = 25, berries = false) {
+  let d = "", stem = "", dots = "";
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < pairs; i++) {
       const a = Math.PI / 2 - s * (0.2 + i * 0.178);
+      if (berries && i % 2 && i < pairs - 1) { const q = a - s * 0.089, x = cx + (R + 9) * Math.cos(q), y = cy + (R + 9) * Math.sin(q); dots += `M${r2(x - 3.4)} ${r2(y)}a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0Z`; }
       for (const side of [-1, 1]) {
         const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-        const lean = a - s * Math.PI / 2 + side * 0.62, l = 25 - i * 0.65;
+        const lean = a - s * Math.PI / 2 + side * 0.62, l = size - i * 0.65;
         const tx = x + l * Math.cos(lean), ty = y + l * Math.sin(lean);
         const nx = -Math.sin(lean) * l * 0.27, ny = Math.cos(lean) * l * 0.27, mx = (x + tx) / 2, my = (y + ty) / 2;
         d += `M${r2(x)} ${r2(y)}Q${r2(mx + nx)} ${r2(my + ny)} ${r2(tx)} ${r2(ty)}Q${r2(mx - nx)} ${r2(my - ny)} ${r2(x)} ${r2(y)}Z`;
       }
     }
-    for (let i = 0; i <= 20; i++) { const a = Math.PI / 2 - s * (0.1 + i * 0.095); stem += `${i ? "L" : "M"}${r2(cx + R * Math.cos(a))} ${r2(cy + R * Math.sin(a))}`; }
+    for (let i = 0; i <= 20; i++) { const a = Math.PI / 2 - s * (0.1 + (i / 20) * (0.12 + (pairs - 1) * 0.178)); stem += `${i ? "L" : "M"}${r2(cx + R * Math.cos(a))} ${r2(cy + R * Math.sin(a))}`; }
   }
-  return { leaves: d, stem };
+  return { leaves: d, stem, dots };
 }
 
 const star = (cx: number, cy: number, r: number) => {
@@ -173,11 +164,13 @@ export function sealBody(o: SealInput): string {
     <path fill="${METAL[rank][1]}" d="${Array.from({ length: rank }, (_, i) => star(C + (i - (rank - 1) / 2) * 17, plateY + 0.4, 6.900)).join("")}"/>`;
 
   // ── trim that grows with the rank ──
-  const lr = side ? 146 : 158;
-  const wreath = rank === 3 || rank >= 5 ? laurel(C, C + (side ? 4 : 6), rank === 3 ? lr : 176) : null;
+  const lr = side ? 146 : 158, wy = C + (side ? 4 : 6);
+  const branch = (w: ReturnType<typeof laurel>, fill: string, edge = 0.55) =>
+    `<path d="${w.stem}" fill="none" stroke="${mix(METAL[rank][2], "#000000", 0.25)}" stroke-width="2.500"/><path d="${w.leaves}" fill="${fill}" stroke="${deep}" stroke-width=".9" stroke-opacity="${edge}"/>${w.dots ? `<path d="${w.dots}" fill="${METAL[rank][1]}" stroke="${deep}" stroke-width=".9" stroke-opacity=".6"/>` : ""}`;
+  // silver gets a laurel, gold a fuller one with berries, platinum and aurora a second branch behind it
   const trim = `${rank === 6 ? `<circle cx="${C}" cy="${C}" r="196" fill="url(#${id}h)"/>` : ""}
-    ${rank >= 4 ? `<path d="${sunburst(C, C, rank === 4 ? 150 : 148, rank === 4 ? 187 : 184, 24)}" fill="${metal}" stroke="${deep}" stroke-width="1" stroke-opacity=".5"/><path d="${sunburst(C, C, 142, 172, 24, Math.PI / 24)}" fill="${mix(METAL[rank][2], "#000000", rank === 6 ? 0.1 : 0.22)}" opacity=".8"/>` : ""}
-    ${wreath ? `<path d="${wreath.stem}" fill="none" stroke="${mix(METAL[rank][2], "#000000", 0.25)}" stroke-width="2.500"/><path d="${wreath.leaves}" fill="${rank === 3 ? metal : METAL[rank][1]}" stroke="${deep}" stroke-width=".9" stroke-opacity=".55"/>` : ""}`;
+    ${rank >= 5 ? branch(laurel(C, wy, lr + 14, 14, 27), mix(METAL[rank][2], "#000000", 0.16)) : ""}
+    ${rank >= 4 ? branch(laurel(C, wy, lr, 13, 30, true), metal) : rank === 3 ? branch(laurel(C, wy, lr), metal) : ""}`;
 
   const lean = g.lean ? ` transform="translate(${r2(-C * Math.tan((g.lean * Math.PI) / 180))} 0) skewX(${g.lean})"` : "";
   const [mx, my, mr] = g.crest;

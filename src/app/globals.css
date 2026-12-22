@@ -339,16 +339,21 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 
 .hero-photo { position: relative; }
 /* the film has the photo's own frame plus headroom, so the cover can swing up */
-.hero-moving { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; pointer-events: none; }
-.hero-photo:has(.hero-moving) .photo > img { visibility: hidden; }
+.hero-moving { position: absolute; bottom: 0; left: 0; width: 100%; height: auto; pointer-events: none; mix-blend-mode: multiply; opacity: 0; }
+.is-moving .hero-moving { opacity: 1; }
+.is-moving .photo > img { visibility: hidden; }
 
 /* one, two, three */
-.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; margin-top: 28px; }
-.steps img { display: block; width: 100%; height: auto; }
-.steps h3 { display: flex; align-items: center; gap: 12px; font-size: 23px; line-height: 1.15; font-weight: 800; font-stretch: 110%; letter-spacing: -0.025em; }
-.steps p { margin-top: 10px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
-.step-number { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #0d1117; color: #fff; font-size: 20px; letter-spacing: 0; }
-@media (max-width: 767px) { .steps { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 8px; } .steps img { width: min(100%, 340px); margin-inline: auto; } }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 24px; margin-top: 44px; }
+.step-art { overflow: hidden; border-radius: 28px; background: var(--ground); }
+.step-art.is-one { --ground: #7a3fe0; }
+.step-art.is-two { --ground: #ffc21a; }
+.step-art.is-three { --ground: #0f6b4f; }
+.step-art img { display: block; width: 100%; height: auto; }
+.steps h3 { display: flex; align-items: baseline; gap: 12px; margin-top: 24px; font-size: 25px; line-height: 1.1; font-weight: 800; font-stretch: 110%; letter-spacing: -0.03em; }
+.steps p { margin-top: 10px; max-width: 24rem; font-size: 17px; line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+.step-number { font-size: 52px; line-height: 0.8; font-weight: 900; font-stretch: 125%; letter-spacing: -0.04em; }
+@media (max-width: 767px) { .steps { grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 28px; } .step-art { border-radius: 22px; } }
 
 /* the big number, and the faces behind it */
 .so-far { overflow: hidden; padding: 88px 0 80px; }

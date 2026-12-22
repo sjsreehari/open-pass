@@ -38,7 +38,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
     const v = visas.get(repo)!, d = designs.get(repo)!;
     const kinds = KINDS.map((k) => [k, list.filter((p) => p.kind === k).length] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
     return {
-      repo, owner: v.owner, name: repo.split("/")[1], count: list.length, date: list[0].mergedAt, inks: d.inks, stars: v.stars,
+      repo, owner: v.owner, name: repo.split("/")[1], count: list.length, date: list[0].mergedAt, inks: d.inks, avatar: v.ownerAvatar, stars: v.stars,
       isNew: isNew(v), standing: d.classes[v.tier], title: list[0].title,
       did: `${upper(listing(kinds.slice(0, 3).map(([k, n]) => KIND_INFO[k].did(n))))}.`,
     };
@@ -76,7 +76,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
       landmark: [...stops].sort((a, b) => b.stars - a.stars)[0],
       top: byCount[0],
       guess: guess.map(({ repo, name, count }) => ({ repo, name, count })),
-      stamps: struck.slice(0, 6).map(({ v, w }) => ({ src: `/stamp/${login}/${v.repo}/${w.kind}.svg?bare=1&n=${w.count}`, repo: v.repo, name: KIND_INFO[w.kind].stamp })),
+      stamps: struck.slice(0, 6).map(({ v, w }) => ({ src: `/stamp/${login}/${v.repo}/${w.kind}.svg?bare=1&n=${w.count}`, repo: v.repo, kind: w.kind, name: KIND_INFO[w.kind].stamp })),
       stampCount: struck.length,
       type: archetypeFor(pulls),
       cloth, deep, foil,

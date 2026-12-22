@@ -11,9 +11,9 @@ import { parseDesign, resolveDesign, rgbToHex, toInk, type Design, type DesignFi
 
 const HOUR = 60 * 60 * 1000;
 
-async function fetchLimited(url: string, max: number): Promise<Buffer | null> {
+async function fetchLimited(url: string, max: number, ms = 2500): Promise<Buffer | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(2500), cache: "no-store", headers: { "User-Agent": "upstream-passport" } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(ms), cache: "no-store", headers: { "User-Agent": "upstream-passport" } });
     if (!res.ok || Number(res.headers.get("content-length") ?? 0) > max) return null;
     const buf = Buffer.from(await res.arrayBuffer());
     return buf.length <= max ? buf : null;
@@ -41,24 +41,26 @@ async function fromGitHub(owner: string, name: string): Promise<DesignFile | nul
 export type Brand = { ink: string | null; logo: string | null };
 
 /** The owner's avatar, for the visa, and the ink colour it suggests. */
-export async function getBrand(owner: string, avatarUrl: string): Promise<Brand> {
+export async function getBrand(owner: string, avatarUrl: string, size = 160): Promise<Brand> {
   if (!/^https:\/\/avatars\.githubusercontent\.com\//.test(avatarUrl)) return { ink: null, logo: null };
-  return memo(`brand:${owner.toLowerCase()}`, 24 * HOUR, async () => {
+  const none = { ink: null, logo: null };
+  // a failed download throws, so it is tried again next time instead of being remembered
+  return memo(`brand:${owner.toLowerCase()}:${size}`, 24 * HOUR, async () => {
     const url = new URL(avatarUrl);
-    url.searchParams.set("s", "160");
-    const buf = await fetchLimited(url.toString(), 400_000);
-    if (!buf) return { ink: null, logo: null };
+    url.searchParams.set("s", String(size));
+    const buf = await fetchLimited(url.toString(), 600_000, 5000);
+    if (!buf) throw new Error(`no avatar for ${owner}`);
     try {
-      const flat = sharp(buf).resize(160, 160).flatten({ background: "#ffffff" });
+      const flat = sharp(buf).resize(size, size).flatten({ background: "#ffffff" });
       const [jpeg, raw] = await Promise.all([
         flat.clone().jpeg({ quality: 82 }).toBuffer(),
         flat.clone().resize(32, 32).removeAlpha().raw().toBuffer(),
       ]);
       return { ink: dominantInk(raw), logo: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
     } catch {
-      return { ink: null, logo: null };
+      return none; // not a picture we can read
     }
-  });
+  }).catch(() => none);
 }
 
 function dominantInk(rgb: Buffer): string | null {

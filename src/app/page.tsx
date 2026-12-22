@@ -17,7 +17,7 @@ const wrap = "mx-auto max-w-6xl px-4 sm:px-8";
 
 const PROJECTS = ["tidewater/tide", "lumen-org/lumen", "quill-js/quill-core", "orbital-labs/flightdeck", "fernwood/docs-kit"];
 const BADGES: [string, string][] = [["merged", "Merged pull requests"], ["projects", "Projects helped"], ["top", "Top contributor"], ["years", "Years contributing"]];
-const STORIES: [string, string][] = [["ticket", "a ticket"], ["postcard", "a postcard"], ["globe", "a globe"]];
+const STORIES: [string, string][] = [["passport", "the passport and 26 merged pull requests"], ["stamps", "five stamps on an open passport"], ["highlight", "a beetle for 12 bugs fixed"], ["ticket", "a ticket"], ["postcard", "a postcard"], ["globe", "a globe"]];
 
 export default function Home() {
   return (
@@ -46,9 +46,9 @@ export default function Home() {
             </div>
             <div>
               <h2 className={h2}>{`Travel Back ${TRAVEL_YEAR}`}</h2>
-              <p className={`${lead} mb-8`}>Your year in open source as a trip, with every project a stop and a card to post when you land.</p>
+              <p className={`${lead} mb-8`}>Your year in open source as a trip, with every project a stop and pictures to post all the way.</p>
               <div className="story-row">
-                {STORIES.map(([piece, name]) => <img key={piece} src={`/art/story-${piece}.webp`} alt={`Travel Back story with ${name}`} width={420} height={747} loading="lazy" />)}
+                {STORIES.map(([piece, name]) => <img key={piece} src={`/art/story-${piece}.webp`} alt={`Travel Back story with ${name}`} width={480} height={853} loading="lazy" />)}
               </div>
               <Link href="/travel-back" className="link mt-8 inline-block font-semibold">Travel back through your year</Link>
             </div>
@@ -63,20 +63,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="maintainers" className="scroll-mt-6 overflow-x-clip border-t border-line bg-white py-24">
-          <div className={wrap}>
-            <h2 className={h2}>Your project, your stamp</h2>
-            <p className={lead}>Here is the same bug fix, stamped by five projects. Pick your inks, crest, shapes and words, then commit one file to your repository.</p>
-            <InView className="stamp-row">
-              {PROJECTS.map((r, i) => (
-                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={`Bug fix stamp designed by ${r}`} loading="lazy" className="strike-seen aspect-square w-full" style={{ "--d": `${0.1 + i * 0.1}s` } as CSSProperties} />
-              ))}
-            </InView>
-            <Link href="/studio" className="btn mt-10">Design your stamps</Link>
-          </div>
-        </section>
-
-        <section id="trust" className="scroll-mt-6 border-t border-line py-24">
+        <section id="trust" className="scroll-mt-6 border-t border-line bg-white py-24">
           <div className={`${wrap} grid items-center gap-x-16 gap-y-14 lg:grid-cols-2`}>
             <div>
               <h2 className={h2}>Nobody can stamp their own passport</h2>
@@ -86,6 +73,19 @@ export default function Home() {
               <p className="mt-6"><Link href="/verify" className="link font-semibold">Check a stamp or a pull request</Link></p>
             </div>
             <div className="receipt-wrap"><CustomsSlip /></div>
+          </div>
+        </section>
+
+        <section id="maintainers" className="scroll-mt-6 overflow-x-clip border-t border-line py-24">
+          <div className={wrap}>
+            <h2 className={h2}>Your project, your stamp</h2>
+            <p className={lead}>Here is the same bug fix, stamped by five projects. Pick your inks, crest, shapes and words, then commit one file to your repository.</p>
+            <InView className="stamp-row">
+              {PROJECTS.map((r, i) => (
+                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={`Bug fix stamp designed by ${r}`} loading="lazy" className="strike-seen aspect-square w-full" style={{ "--d": `${0.1 + i * 0.1}s` } as CSSProperties} />
+              ))}
+            </InView>
+            <Link href="/studio" className="btn mt-10">Design your stamps</Link>
           </div>
         </section>
 

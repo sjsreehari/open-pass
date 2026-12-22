@@ -1,24 +1,23 @@
 import "server-only";
 import sharp from "sharp";
-import { careerSeal, projectBadges } from "./badge/badges";
+import { careerSeal } from "./badge/badges";
 import { FOR, RANKS } from "./badge/ranks";
 import { SEAL, sealBody, type SealInput } from "./badge/seal";
 import type { Badge } from "./badge/achievements";
-import { appUrl, BRAND } from "./config";
-import { coverStyle } from "./cover";
+import { frame, head, path, say } from "./canvas";
 import { isDemo } from "./demo";
-import { mix } from "./design/schema";
 import { FORMATS, type Format } from "./formats";
+import { passportPhoto } from "./insta";
+import { nightSvg, type Night } from "./poster-night";
 import type { Passport } from "./passport";
-import { hash, r2, rng } from "./rand";
-import { coverBody, record } from "./share";
+import { r2 } from "./rand";
+import { record } from "./share";
+import { PALETTE, type CardColour } from "./travel/looks";
 import { fonts, measure } from "./stamp/glyphs";
 import { fit, tileBody, TILE, type StampInput } from "./stamp/render";
 import { left, VISA, visaBody, type VisaInput } from "./visa/render";
 
-// Share images. Everything is a travel poster: one hero, one line that says
-// what happened, and where to check it. Stories keep their text clear of the
-// strips Instagram covers with its own buttons.
+// Share images: one flat colour, what happened in big words, and the thing itself.
 
 type Font = (typeof fonts)["heavy"];
 
@@ -49,102 +48,40 @@ export function block(font: Font, text: string, maxW: number, rows: number, max:
 }
 
 export type Hero = { w: number; h: number; body: string; /** cards get rounded corners and a shadow */ card?: boolean; tilt?: number };
-export type Poster = {
-  login: string;
-  inks: [string, string];
-  seed: string;
-  title: string;
-  line: string;
-  hero: Hero;
-  sample?: boolean;
-  /** small line at the very top */
-  kicker?: string;
-  path?: string;
-};
+export type Poster = { login: string; on: CardColour; title: string; line: string; hero: Hero; sample?: boolean };
 
 export const nested = (x: number, y: number, w: number, h: number, vw: number, vh: number, body: string) =>
   `<svg x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" viewBox="0 0 ${vw} ${vh}">${body}</svg>`;
-
-/** The same ink with the light turned up, so a dark cover still glows. */
-const lit = (hex: string) => {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), k = 205 / Math.max(60, ...c);
-  return `#${c.map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, "0")).join("")}`;
-};
-
-/** A contribution graph at night in the project's own inks, lit behind the hero and quiet under the words. */
-export function backdrop(w: number, h: number, inks: [string, string], seed: string, sun: { x: number; y: number; r: number }) {
-  const [a, b] = inks;
-  const base = "#0a0c11", bright = lit(a), other = lit(b);
-  const r = rng(hash(seed));
-  const cols = 14, step = w / cols, size = step * 0.86;
-  let tiles = "";
-  for (let y = (h % step) / 2 - step; y < h; y += step) for (let i = 0; i < cols; i++) {
-    const x = i * step + (step - size) / 2, cy = y + step / 2;
-    // words sit under the hero, or beside it on wide layouts, so the grid dims towards them
-    const room = w > h * 1.2 ? 1.1 - Math.abs(x + step / 2 - sun.x) / (w * 0.36) : (h * 0.8 - cy) / (h * 0.32);
-    const calm = Math.max(0, Math.min(1, room));
-    const on = r() < 0.34, level = 0.18 + r() * 0.62, ink = r() < 0.3 ? other : bright;
-    tiles += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(size)}" height="${r2(size)}" rx="${r2(size * 0.18)}" fill="${on ? ink : "#ffffff"}" opacity="${r2(on ? level * (0.1 + 0.9 * calm) : 0.022 + 0.022 * calm)}"/>`;
-  }
-  return `<defs><radialGradient id="bs"><stop offset="0" stop-color="${bright}" stop-opacity=".5"/><stop offset="1" stop-color="${base}" stop-opacity="0"/></radialGradient></defs>
-    <rect width="${w}" height="${h}" fill="${base}"/>${tiles}<circle cx="${sun.x}" cy="${sun.y}" r="${sun.r * 1.7}" fill="url(#bs)"/>`;
-}
-
-const host = () => {
-  const h = new URL(appUrl()).host;
-  return /^localhost/.test(h) ? BRAND.toLowerCase() : h;
-};
-
-export const mark = (x: number, y: number, s: number, c: string) =>
-  `<g transform="translate(${x} ${y}) scale(${s / 32})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="14" stroke-width="2.4"/><circle cx="16" cy="16" r="10.5" stroke-width="1" stroke-dasharray=".1 2.6"/><path d="M16 22V10m0 0l-5 5m5-5l5 5" stroke-width="2.6"/></g>`;
 
 /** Places a hero inside a box, as large as it goes. */
 export function place(hero: Hero, x: number, y: number, w: number, h: number) {
   const s = Math.min(w / hero.w, h / hero.h), hw = hero.w * s, hh = hero.h * s;
   const hx = x + (w - hw) / 2, hy = y + (h - hh) / 2, cx = hx + hw / 2, cy = hy + hh / 2;
-  const rad = hw * 0.034;
-  const art = nested(hx, hy, hw, hh, hero.w, hero.h, hero.body);
+  const rad = hw * 0.034, art = nested(hx, hy, hw, hh, hero.w, hero.h, hero.body);
+  const box = (dx: number, dy: number) => `x="${r2(hx + dx)}" y="${r2(hy + dy)}" width="${r2(hw)}" height="${r2(hh)}" rx="${r2(rad)}"`;
+  // the same sun as in the photos: up and to the left
   return `<g transform="rotate(${hero.tilt ?? 0} ${r2(cx)} ${r2(cy)})">${
     hero.card
-      ? `<defs><clipPath id="hc"><rect x="${r2(hx)}" y="${r2(hy)}" width="${r2(hw)}" height="${r2(hh)}" rx="${r2(rad)}"/></clipPath><filter id="hs" x="-30%" y="-20%" width="160%" height="150%"><feGaussianBlur stdDeviation="${r2(hw * 0.04)}"/></filter></defs>
-         <rect x="${r2(hx + hw * 0.03)}" y="${r2(hy + hw * 0.09)}" width="${r2(hw * 0.94)}" height="${r2(hh * 0.96)}" rx="${r2(rad)}" fill="#02030f" opacity=".6" filter="url(#hs)"/><g clip-path="url(#hc)">${art}</g>`
-      : art
+      ? `<defs><clipPath id="hc"><rect ${box(0, 0)}/></clipPath><filter id="hs" x="-20%" y="-20%" width="150%" height="150%"><feGaussianBlur stdDeviation="${r2(Math.min(hw, hh) * 0.016)}"/></filter></defs><rect ${box(Math.min(hw, hh) * 0.075, Math.min(hw, hh) * 0.085)} fill="#0a0410" opacity=".5" filter="url(#hs)"/><g clip-path="url(#hc)">${art}</g>`
+      : art.replace("<svg ", `<svg overflow="visible" `) // shadows may fall past the box
   }</g>`;
 }
 
 export const svgDoc = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 
-export function posterSvg(o: Poster, format: Format): string {
-  const { w, h } = FORMATS[format];
-  const f = fonts, cream = "#fff9ee", soft = mix(mix(o.inks[0], "#ffffff", 0.75), "#ffffff", 0.25);
-  const check = o.sample ? "Sample, made-up projects" : "Checked against GitHub";
-  const where = `${host()}${o.path ?? `/@${o.login}`}`;
-
-  if (w > h) {
-    const u = h / 627, pad = 68 * u, col = w * 0.47;
-    const t = block(f.sansHeavy, o.title, col, 3, 76 * u, 34 * u, -1.2 * u), l = block(f.sansBold, o.line, col, 2, 28 * u, 17 * u);
-    const lh = t.size * 1, blockH = t.lines.length * lh + 24 * u + l.lines.length * l.size * 1.3;
-    const y = h * 0.51 - blockH / 2 + t.size * 0.78;
-    const heroX = pad + col + 30 * u, heroW = w - heroX - 44 * u;
-    return svgDoc(w, h, `${backdrop(w, h, o.inks, o.seed, { x: heroX + heroW / 2, y: h * 0.5, r: h * 0.36 })}
-      ${mark(pad, pad - 16 * u, 40 * u, cream)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 25 * u, pad + 54 * u, pad + 13 * u)}"/>
-      <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad, y + i * lh, -1.2 * u)).join("")}"/>
-      <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad + 2, y + t.lines.length * lh - t.size * 0.26 + 24 * u + i * l.size * 1.3)).join("")}"/>
-      <path fill="${soft}" d="${left(f.sansBold, `${where}   ${check}`, 18 * u, pad + 2, h - pad + 14 * u)}"/>
-      ${place(o.hero, heroX, h * 0.075, heroW, h * 0.85)}`);
-  }
-
-  const story = format === "story";
-  const pad = 84, top = story ? 268 : 84, bottom = story ? 1560 : h - 88;
-  const t = block(f.sansHeavy, o.title, w - pad * 2, 2, story ? 104 : 100, 46, -2), l = block(f.sansBold, o.line, w - pad * 2, 2, 41, 24);
-  const footY = bottom, lineY = footY - 78 - (l.lines.length - 1) * l.size * 1.28, titleY = lineY - l.size - 46 - (t.lines.length - 1) * t.size * 0.98;
-  const heroTop = top + 76, heroBottom = titleY - t.size * 0.8 - 44;
-  return svgDoc(w, h, `${backdrop(w, h, o.inks, o.seed, { x: w / 2, y: (heroTop + heroBottom) / 2, r: w * 0.43 })}
-    ${mark(pad, top - 34, 52, cream)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 33, pad + 70, top + 4)}"/>
-    ${place(o.hero, pad - 24, heroTop, w - pad * 2 + 48, heroBottom - heroTop)}
-    <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad - 3, titleY + i * t.size * 0.98, -2)).join("")}"/>
-    <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad, lineY + i * l.size * 1.28)).join("")}"/>
-    <path fill="${soft}" d="${left(f.sansBold, where, 27, pad, footY)}"/><path fill="${soft}" d="${left(f.sansBold, check, 27, w - pad - measure(f.sansBold, check, 27), footY)}"/>`);
+export function posterSvg(o: Poster | Night, format: Format): string {
+  if ("night" in o) return nightSvg(o, format);
+  const { w, h } = FORMATS[format], F = frame(format), c = PALETTE[o.on];
+  const top = head(o.login, o.sample, c, F), f = fonts;
+  const col = F.wide ? F.w * 0.47 : F.w - F.pad * 2, big = F.wide ? 76 : F.story ? 128 : 116;
+  const t = block(f.sansHeavy, o.title, col, 3, big, 30, -big * 0.02), l = block(f.sansBold, o.line, col, 3, F.wide ? 27 : 41, 17);
+  const th = t.lines.length * t.size * 1.06, lh = l.lines.length * l.size * 1.3;
+  const y = F.wide ? Math.max(top.y + 20, F.h / 2 - (th + 26 + lh) / 2) : top.y + (F.story ? 44 : 32);
+  const title = say(t.lines, c.ink, F.pad, y, col + 2, t.size), ly = title.y + (F.wide ? 20 : 26);
+  const words = top.svg + title.svg + path(c.soft, l.lines.map((s, i) => left(f.sansBold, s, l.size, F.pad, ly + l.size * 0.76 + i * l.size * 1.3)).join(""));
+  const from = ly + lh + (F.story ? 60 : 40);
+  const art = F.wide ? place(o.hero, F.pad + col + 36, 44, F.w - F.pad - col - 80, F.h - 88) : place(o.hero, 60, from, F.w - 120, (F.story ? F.bottom + 40 : F.h - 60) - from);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${art}${words}</svg>`;
 }
 
 export const toPoster = (svg: string) => sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer();
@@ -154,30 +91,23 @@ const sentence = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 const sealHero = (s: SealInput): Hero => ({ w: SEAL.w, h: SEAL.h, body: sealBody({ ...s, uid: "p", shine: false }) });
 
 export const badgePoster = (login: string, repo: string, seal: SealInput): Poster => ({
-  login, inks: seal.inks, seed: repo, title: sentence(seal.line), line: `in ${repo}. ${RANKS[seal.rank].name} badge, merged by the people who run it.`, hero: sealHero(seal), sample: isDemo(login), kicker: `@${login}`, path: `/@${login}/${repo}`,
+  login, on: "black", title: sentence(seal.line), line: `in ${repo}. ${RANKS[seal.rank].name} badge, merged by the people who run it.`, hero: sealHero(seal), sample: isDemo(login),
 });
 
 export const careerPoster = (login: string, b: Badge): Poster => {
   const seal = careerSeal(login, b);
-  return { login, inks: [seal.inks[0], coverStyle(login).deep], seed: `${login}${b.kind}`, title: b.kind === "top" || b.kind === "landmark" ? `${b.value} ${b.line}` : `${b.value} ${b.label}`, line: `${RANKS[seal.rank].name} badge. ${sentence(b.sentence)}.`, hero: sealHero(seal), sample: isDemo(login), kicker: `@${login}`, path: `/@${login}/badges` };
+  return { login, on: "black", title: b.kind === "top" || b.kind === "landmark" ? `${b.value} ${b.line}` : `${b.value} ${b.label}`, line: `${RANKS[seal.rank].name} badge. ${sentence(b.sentence)}.`, hero: sealHero(seal), sample: isDemo(login) };
 };
 
 export const stampPoster = (s: StampInput & { login: string }): Poster => ({
-  login: s.login, inks: s.design.inks, seed: s.repo, title: sentence(FOR[s.kind](s.count)), line: `in ${s.repo}. They stamped my passport for it.`, hero: { w: TILE.w, h: TILE.h, body: tileBody({ ...s, uid: "p" }), card: true, tilt: -3 }, sample: s.sample, kicker: `@${s.login}`, path: `/@${s.login}/${s.repo}`,
+  login: s.login, on: "yellow", title: sentence(FOR[s.kind](s.count)), line: `in ${s.repo}. They stamped my passport for it.`, hero: { w: TILE.w, h: TILE.h, body: tileBody({ ...s, uid: "p" }), card: true, tilt: -4 }, sample: s.sample,
 });
 
 export const visaPoster = (v: VisaInput): Poster => ({
-  login: v.login, inks: v.design.inks, seed: v.repo, title: v.design.classes[v.tier], line: `${v.activity.length} ${v.activity.length === 1 ? "merge" : "merges"} in ${v.repo}. This visa is drawn from them, so nobody else has it.`, hero: { w: VISA.w, h: VISA.h, body: visaBody({ ...v, uid: "p" }), card: true, tilt: -2.5 }, sample: v.sample, kicker: `@${v.login}`, path: `/@${v.login}/${v.repo}`,
+  login: v.login, on: "orange", title: `${v.design.classes[v.tier]} at ${v.repo.split("/")[1]}`, line: `${v.activity.length} ${v.activity.length === 1 ? "merge" : "merges"} in ${v.repo}. This visa is drawn from them, so nobody else has it.`, hero: { w: VISA.w, h: VISA.h, body: visaBody({ ...v, uid: "p" }), card: true, tilt: -4 }, sample: v.sample,
 });
 
 export async function passportPoster(p: Passport): Promise<Poster> {
-  const { login, name } = p.profile, { cloth, deep } = coverStyle(login);
-  const seen = new Set<string>();
-  const top = (await projectBadges(p)).filter((b) => !seen.has(b.repo) && seen.add(b.repo)).slice(0, 3);
-  const spots = top.length === 1 ? [[640, 560, 400]] : [[700, 60, 350], [770, 372, 330], [690, 662, 330]];
-  const body = `<defs><filter id="ps" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="20"/></filter></defs>
-    <rect x="50" y="70" width="640" height="940" rx="26" fill="#02030f" opacity=".6" filter="url(#ps)"/>${nested(10, 20, 710, 1000, 710, 1000, coverBody(login, "pc"))}
-    ${top.map((b, i) => { const [x, y, s] = spots[i]; return nested(x, y, s, (s * SEAL.h) / SEAL.w, SEAL.w, SEAL.h, sealBody({ ...b.seal, uid: `pp${i}`, shine: false })); }).join("")}`;
-  return { login, inks: [mix(cloth, "#ffffff", 0.16), deep], seed: login, title: name ?? `@${login}`, line: `${record(p)}.`.replace("..", "."), hero: { w: top.length ? 1110 : 730, h: 1060, body }, sample: isDemo(login), kicker: "Open source passport" };
+  const { login, name } = p.profile;
+  return { login, on: "violet", title: name ?? `@${login}`, line: `${record(p)}.`.replace("..", "."), hero: { w: 1080, h: 1290, body: await passportPhoto(login, 130, 66, 780, -6) }, sample: isDemo(login) };
 }
-

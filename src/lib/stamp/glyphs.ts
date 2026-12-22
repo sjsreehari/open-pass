@@ -38,6 +38,10 @@ export const fonts = {
   get sansHeavy() {
     return load("mona-sans-latin-800-normal.woff");
   },
+  /** Extra wide and black, for the one thing a share picture says. */
+  get wide() {
+    return load("mona-sans-wide-latin-900-normal.woff");
+  },
   /** The face the passport cover is stamped in. */
   get serif() {
     return load("eb-garamond-latin-600-normal.woff");
