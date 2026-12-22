@@ -344,11 +344,11 @@ type Shape = "story" | "post";
 const SHAPES: [Shape, string][] = [["story", "Story"], ["post", "Post"]];
 /** #pick-stamps-yellow-story: a phone that scanned the code lands on the same picture. */
 export const PICK = "#pick-";
-/** Five that take any colour, then the three from the trip itself. */
-const EXTRAS = ["ticket", "postcard", "globe"] as const;
+/** Five that take any colour, then the four from the trip itself. */
+const EXTRAS = ["id", "ticket", "postcard", "globe"] as const;
 type Choice = CardStyle | (typeof EXTRAS)[number];
 const CHOICES: Choice[] = [...STYLES, ...EXTRAS];
-const CHOICE_LABEL: Record<Choice, string> = { ...STYLE_LABEL, ticket: "Ticket", postcard: "Postcard", globe: "Globe" };
+const CHOICE_LABEL: Record<Choice, string> = { ...STYLE_LABEL, id: "Traveller", ticket: "Ticket", postcard: "Postcard", globe: "Globe" };
 const isStyle = (c: Choice): c is CardStyle => (STYLES as readonly string[]).includes(c);
 
 function picking(): { choice: Choice; colour: CardColour | null; shape: Shape } {
@@ -376,7 +376,7 @@ function Cards({ trip }: SceneProps) {
     if (row && el) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: still() ? "auto" : "smooth" });
   }
   return (
-    <Layout title="Pick your picture" sub={`Made to Instagram's size. Share one, or all ${["", "", "", "", "", "", "", "seven", "eight"][CHOICES.length]}.`}
+    <Layout title="Pick your picture" sub={`Made to Instagram's size. Share one, or all ${["", "", "", "", "", "", "", "seven", "eight", "nine"][CHOICES.length]}.`}
       extra={
         <div className="tb-pick" data-hold>
           <div className="tb-options">
@@ -415,12 +415,19 @@ function Cards({ trip }: SceneProps) {
 }
 
 // ── 11. Landing ──
+/** When the ticket moves, in ms: the three pushes of the print animation in travel.css. */
+const FEEDS = [0, 936, 1820];
 function Landing({ trip }: SceneProps) {
+  // printing starts once the ticket is here, and the sound follows the paper
+  const [ready, setReady] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const print = () => { timers.current = [...FEEDS.map((at) => setTimeout(() => play("print"), at)), setTimeout(() => play("cut"), 2600)]; };
   return (
     <Layout title="Welcome back" sub={`That was ${trip.year}: ${many(trip.merges, "merge")}, ${many(trip.stops.length, "project")}, one passport. See you on the next flight.`}
       extra={<div className="tb-actions"><TripShare trip={trip} piece="ticket" label="Share ticket" className="tb-btn" /><a href={`/@${trip.login}`} className="tb-btn is-quiet">Open passport</a></div>}>
       <div className="grid size-full place-items-center">
-        <div className="tb-printer"><div className="tb-slot" /><div className="tb-print"><img src={`/travel-back/${trip.login}/ticket.svg`} alt={`Travel Back ${trip.year} ticket: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}`} /></div></div>
+        <div className="tb-printer"><div className="tb-slot" /><div className={`tb-print ${ready ? "is-ready" : ""}`}><img ref={(el) => { if (el?.complete) setReady(true); }} onLoad={() => setReady(true)} onAnimationStart={print} src={`/travel-back/${trip.login}/ticket.svg`} alt={`Travel Back ${trip.year} ticket: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}`} /></div></div>
       </div>
     </Layout>
   );

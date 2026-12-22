@@ -303,6 +303,11 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .sound-btn { display: grid; place-items: center; width: 36px; height: 36px; margin-inline: -6px; border-radius: 50%; cursor: pointer; transition: background-color 0.2s; }
 .sound-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .sound-btn svg { width: 21px; height: 21px; }
+/* shown until the first tap, on browsers that keep a new page silent */
+.is-blocked { position: relative; }
+.sound-hint { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; padding: 7px 11px; border-radius: 9px; background: #ffc21a; color: #0d1117; font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: 0; white-space: nowrap; pointer-events: none; animation: hint 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes hint { from { opacity: 0; transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .sound-hint { animation: none; } }
 
 /* ---------- photographs ----------
    A render with a drawable surface lined up on it; 1cqw is 1% of its width. */

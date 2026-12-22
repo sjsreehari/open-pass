@@ -32,6 +32,10 @@ export type SealInput = {
   rank: Rank;
   /** which engraving fills the enamel */
   field: Field;
+  /** put the glyph in the middle medal instead of a crest */
+  emblem?: boolean;
+  /** the name is a number and the point of the badge: give it all the room there is */
+  big?: boolean;
   uid?: string;
   /** a moving glint; off for bitmaps */
   shine?: boolean;
@@ -115,10 +119,28 @@ const star = (cx: number, cy: number, r: number) => {
 
 const BOTTOM: Record<Shape, number> = { circle: 294, scallop: 296, hexagon: 306, diamond: 311, shield: 301, page: 294, arch: 292, oval: 264, frame: 252, slant: 250 };
 
+// Badges led by a number: a larger mark at the top, the number filling the space
+// down to the ribbon, and the owner at the foot when the rim doesn't carry them.
+const BIG: Partial<Record<Shape, { crest: [number, number, number]; band: number; date: number; foot: number }>> = {
+  circle: { crest: [C, 87, 23], band: 183, date: 231, foot: 0 },
+  scallop: { crest: [C, 88, 22], band: 183, date: 231, foot: 0 },
+  hexagon: { crest: [C, 76, 27], band: 185, date: 237, foot: 259 },
+  diamond: { crest: [C, 77, 23], band: 175, date: 222, foot: 244 },
+  shield: { crest: [C, 73, 26], band: 179, date: 227, foot: 249 },
+  page: { crest: [C, 71, 28], band: 188, date: 243, foot: 266 },
+  arch: { crest: [C, 77, 30], band: 190, date: 244, foot: 266 },
+};
+function layout(shape: Shape, big?: boolean) {
+  const g = GEOMETRY[shape], b = big ? BIG[shape] : undefined;
+  if (!b) return { ...g, over: g.owner };
+  const top = b.crest[1] + b.crest[2] + 5, cap = b.band - top - 15;
+  return { ...g, crest: b.crest, band: [b.band, g.band[1]] as [number, number], date: b.date, over: b.foot, name: b.band - 8, nameMax: cap / 0.7 };
+}
+
 /** Everything inside a 400x412 box, without the outer <svg>. */
 export function sealBody(o: SealInput): string {
   const { shape, rank, inks: [ink, ink2] } = o;
-  const g = GEOMETRY[shape], f = fonts;
+  const g = layout(shape, o.big), f = fonts;
   const id = `b${hash(`${o.over}/${o.name}/${o.ribbon}`).toString(36)}${rank}${o.uid ?? ""}`;
   const metal = `url(#${id}m)`, deep = DEEP[rank];
   const rim = g.ring ? 31 : 13;
@@ -128,10 +150,10 @@ export function sealBody(o: SealInput): string {
   const goldish = rank >= 4;
 
   // ── lettering ──
-  const nameW = g.half(g.name - 14) * 2 - (g.ring ? 14 : 24);
+  const nameW = g.half(g.name - (o.big ? 30 : 14)) * 2 - (g.ring ? 14 : 24);
   const nm = fit(f.heavy, o.name.toUpperCase(), nameW, g.nameMax + 2, 15, 0.4);
-  const ow = g.ring ? fit(f.condensed, o.over.toUpperCase(), 236, 20, 11, 3) : fit(f.condensed, o.over.toUpperCase(), g.half(g.owner - 6) * 2 - 26, 19, 10, 2.4);
-  const ownerPath = g.ring ? arcText(f.condensed, ow.text, ow.size, C, C, 111.500, "top", 3) : lineText(f.condensed, ow.text, ow.size, g.x, g.owner, 2.4);
+  const ow = g.ring ? fit(f.condensed, o.over.toUpperCase(), 236, 20, 11, 3) : fit(f.condensed, o.over.toUpperCase(), g.half(g.over - 6) * 2 - 26, o.big ? 16 : 19, 10, 2.4);
+  const ownerPath = g.ring ? arcText(f.condensed, ow.text, ow.size, C, C, 111.500, "top", 3) : lineText(f.condensed, ow.text, ow.size, g.x, g.over, 2.4);
   const lineY = side ? 231 : g.date + 5;
   const ln = fit(f.condensed, o.line.toUpperCase(), side ? 208 : g.half(lineY) * 2 - 20, side ? 19 : 21, 11, 0.9);
   const linePath = lineText(f.condensed, ln.text, ln.size, C, lineY, 0.9);
@@ -143,8 +165,8 @@ export function sealBody(o: SealInput): string {
   const edgeHalf = { circle: 134, scallop: 136, hexagon: 126, diamond: 126, shield: 112, page: 101, arch: 101, oval: 143, frame: 142, slant: 134 }[shape];
   const half = winged ? Math.min(158, edgeHalf + 13) : 170;
   const inner = Math.min(g.half(bt), g.half(bt + bh0)) * (side ? 1.5 : 1);
-  const lb = fit(f.heavy, o.ribbon.toUpperCase(), (winged ? half - 6 : inner) * 2 - 48, bh * 0.76, 10, 1.8);
-  const gs = (bh * 0.6) / 24, total = lb.width + 9 + 24 * gs, bx = C - total / 2;
+  const lb = fit(f.heavy, o.ribbon.toUpperCase(), (winged ? half - 6 : inner) * 2 - (o.emblem ? 20 : 48), bh * 0.76, 10, 1.8);
+  const gs = (bh * 0.6) / 24, total = lb.width + (o.emblem ? 0 : 9 + 24 * gs), bx = C - total / 2;
   const on = goldish ? deep : bright;
   const ribbonFill = goldish ? metal : ink2;
   const ribbonLip = goldish ? mix(METAL[rank][2], "#000000", 0.3) : mix(ink2, "#ffffff", 0.4);
@@ -153,7 +175,7 @@ export function sealBody(o: SealInput): string {
     return `<path d="M${x - s * 26} ${y}H${x + s * 25}L${x + s * 13} ${y + bh / 2}L${x + s * 25} ${y + bh}H${x - s * 26}Z" fill="${goldish ? mix(METAL[rank][2], "#000000", 0.24) : mix(ink2, "#000000", 0.34)}"/><path d="M${x} ${by + bh}L${x - s * 17} ${by + bh}L${x - s * 17} ${by + bh + 9}Z" fill="${goldish ? mix(deep, "#000000", 0.2) : mix(ink2, "#000000", 0.66)}"/>`;
   };
   const glyph = `<g transform="translate(${r2(bx)} ${r2(by + bh / 2 - 12 * gs)}) scale(${r2(gs)})"><path d="${o.glyph.d}" ${o.glyph.fill ? `fill="${on}"` : `fill="none" stroke="${on}" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"`}/></g>`;
-  const ribbonWords = `${glyph}<path fill="${on}" d="${lineText(f.heavy, lb.text, lb.size, bx + 24 * gs + 9 + lb.width / 2, by + bh / 2 + lb.size * 0.35, 1.8)}"/>`;
+  const ribbonWords = `${o.emblem ? "" : glyph}<path fill="${on}" d="${lineText(f.heavy, lb.text, lb.size, C + total / 2 - lb.width / 2, by + bh / 2 + lb.size * 0.35, 1.8)}"/>`;
   const ribbon = winged
     ? `${tail(-1)}${tail(1)}<rect x="${C - half}" y="${by}" width="${half * 2}" height="${bh}" rx="2.500" fill="${ribbonFill}"/><path d="M${C - half + 5} ${by + 3.500}H${C + half - 5}M${C - half + 5} ${by + bh - 3.500}H${C + half - 5}" stroke="${ribbonLip}" stroke-width="1.1" opacity=".75"/>`
     : `<g clip-path="url(#${id}i)"><rect x="0" y="${by}" width="320" height="${bh}" fill="${ribbonFill}"/><path d="M0 ${by + 1}H320M0 ${by + bh - 1}H320" stroke="${metal}" stroke-width="2"/></g>`;
@@ -172,8 +194,12 @@ export function sealBody(o: SealInput): string {
     ${rank >= 5 ? branch(laurel(C, wy, lr + 14, 14, 27), mix(METAL[rank][2], "#000000", 0.16)) : ""}
     ${rank >= 4 ? branch(laurel(C, wy, lr, 13, 30, true), metal) : rank === 3 ? branch(laurel(C, wy, lr), metal) : ""}`;
 
-  const lean = g.lean ? ` transform="translate(${r2(-C * Math.tan((g.lean * Math.PI) / 180))} 0) skewX(${g.lean})"` : "";
   const [mx, my, mr] = g.crest;
+  const ms = (mr * 1.3) / 24;
+  const medal = o.emblem
+    ? `<circle cx="${mx}" cy="${my}" r="${mr + 1.5}" fill="${bright}"/><g transform="translate(${r2(mx - 12 * ms)} ${r2(my - 12 * ms)}) scale(${r2(ms)})"><path d="${o.glyph.d}" ${o.glyph.fill ? `fill="${ink}"` : `fill="none" stroke="${ink}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"`}/></g>`
+    : `<g fill="${metal}" stroke="${metal}">${crest(o.crest, mx, my, mr - 2, o.crestPath)}</g>`;
+  const lean = g.lean ? ` transform="translate(${r2(-C * Math.tan((g.lean * Math.PI) / 180))} 0) skewX(${g.lean})"` : "";
   const notch = rank >= 2 && !g.ring ? `<path d="${g.path(5)}" fill="none" stroke="${deep}" stroke-width="2.600" stroke-dasharray=".1 6.500" stroke-linecap="round" opacity=".5"/>` : "";
 
   return `<defs>
@@ -194,7 +220,7 @@ export function sealBody(o: SealInput): string {
         <path d="M-10 -10H330V${my + 18}Q160 ${my + 74} -10 ${my + 18}Z" fill="url(#${id}g)" opacity=".55"/></g>
       <path d="${g.path(rim + 4)}" fill="none" stroke="${metal}" stroke-width="1.5" opacity=".85"/>
       <circle cx="${mx}" cy="${my}" r="${mr + 5}" fill="${mix(ink, "#03040f", 0.55)}" stroke="${metal}" stroke-width="2.200"/>
-      <g fill="${metal}" stroke="${metal}">${crest(o.crest, mx, my, mr - 2, o.crestPath)}</g>
+      ${medal}
       <path fill="${g.ring ? deep : METAL[rank][1]}" d="${ownerPath}"/>
       <path fill="#03040f" opacity=".45" transform="translate(0 2.200)" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/><path fill="${bright}" d="${lineText(f.heavy, nm.text, nm.size, g.x, g.name, 0.4)}"/>
       <path fill="${bright}" d="${linePath}"/>

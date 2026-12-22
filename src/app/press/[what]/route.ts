@@ -15,7 +15,7 @@ type Ctx = { params: Promise<{ what: string }> };
 // can preview it. Nothing here claims that someone earned anything.
 //   /press/stamp.svg?repo=o/r&kind=fix&count=4&design={json}
 //   /press/badge.svg?repo=o/r&kind=fix&count=24&design={json}
-//   /press/merged.svg?count=25&ink=4a1220
+//   /press/merged.svg?count=25
 //   /press/visa.svg?repo=o/r&class=resident&design={json}
 export async function GET(req: Request, { params }: Ctx) {
   if (!(await within("press", 1200))) return new Response("Too many previews. Try again in a minute.", { status: 429, headers: { "Cache-Control": "no-store" } });
@@ -46,8 +46,7 @@ export async function GET(req: Request, { params }: Ctx) {
     return new Response(stampSvg({ repo, kind, count, level: levelFor(count), date, design, tilt: q.get("tilt") !== "0" }), { headers });
   }
   if (what === "merged") {
-    const ink = /^[0-9a-f]{6}$/i.exec(q.get("ink") ?? "")?.[0] ?? "16224a";
-    return new Response(sealSvg({ ...mergedSeal(count, `#${ink}`), shine: false }, `Badge preview for ${count} merged pull requests`, 400), { headers });
+    return new Response(sealSvg({ ...mergedSeal(count), shine: false }, `Badge preview for ${count} merged pull requests`, 400), { headers });
   }
   if (what === "badge") {
     const kind = q.get("kind") ?? "feature";

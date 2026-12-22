@@ -92,10 +92,11 @@ export function buildVisas(pulls: MergedPull[]): Visa[] {
   return visas.sort((a, b) => rank[b.tier] - rank[a.tier] || b.stars - a.stars);
 }
 
-export type Archetype = { name: string; line: string };
+/** `mark` picks the emblem on the traveller card. */
+export type Archetype = { name: string; line: string; mark: Kind | "minimalist" };
 
 // One per kind of work, so the title always agrees with the breakdown beside it.
-const ARCHETYPES: Record<Kind, Archetype> = {
+const ARCHETYPES: Record<Kind, Omit<Archetype, "mark">> = {
   fix: { name: "The Bug Hunter", line: "You find what's broken and you fix it." },
   performance: { name: "The Speed Demon", line: "You make other people's code faster." },
   docs: { name: "The Docs Hero", line: "You make projects understandable." },
@@ -110,10 +111,11 @@ export function archetypeFor(pulls: MergedPull[]): Archetype {
   const adds = pulls.reduce((s, p) => s + p.additions, 0);
   const dels = pulls.reduce((s, p) => s + p.deletions, 0);
   if (pulls.length >= 3 && dels > adds * 1.2) {
-    return { name: "The Minimalist", line: "You leave codebases smaller than you found them." };
+    return { name: "The Minimalist", line: "You leave codebases smaller than you found them.", mark: "minimalist" };
   }
   const count = (k: Kind) => pulls.filter((p) => p.kind === k).length;
-  return ARCHETYPES[KINDS.reduce((best, k) => (count(k) > count(best) ? k : best), KINDS[0])];
+  const mark = KINDS.reduce((best, k) => (count(k) > count(best) ? k : best), KINDS[0]);
+  return { ...ARCHETYPES[mark], mark };
 }
 
 export type Passport = {

@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 // Every sound on the site is made here, so there is nothing to download.
-// Sound is on unless someone turned it off. Browsers keep a page silent until
-// it has been touched once, so the first tap or key wakes everything up.
+// Sound is on unless someone turned it off. It's set up as the page loads, so
+// where the browser allows it, it plays by itself. Most browsers keep a page
+// silent until it has been touched once: then the first tap or key wakes it, and
+// the speaker button says so until that happens.
 
-export type Sound = "flap" | "thud" | "stamp" | "page" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop";
+export type Sound = "flap" | "thud" | "stamp" | "page" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop" | "print" | "cut";
 
 const KEY = "upstream-sound";
 let ctx: AudioContext | null = null;
@@ -13,21 +15,52 @@ let music = false;
 let hiss: AudioBuffer | null = null;
 const listeners = new Set<() => void>();
 
+let ran = false;
+let blocked = false;
+/** When a touch last asked a silent page to start. */
+let asked = -1e9;
+const tell = () => listeners.forEach((f) => f());
+
+function open() {
+  if (ctx || !on) return;
+  ctx = new AudioContext({ latencyHint: "interactive" });
+  ctx.onstatechange = () => {
+    if (ctx?.state !== "running") return;
+    ran = true;
+    if (blocked) { blocked = false; tell(); }
+    if (music && on) score.start();
+  };
+}
+
 function wake() {
   if (!on) return;
-  ctx ??= new AudioContext();
-  if (ctx.state !== "running" && !document.hidden) void ctx.resume();
+  if (!ran) asked = performance.now();
+  // scrolling with a finger doesn't count as a touch, so the hint waits for one that does
+  if (blocked && navigator.userActivation?.isActive !== false) { blocked = false; tell(); }
+  open();
+  if (ctx && ctx.state !== "running" && !document.hidden) void ctx.resume();
   if (music) score.start();
 }
 
 if (typeof window !== "undefined") {
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
-  for (const e of ["pointerdown", "pointerup", "keydown"]) window.addEventListener(e, wake, { capture: true, passive: true });
+  for (const e of ["pointerdown", "pointerup", "touchend", "keydown", "click"]) window.addEventListener(e, wake, { capture: true, passive: true });
+  // ready before it's needed, so the first tap already makes its sound
+  setTimeout(open, 0);
+  setTimeout(() => { if (on && !ran) { blocked = true; tell(); } }, 900);
   // stay quiet while the tab is hidden
   document.addEventListener("visibilitychange", () => {
-    if (!ctx || !on) return;
+    if (!ctx || !on || !ran) return;
     void (document.hidden ? ctx.suspend() : ctx.resume());
   });
+}
+
+/** The speaker button. On a page still silent, the press that woke it doesn't also turn it off. */
+export function pressSound() {
+  if (on && performance.now() - asked < 1500) {
+    asked = -1e9;
+    play("ding", 3000);
+  } else setSound(!on);
 }
 
 export function setSound(v: boolean) {
@@ -37,11 +70,14 @@ export function setSound(v: boolean) {
     wake();
     play("ding");
   } else score.stop();
-  listeners.forEach((f) => f());
+  tell();
 }
 
 /** Whether sound is on, for the button that turns it off. */
 export const useSound = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => on, () => true);
+
+/** Whether sound is on but the browser is waiting for a first touch. */
+export const useBlocked = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => on && blocked, () => false);
 
 /** The score plays under the trip only. */
 export function setMusic(v: boolean) {
@@ -154,8 +190,15 @@ function tone(at: number, len: number, freq: number, gain: number, to = freq, ty
   o.stop(at + len);
 }
 
-export function play(s: Sound) {
-  if (!on || !ctx || ctx.state !== "running") return;
+/** `patience`: how late, in ms, the sound may still come when the page is only just waking. */
+export function play(s: Sound, patience = 700) {
+  if (!on || !ctx) return;
+  if (ctx.state !== "running") {
+    // the tap that wakes the page is still waking it: play as soon as it has
+    const at = performance.now();
+    if (at - asked < 700) void ctx.resume().then(() => { if (performance.now() - at < patience && ctx?.state === "running") play(s); });
+    return;
+  }
   const t = ctx.currentTime;
   if (s === "flap") noise(t, 0.035, 2600, 1.2, 0.09, 1400);
   else if (s === "tick") tone(t, 0.04, 1500, 0.03, 900, "triangle");
@@ -171,6 +214,21 @@ export function play(s: Sound) {
   else if (s === "whoosh") noise(t, 0.9, 260, 0.7, 0.2, 1500);
   else if (s === "shuffle") { noise(t, 0.16, 1800, 0.6, 0.16, 3600, "highpass"); noise(t + 0.07, 0.12, 2400, 0.8, 0.1, 1200); }
   else if (s === "pop") { tone(t, 0.12, 880, 0.12, 1320); tone(t + 0.05, 0.18, 1320, 0.05, 1760, "triangle"); }
+  else if (s === "print") {
+    // one push of the ticket printer: the feed motor, and the head going across line by line
+    const len = 0.72, lines = 9;
+    tone(t, len, 96, 0.05, 104, "sawtooth"); tone(t, len, 192, 0.022, 210, "square");
+    for (let i = 0; i < lines; i++) {
+      const at = t + (i * len) / lines;
+      noise(at, 0.052, i % 2 ? 2500 : 3100, 2.2, 0.17, i % 2 ? 3300 : 2300);
+      noise(at + 0.056, 0.018, 900, 1.2, 0.12, 500);
+    }
+  }
+  else if (s === "cut") {
+    // the blade across the paper, then the ticket is ready
+    noise(t, 0.09, 1600, 0.8, 0.26, 6200, "highpass"); tone(t + 0.08, 0.06, 240, 0.25, 90, "triangle"); noise(t + 0.08, 0.05, 1900, 0.8, 0.22, 600);
+    tone(t + 0.3, 0.9, 1047, 0.07); tone(t + 0.42, 1.3, 1319, 0.07);
+  }
   else if (s === "tear") for (let i = 0; i < 9; i++) noise(t + i * 0.028, 0.04, 3200 + i * 140, 0.9, 0.17);
   else { tone(t, 0.9, 392, 0.08); tone(t + 0.13, 0.9, 494, 0.08); tone(t + 0.26, 1.5, 587, 0.1); }
 }

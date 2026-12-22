@@ -1,6 +1,5 @@
 import "server-only";
-import { coverStyle } from "../cover";
-import type { Design, Shape } from "../design/schema";
+import { mix, type Design, type Shape } from "../design/schema";
 import { getDesign } from "../design/store";
 import { loadPassport } from "../documents";
 import { getAchievementStats, getMergedPulls } from "../github";
@@ -19,36 +18,43 @@ const FIELD: Record<Kind, Field> = { feature: "burst", fix: "mesh", performance:
 export function projectSeal(repo: string, kind: Kind, count: number, design: Design): SealInput {
   const [over, name] = repo.split("/");
   const { shape, name: ribbon } = design.stamps[kind];
-  return { shape, inks: design.inks, crest: design.crest, crestPath: design.crestPath, over, name, ribbon, glyph: GLYPHS[kind], line: FOR[kind](count), rank: rankFor(count), field: FIELD[kind] };
+  // a project's own drawing goes in the middle; without one, the mark for the kind of work does
+  return { shape, emblem: !design.crestPath, inks: design.inks, crest: design.crest, crestPath: design.crestPath, over, name, ribbon, glyph: GLYPHS[kind], line: FOR[kind](count), rank: rankFor(count), field: FIELD[kind] };
 }
 
-const CAREER: Record<BadgeKind, { shape: Shape; field: Field; glyph: Glyph }> = {
-  merged: { shape: "circle", field: "burst", glyph: { d: "M6 8.500v7M6 3a2.700 2.700 0 100 5.400A2.700 2.700 0 006 3zM6 15.500a2.700 2.700 0 100 5.400 2.700 2.700 0 000-5.400zM18 12a2.700 2.700 0 100 5.400 2.700 2.700 0 000-5.400zM6 9c.5 3.700 4 5.700 9.200 5.700" } },
-  projects: { shape: "hexagon", field: "mesh", glyph: { d: "M12 2.500a9.500 9.500 0 100 19 9.500 9.500 0 000-19zM2.500 12h19M12 2.500c-6 6-6 13 0 19 6-6 6-13 0-19" } },
-  top: { shape: "shield", field: "scales", glyph: { d: "M3 19.500h18v2.500H3zM2.500 6.500l5 4.500L12 3l4.500 8 5-4.500L19.500 17h-15z", fill: true } },
-  issues: { shape: "scallop", field: "grid", glyph: { d: "M5.500 22V3h13l-3.500 5 3.500 5h-13" } },
-  reviews: { shape: "page", field: "lines", glyph: { d: "M1.500 12S5.500 5 12 5s10.500 7 10.500 7-4 7-10.500 7S1.500 12 1.500 12zM12 8.800a3.200 3.200 0 100 6.400 3.200 3.200 0 000-6.400z" } },
-  landmark: { shape: "arch", field: "blocks", glyph: { d: "M3.500 21.500h17M5.500 21.500V11M10 21.500V11M14 21.500V11M18.500 21.500V11M3 10.500L12 3l9 7.500z" } },
-  years: { shape: "diamond", field: "weave", glyph: { d: "M6 2.500h12M6 21.500h12M7.500 2.500c0 5.500 9 7 9 13v6M16.500 2.500c0 5.500-9 7-9 13v6" } },
+const CAREER: Record<BadgeKind, { shape: Shape; ink: string; field: Field; glyph: Glyph }> = {
+  merged: { shape: "circle", ink: "#6f35d6", field: "burst", glyph: { d: "M6 8.500v7M6 3a2.700 2.700 0 100 5.400A2.700 2.700 0 006 3zM6 15.500a2.700 2.700 0 100 5.400 2.700 2.700 0 000-5.400zM18 12a2.700 2.700 0 100 5.400 2.700 2.700 0 000-5.400zM6 9c.5 3.700 4 5.700 9.200 5.700" } },
+  projects: { shape: "hexagon", ink: "#0b5fd0", field: "mesh", glyph: { d: "M12 2.500a9.500 9.500 0 100 19 9.500 9.500 0 000-19zM2.500 12h19M12 2.500c-6 6-6 13 0 19 6-6 6-13 0-19" } },
+  top: { shape: "shield", ink: "#b81d36", field: "scales", glyph: { d: "M3 19.500h18v2.500H3zM2.500 6.500l5 4.500L12 3l4.500 8 5-4.500L19.500 17h-15z", fill: true } },
+  issues: { shape: "scallop", ink: "#0f7f48", field: "grid", glyph: { d: "M12 2.500a9.500 9.500 0 100 19 9.500 9.500 0 000-19zM7.800 12.400l3 3L16.300 9.500" } },
+  reviews: { shape: "page", ink: "#007a8a", field: "lines", glyph: { d: "M1.500 12S5.500 5 12 5s10.500 7 10.500 7-4 7-10.500 7S1.500 12 1.500 12zM12 8.800a3.200 3.200 0 100 6.400 3.200 3.200 0 000-6.400z" } },
+  landmark: { shape: "arch", ink: "#c24a08", field: "blocks", glyph: { d: "M3.500 21.500h17M5.500 21.500V11M10 21.500V11M14 21.500V11M18.500 21.500V11M3 10.500L12 3l9 7.500z" } },
+  years: { shape: "diamond", ink: "#2b3140", field: "weave", glyph: { d: "M6 2.500h12M6 21.500h12M7.500 2.500c0 5.500 9 7 9 13v6M16.500 2.500c0 5.500-9 7-9 13v6" } },
+};
+
+/** Its own colour, its own mark in the middle, and the number as large as it goes. */
+const career = (kind: BadgeKind) => {
+  const { ink, ...c } = CAREER[kind];
+  return { ...c, inks: [ink, mix(ink, "#05061a", 0.42)] as [string, string], emblem: true, big: true };
 };
 
 // Under the ribbon, where repeating the badge's label would say the same word twice.
 const LINES: Partial<Record<BadgeKind, (one: boolean) => string>> = {
   merged: (one) => (one ? "pull request" : "pull requests"),
   projects: () => "in open source",
+  issues: (one) => (one ? "issue" : "issues"),
+  reviews: (one) => (one ? "pull request" : "pull requests"),
 };
 
 export function careerSeal(login: string, b: Badge): SealInput {
-  const { cloth, foil } = coverStyle(login);
-  const c = CAREER[b.kind];
   const rank = (b.earned ? METALS.indexOf(b.level) + 2 : 1) as Rank;
-  return { ...c, inks: [cloth, foil[4]], crest: login, over: `@${login}`, name: b.value.replace(/ (stars|years?)$/, ""), ribbon: b.short, line: LINES[b.kind]?.(b.value === "1") ?? (b.kind === "landmark" || b.kind === "years" ? b.line : b.label), rank };
+  return { ...career(b.kind), crest: login, over: `@${login}`, name: b.value.replace(/ (stars|years?)$/, ""), ribbon: b.short, line: LINES[b.kind]?.(b.value === "1") ?? (b.kind === "landmark" ? `stars on ${b.label}` : b.kind === "years" ? b.line : b.label), rank };
 }
 
 /** The merged badge as it looks at any count, for showing how the metals climb. */
-export function mergedSeal(count: number, ink: string): SealInput {
+export function mergedSeal(count: number): SealInput {
   const rank = ([250, 100, 25, 10].findIndex((n) => count >= n) + 1 || 5) as 1 | 2 | 3 | 4 | 5;
-  return { ...CAREER.merged, inks: [ink, "#8f5f1c"], crest: "you", over: "@you", name: String(count), ribbon: "Merged", line: count === 1 ? "pull request" : "pull requests", rank: (7 - rank) as Rank };
+  return { ...career("merged"), crest: "you", over: "@you", name: String(count), ribbon: "Merged", line: count === 1 ? "pull request" : "pull requests", rank: (7 - rank) as Rank };
 }
 
 export type ProjectBadge = { repo: string; kind: Kind; count: number; rank: Rank; seal: SealInput; title: string; next: ReturnType<typeof nextRank> };

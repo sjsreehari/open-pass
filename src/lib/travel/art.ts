@@ -6,11 +6,12 @@ import { nested, svgDoc, wrap, type Hero } from "../poster";
 import type { Night } from "../poster-night";
 import { compact } from "../passport";
 import { hash, r2, rng } from "../rand";
-import { crest, rosette } from "../stamp/crest";
+import { rosette } from "../stamp/crest";
 import { fonts, lineText, measure } from "../stamp/glyphs";
 import { esc, fit } from "../stamp/render";
 import { scenery } from "../visa/motifs";
 import { left } from "../visa/render";
+import { emblem } from "./emblems";
 import { dayMonth, many, MONTHS, num, type Trip } from "./trip";
 import { along, buildWorld, facing, GRID, outline, PLANE, toLatLon, type V3 } from "./world";
 
@@ -135,10 +136,11 @@ function idBody(t: Trip): string {
   for (let w = 520; w > 200; w -= 20) { const r = wrap(f.sansBold, t.type.line, 34, w); if (r.length > rows.length) break; rows = r; }
   const top = t.bags[0], facts = [`${many(t.merges, "merge")} in ${t.year}`, top.did];
   return `<defs><linearGradient id="if" gradientUnits="userSpaceOnUse" x1="40" y1="60" x2="660" y2="900">${foil.map((c, i) => `<stop offset="${i / 4}" stop-color="${c}"/>`).join("")}</linearGradient>
+    <linearGradient id="ie" gradientUnits="userSpaceOnUse" x1="10" y1="0" x2="190" y2="200">${foil.map((c, i) => `<stop offset="${i / 4}" stop-color="${c}"/>`).join("")}</linearGradient>
     <radialGradient id="ib" cx=".5" cy=".28" r=".9"><stop offset="0" stop-color="${mix(cloth, "#ffffff", 0.2)}"/><stop offset=".6" stop-color="${cloth}"/><stop offset="1" stop-color="${deep}"/></radialGradient><clipPath id="ic"><rect width="710" height="1000" rx="30"/></clipPath></defs>
   <g clip-path="url(#ic)"><rect width="710" height="1000" fill="url(#ib)"/><path d="${rosette(`${key}-id`, 355, 300, 520, 16)}" fill="none" stroke="${foil[3]}" stroke-width="1.2" opacity=".2"/>
     <rect x="30" y="30" width="650" height="940" rx="18" fill="none" stroke="${g}" stroke-width="3"/>
-    <path d="${rosette(key, 355, 292, 176, 11)}" fill="none" stroke="${g}" stroke-width="1.4"/><circle cx="355" cy="292" r="96" fill="${deep}" stroke="${g}" stroke-width="4"/><g fill="${g}" stroke="${g}">${crest(key, 355, 292, 74)}</g>
+    <path d="${rosette(key, 355, 292, 182, 11)}" fill="none" stroke="${g}" stroke-width="1.4"/><circle cx="355" cy="292" r="118" fill="${deep}" stroke="${g}" stroke-width="4"/>${emblem(t.type.mark, 355, 292, 88, "url(#ie)", deep)}
     <path fill="${g}" d="${lineText(f.condensed, `@${t.login}`, fit(f.condensed, `@${t.login}`, 520, 36, 18, 2).size, 355, 96, 2)}"/>
     <path fill="${g}" d="${first ? lineText(f.heavy, a.text, a.size, 355, 590, 1) : ""}${lineText(f.heavy, b.text, b.size, 355, 590 + b.size * 0.84, 1)}"/>
     <path fill="#fff9ee" d="${rows.slice(0, 3).map((s, i) => lineText(f.sansBold, s, 34, 355, 590 + b.size * 0.84 + 66 + i * 45)).join("")}"/>
@@ -160,6 +162,6 @@ export async function tripPoster(t: Trip, piece: Piece): Promise<Night> {
   const across = `across ${many(t.stops.length, "project")}`;
   if (piece === "ticket") return { ...base, inks: [mix(cloth, "#ffffff", 0.2), "#c2542b"] as [string, string], title: `My ${t.year}, stamped`, line: `${many(t.merges, "merge")} ${across}, and a passport to prove it.` };
   if (piece === "postcard") return { ...base, inks: t.landmark.inks, seed: t.landmark.repo, title: `My code landed in ${t.landmark.name}`, line: `${many(t.landmark.count, "merge")} there in ${t.year}${t.landmark.stars > 9 ? `. It has ${compact(t.landmark.stars)} stars` : ""}.` };
-  if (piece === "id") return { ...base, inks: [mix(cloth, "#ffffff", 0.22), deep], title: `I travel as ${t.type.name.replace(/^The /, "the ")}`, line: `${many(t.merges, "merge")} ${across} in ${t.year}.` };
+  if (piece === "id") return { ...base, inks: [mix(cloth, "#ffffff", 0.22), deep], title: `I'm ${t.type.name.replace(/^The /, "the ")}`, line: `${many(t.merges, "merge")} ${across} in ${t.year}.` };
   return { ...base, inks: ["#1d3596", "#0b6470"], title: `${many(t.stops.length, "project")}, one year`, line: `${many(t.merges, "merge")} in ${t.year}. Every island is a project that merged my code.` };
 }
