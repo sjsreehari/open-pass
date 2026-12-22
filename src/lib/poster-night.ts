@@ -5,6 +5,7 @@ import { FORMATS, type Format } from "./formats";
 import { block, place, svgDoc, type Hero } from "./poster";
 import { hash, r2, rng } from "./rand";
 import { fonts, measure } from "./stamp/glyphs";
+import { fit } from "./stamp/render";
 import { left } from "./visa/render";
 
 // The trip's own pictures (ticket, postcard, globe, ID): the printed thing in
@@ -55,17 +56,19 @@ export function nightSvg(o: Night, format: Format): string {
     const u = h / 627, pad = 68 * u, col = w * 0.47;
     const t = block(f.sansHeavy, o.title, col, 3, 76 * u, 34 * u, -1.2 * u), l = block(f.sansBold, o.line, col, 2, 28 * u, 17 * u);
     const lh = t.size * 1, blockH = t.lines.length * lh + 24 * u + l.lines.length * l.size * 1.3;
+    const both = `${where}   ${check}`, foot = fit(f.sansBold, measure(f.sansBold, both, 15 * u) > col ? where : both, col, 18 * u, 13 * u);
     const y = h * 0.51 - blockH / 2 + t.size * 0.78;
     const heroX = pad + col + 30 * u, heroW = w - heroX - 44 * u;
     return svgDoc(w, h, `${backdrop(w, h, o.inks, o.seed, { x: heroX + heroW / 2, y: h * 0.5, r: h * 0.36 })}
       ${mark(pad, pad - 16 * u, 40 * u, cream)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 25 * u, pad + 54 * u, pad + 13 * u)}"/>
       <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad, y + i * lh, -1.2 * u)).join("")}"/>
       <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad + 2, y + t.lines.length * lh - t.size * 0.26 + 24 * u + i * l.size * 1.3)).join("")}"/>
-      <path fill="${soft}" d="${left(f.sansBold, `${where}   ${check}`, 18 * u, pad + 2, h - pad + 14 * u)}"/>
+      <path fill="${soft}" d="${left(f.sansBold, foot.text, foot.size, pad + 2, h - pad + 14 * u)}"/>
       ${place(o.hero, heroX, h * 0.075, heroW, h * 0.85)}`);
   }
 
-  const story = format === "story";
+  // the address gets the whole bottom line: with a long name it needs it
+  const story = format === "story", foot = fit(f.sansBold, where, w - 168, 30, 18);
   const pad = 84, top = story ? 268 : 84, bottom = story ? 1560 : h - 88;
   const t = block(f.sansHeavy, o.title, w - pad * 2, 2, story ? 104 : 100, 46, -2), l = block(f.sansBold, o.line, w - pad * 2, 2, 41, 24);
   const footY = bottom, lineY = footY - 78 - (l.lines.length - 1) * l.size * 1.28, titleY = lineY - l.size - 46 - (t.lines.length - 1) * t.size * 0.98;
@@ -75,6 +78,6 @@ export function nightSvg(o: Night, format: Format): string {
     ${place(o.hero, pad - 24, heroTop, w - pad * 2 + 48, heroBottom - heroTop)}
     <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad - 3, titleY + i * t.size * 0.98, -2)).join("")}"/>
     <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad, lineY + i * l.size * 1.28)).join("")}"/>
-    <path fill="${soft}" d="${left(f.sansBold, where, 27, pad, footY)}"/><path fill="${soft}" d="${left(f.sansBold, check, 27, w - pad - measure(f.sansBold, check, 27), footY)}"/>`);
+    <path fill="${soft}" d="${left(f.sansBold, foot.text, foot.size, pad, footY)}"/><path fill="${soft}" d="${left(f.sansBold, check, 27, w - pad - measure(f.sansBold, check, 27), top + 2)}"/>`);
 }
 
