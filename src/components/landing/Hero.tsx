@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { Holder } from "@/components/Cover";
 import { LiveCount } from "@/components/LiveCount";
 import { Photo } from "@/components/Photo";
+import { play } from "@/components/sound";
 import { LOGIN_RE } from "@/lib/config";
 import { clothKey, CLOTHS, coverStyle } from "@/lib/cover";
 import { cleanLogin } from "@/lib/lookup";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import spec from "@/lib/photo-hero.json";
+
+/** When the hand stamp touches the page in hero.mp4, in seconds. */
+const HITS = [2.44, 2.9];
 
 const picture = (key: string) => `/art/hero-${key}.webp`;
 
@@ -48,6 +52,22 @@ export function Hero() {
     return () => clearTimeout(t);
   }, []);
   const show = !name && colour === first;
+  const clip = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (!playing || !show) return;
+    let frame = 0, was = 0;
+    const tick = () => {
+      const v = clip.current;
+      if (v) {
+        const now = v.currentTime, r = v.getBoundingClientRect();
+        if (now > was && now - was < 0.5 && r.bottom > 80 && HITS.some((h) => was < h && now >= h)) play("stamp");
+        was = now;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing, show]);
 
   return (
     <section className="hero">
@@ -55,7 +75,7 @@ export function Hero() {
         <Photo src={picture(colour)} spec={spec} size={[1400, 1322]} eager>
           {name && <Holder name={name} id="hero-foil" />}
         </Photo>
-        {show && film && <video src={film} width={820} height={912} className="hero-moving" autoPlay muted loop playsInline disablePictureInPicture onPlaying={() => setPlaying(true)} />}
+        {show && film && <video ref={clip} src={film} width={820} height={912} className="hero-moving" autoPlay muted loop playsInline disablePictureInPicture onPlaying={() => setPlaying(true)} />}
       </div>
       <div className="hero-words">
         <LiveCount className="mb-6" />

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mix } from "@/lib/design/schema";
 import { hash, rng } from "@/lib/rand";
 import { many, MONTHS, type Trip } from "@/lib/travel/trip";
-import { play } from "./sound";
+import { play } from "@/components/sound";
 import { still } from "./still";
 
 // Twelve months seen from a window seat. Mountains are merges: the higher the

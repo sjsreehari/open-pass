@@ -12,7 +12,7 @@ import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
 import { Baggage } from "./Baggage";
 import { Globe } from "./Globe";
-import { play } from "./sound";
+import { play } from "@/components/sound";
 import { still } from "./still";
 import { WindowSeat } from "./WindowSeat";
 
@@ -274,7 +274,7 @@ function Stamps({ trip }: SceneProps) {
     if (down || done) return;
     setDown(true);
     setTimeout(() => {
-      play("thud");
+      play("stamp");
       setStruck((n) => n + 1);
       if (!still()) page.current?.animate([{ transform: "translateY(0)" }, { transform: "translateY(9px) rotate(.5deg)" }, { transform: "translateY(-3px)" }, { transform: "none" }], { duration: 240, easing: "ease-out" });
     }, still() ? 0 : 130);

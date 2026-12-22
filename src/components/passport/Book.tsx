@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
+import { play } from "@/components/sound";
+
 const Go = createContext<(page: number) => void>(() => {});
 
 /** A line in the contents that opens the book at a page. */
@@ -24,7 +26,8 @@ export type BookPage = { label: string; cover?: boolean; node: ReactNode };
 // Where each book was left open, so coming back from a stamp's page doesn't lose your place
 const places = new Map<string, number>();
 
-export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; start?: number }) {
+/** `art`: stamps and visas for the pages that fly past in the opening. */
+export function Book({ id, pages, start = 0, art }: { id: string; pages: BookPage[]; start?: number; art?: string[] }) {
   const last = pages.length - 1;
   // `from` is the page we are turning away from; it stays mounted while it moves.
   // `seen` pages have already played their ink, so turning back to them is quiet.
@@ -44,6 +47,7 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
       const next = Math.max(0, Math.min(last, to));
       const single = onePage();
       places.set(id, next);
+      play("page");
       setAt((cur) => {
         const left = single ? [cur.page] : facing(cur.page);
         return { page: next, from: cur.page, seen: [...new Set([...cur.seen, ...left])], opening: false };
@@ -77,6 +81,16 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
     settling.current = null;
     requestAnimationFrame(() => release(leaf));
   }, [page]);
+
+  // stamps land out loud, the first time their page is in front of you
+  useEffect(() => {
+    const at: ReturnType<typeof setTimeout>[] = [];
+    if (page !== from) book.current?.querySelectorAll<HTMLElement>(".face[data-fresh] .strike").forEach((el) => {
+      if (onePage() && !el.closest('[data-fresh="page"]')) return;
+      at.push(setTimeout(() => play("stamp"), (parseFloat(el.style.getPropertyValue("--d")) || 0) * 1000 + 240));
+    });
+    return () => at.forEach(clearTimeout);
+  }, [page, from]);
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     const el = book.current;
@@ -146,7 +160,7 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
 
   return (
     <Go.Provider value={go}>
-      <section aria-label="Passport">
+      <section aria-label="Passport" data-art={art && JSON.stringify(art)}>
         <div
           ref={box}
           className="stage"
@@ -178,8 +192,8 @@ export function Book({ id, pages, start = 0 }: { id: string; pages: BookPage[]; 
             })}
             {!closed && (
               <>
-                {spread < total && <span className="book-corner is-right" aria-hidden />}
-                {spread > 0 && <span className="book-corner is-left" aria-hidden />}
+                {spread < total - 1 && <span className="book-corner is-right" aria-hidden />}
+                {spread > 1 && <span className="book-corner is-left" aria-hidden />}
               </>
             )}
             {closed && (

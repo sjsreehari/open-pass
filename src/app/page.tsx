@@ -21,7 +21,7 @@ const STORIES: [string, string][] = [["passport", "the passport and 26 merged pu
 
 export default function Home() {
   return (
-    <Shell>
+    <Shell sound>
       <main>
         <Hero />
 

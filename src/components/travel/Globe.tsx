@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mix } from "@/lib/design/schema";
 import { dayMonth, many, type Trip } from "@/lib/travel/trip";
 import { along, buildWorld, facing, GRID, outline, PLANE, toLatLon, type Island, type V3 } from "@/lib/travel/world";
-import { play } from "./sound";
+import { play } from "@/components/sound";
 import { still } from "./still";
 
 type View = { lat: number; lon: number };

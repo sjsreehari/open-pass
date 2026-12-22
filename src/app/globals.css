@@ -292,12 +292,17 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
     position: absolute; bottom: 0; z-index: 800; width: 13%; aspect-ratio: 1; pointer-events: none;
     opacity: 0; transition: opacity 0.25s, width 0.25s;
   }
-  .book-corner.is-right { right: 0; border-radius: 0 0 14px 0; background: linear-gradient(315deg, transparent 49%, rgba(14, 16, 48, 0.18) 50%, #fbfbff 52%, #e4e6f2 72%, transparent 73%); }
-  .book-corner.is-left { left: 0; border-radius: 0 0 0 14px; background: linear-gradient(45deg, transparent 49%, rgba(14, 16, 48, 0.18) 50%, #fbfbff 52%, #e4e6f2 72%, transparent 73%); }
+  /* the page's own corner folded back, with the next page showing under it */
+  .book-corner.is-right { right: 0; border-radius: 0 0 14px 0; background: linear-gradient(315deg, #e9ebf4 0 46%, rgba(14, 16, 48, 0.28) 49.5%, #fdfdff 50.5%, #dfe2ee 100%); }
+  .book-corner.is-left { left: 0; border-radius: 0 0 0 14px; background: linear-gradient(45deg, #e9ebf4 0 46%, rgba(14, 16, 48, 0.28) 49.5%, #fdfdff 50.5%, #dfe2ee 100%); }
   .book[data-open]:hover > .book-corner { opacity: 1; }
   .book[data-dragging] > .book-corner { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .book-corner { transition: none; } }
+
+.sound-btn { display: grid; place-items: center; width: 36px; height: 36px; margin-inline: -6px; border-radius: 50%; cursor: pointer; transition: background-color 0.2s; }
+.sound-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.sound-btn svg { width: 21px; height: 21px; }
 
 /* ---------- photographs ----------
    A render with a drawable surface lined up on it; 1cqw is 1% of its width. */
@@ -406,6 +411,31 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #22c55e; animation: live-ping 1.8s ease-out infinite; }
 @keyframes live-ping { to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .live-dot::after { animation: none; } }
+
+/* ---------- the way in ---------- */
+.intro { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; perspective: 2400px; color: #fff; }
+.intro-ground { position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 40%, #1b202b, #0a0c11); }
+.intro[data-to="trip"] .intro-ground { background: radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470); }
+.intro-cam {
+  --pw: min(44vw, 480px, max(390px, calc((100dvh - 262px) * 0.71)));
+  position: relative; width: var(--pw); aspect-ratio: 710 / 1000; transform-style: preserve-3d; transform: scale(0.94);
+}
+.intro-book { position: absolute; inset: 0; transform-style: preserve-3d; }
+.intro-leaf { position: absolute; inset: 0; transform-origin: 0 50%; transform-style: preserve-3d; }
+.intro-face {
+  position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; border-radius: 3px 14px 14px 3px;
+  background: linear-gradient(90deg, rgba(14, 16, 48, 0.22), transparent 12%), repeating-linear-gradient(177deg, transparent 0 17px, rgba(150, 160, 225, 0.2) 17px 18px), linear-gradient(130deg, #f3effc, #f8f9fc 45%, #eaf5f4);
+}
+.intro-face:not(.is-cover) { inset: 0.9% 1% 0.9% 0; }
+.intro-face.is-back:not(.is-cover) { inset: 0.9% 0 0.9% 1%; }
+.intro-face.is-back { transform: rotateY(180deg); border-radius: 14px 3px 3px 14px; }
+.intro-face .is-full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.intro-face .is-stamp { position: absolute; width: 54%; mix-blend-mode: multiply; }
+.intro-words { position: absolute; bottom: max(7vh, 34px); inset-inline: 16px; text-align: center; font-weight: 700; font-size: 19px; overflow-wrap: anywhere; }
+@media (max-width: 767px) { .intro-cam { --pw: min(calc(100vw - 32px), 460px); transform: scale(0.5); } }
+/* the page keeps its passport closed and out of sight until this one lands on it */
+.intro[data-to="passport"] ~ * .stage { visibility: hidden; }
+.intro ~ * .book[data-opening], .intro ~ * .book[data-opening] > * { animation-play-state: paused !important; }
 
 /* ---------- while a passport is being read ---------- */
 .opening-book { animation: breathe 2.6s ease-in-out infinite alternate; }

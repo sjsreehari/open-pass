@@ -5,7 +5,7 @@ import { after } from "next/server";
 /* eslint-disable @next/next/no-img-element -- generated badge SVGs */
 import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
-import { buildPages, day, proofUrl } from "@/components/passport/pages";
+import { buildPages, day, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
 import { Heartbeat } from "@/components/LiveCount";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Notice, Shell } from "@/components/SiteChrome";
@@ -68,17 +68,18 @@ export default async function PassportPage({ params }: Props) {
     careerBadges(login).catch((): Badge[] => []),
   ]);
   const share = { image: `/share/${login}/passport`, url: `${appUrl()}/@${login}`, text: `${record(p)}. Here's my open source passport:`, name: `${login}-passport` };
+  const art = p.visas.slice(0, 8).flatMap((v) => [visaSrc(login, v), ...v.work.slice(0, 2).map((w) => stampSrc(login, v.repo, w))]).slice(0, 18);
   const earned = badges.filter((b) => b.earned), more = badges.filter((b) => !b.earned);
 
   return (
-    <Shell over>
+    <Shell over sound>
       <main>
         <Heartbeat />
         <h1 className="sr-only">{`${name ?? `@${login}`}'s open source passport`}</h1>
         {/* the passport itself comes first, on the same desk as the home page */}
         <div className="tabletop">
           <div className="overflow-x-clip px-4 pb-4">
-            <Book id={login} pages={buildPages(p, designs)} start={2} />
+            <Book id={login} pages={buildPages(p, designs)} start={2} art={art} />
           </div>
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-8">
             <p className="display text-[clamp(1.9rem,3.4vw,2.7rem)] leading-tight">{name ?? `@${login}`}</p>

@@ -1,0 +1,15 @@
+"use client";
+
+import { setSound, useSound } from "./sound";
+
+export function SoundButton({ className = "sound-btn" }: { className?: string }) {
+  const on = useSound();
+  return (
+    <button type="button" className={className} aria-pressed={on} aria-label={on ? "Turn sound off" : "Turn sound on"} title={on ? "Sound on" : "Sound off"} onClick={() => setSound(!on)}>
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d={on ? "M15.500 9a4.200 4.200 0 010 6M18 6.500a8 8 0 010 11" : "M16 9.500l5 5M21 9.500l-5 5"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
+}

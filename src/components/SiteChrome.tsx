@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/config";
 import { Cover } from "./Cover";
+import { SoundButton } from "./SoundButton";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -15,7 +16,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   );
 }
 
-export function SiteHeader({ light = false }: { light?: boolean }) {
+export function SiteHeader({ light = false, sound = false }: { light?: boolean; sound?: boolean }) {
   const hover = light ? "hover:text-white" : "hover:text-cover";
   return (
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
@@ -25,6 +26,7 @@ export function SiteHeader({ light = false }: { light?: boolean }) {
         <Link href="/travel-back" className={hover}>Travel Back</Link>
         <Link href="/studio" className={`hidden sm:inline ${hover}`}>For maintainers</Link>
         <Link href="/verify" className={hover}>Verify</Link>
+        {sound && <SoundButton />}
       </nav>
     </header>
   );
@@ -47,11 +49,11 @@ export function SiteFooter() {
   );
 }
 
-/** `over` puts the header on top of a dark picture that starts the page. */
-export function Shell({ children, over = false }: { children: React.ReactNode; over?: boolean }) {
+/** `over` puts the header on top of a dark picture that starts the page. `sound` is for pages that make any. */
+export function Shell({ children, over = false, sound = false }: { children: React.ReactNode; over?: boolean; sound?: boolean }) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-paper">
-      <div className={over ? "absolute inset-x-0 top-0 z-20" : ""}><SiteHeader light={over} /></div>
+      <div className={over ? "absolute inset-x-0 top-0 z-20" : ""}><SiteHeader light={over} sound={sound} /></div>
       <div className="flex-1">{children}</div>
       <SiteFooter />
     </div>

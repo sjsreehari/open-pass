@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import type { Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
 import { PICK, SCENES, TripShare } from "./scenes";
-import { play, setSound } from "./sound";
+import { SoundButton } from "@/components/SoundButton";
+import { play, setMusic } from "@/components/sound";
 import "./travel.css";
 
 const WIPE = 950;
@@ -13,7 +14,6 @@ const WIPE = 950;
 export function Journey({ trip }: { trip: Trip }) {
   const scenes = useMemo(() => SCENES.filter((s) => s.when?.(trip) ?? true), [trip]);
   const [{ at, from, back }, setAt] = useState<{ at: number; from: number | null; back: boolean }>({ at: 0, from: null, back: false });
-  const [sound, toggleSound] = useState(false);
   const busy = useRef(0);
   const live = useRef<HTMLElement>(null);
   const scene = scenes[at], last = at === scenes.length - 1;
@@ -61,16 +61,18 @@ export function Journey({ trip }: { trip: Trip }) {
   useEffect(() => {
     const list = [`/cover/${trip.login}.svg`, ...["postcard", "id", "ticket"].map((p) => `/travel-back/${trip.login}/${p}.svg`), ...trip.stamps.map((s) => s.src)];
     const t = setTimeout(() => list.forEach((src) => { new Image().src = src; }), 600);
-    return () => {
-      clearTimeout(t);
-      setSound(false);
-    };
+    return () => clearTimeout(t);
   }, [trip]);
+  useEffect(() => {
+    setMusic(true);
+    return () => setMusic(false);
+  }, []);
 
   const swipe = useRef<{ x: number; y: number } | null>(null);
 
   return (
     <main
+      data-art={JSON.stringify(trip.stamps.map((x) => x.src))}
       className={`tb ${scene.dark ? "is-dark" : "is-light"}`}
       onTouchStart={(e) => { swipe.current = (e.target as HTMLElement).closest("[data-hold], dialog, input") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={(e) => {
@@ -107,12 +109,7 @@ export function Journey({ trip }: { trip: Trip }) {
           <svg viewBox="-16 -16 32 32" className="tb-line-plane" aria-hidden><path d={PLANE} fill="currentColor" /></svg>
         </nav>
         {trip.sample && <span className="shrink-0 rounded-md bg-[#ffe9a3] px-2 py-1 text-[13px] font-semibold text-ink">Sample</span>}
-        <button type="button" className="tb-icon" aria-pressed={sound} aria-label={sound ? "Turn sound off" : "Turn sound on"} onClick={() => { setSound(!sound); toggleSound(!sound); }}>
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-            <path d={sound ? "M15.500 9a4.200 4.200 0 010 6M18 6.500a8 8 0 010 11" : "M16 9.500l5 5M21 9.500l-5 5"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </button>
+        <SoundButton className="tb-icon" />
         <Link href={`/@${trip.login}`} className="tb-icon" aria-label="Leave for the passport">
           <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
         </Link>

@@ -258,7 +258,7 @@ export function buildPages(p: Passport, designs: Map<string, Design>): BookPage[
   const full = all.slice(0, FULL_SPREADS), rest = all.slice(FULL_SPREADS);
   const firstVisa = 5;
   const pages: BookPage[] = [
-    { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" /> },
+    { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" style={{ background: cloth }} /> },
     { label: "Holder", node: <Endpaper login={login}>The projects named in this book read the holder&apos;s work, accepted it, and stamped it themselves.</Endpaper> },
     { label: "Holder", node: <Identity p={p} /> },
     { label: "Visas", node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },

@@ -16,7 +16,7 @@ export function Opening({ what = "passport" }: { what?: "passport" | "trip" }) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <main className="tabletop grid min-h-dvh place-items-center px-4">
+    <main data-waiting className="tabletop grid min-h-dvh place-items-center px-4">
       <div className="w-full max-w-[340px] text-center">
         <Cover login={known ? who : "guest"} name={known ? who : undefined} id="op" eager className="opening-book" />
         <p className="display text-2xl" role="status">{what === "trip" ? "Packing the bags" : "Stamping the pages"}</p>

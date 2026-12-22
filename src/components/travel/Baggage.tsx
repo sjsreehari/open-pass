@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { GLYPHS } from "@/lib/stamp/kind-glyphs";
 import type { Trip } from "@/lib/travel/trip";
 import { KIND_INFO, type Kind } from "@/lib/work";
-import { play } from "./sound";
+import { play } from "@/components/sound";
 import { still } from "./still";
 
 // Baggage claim: one case per kind of work, bigger the more of it there was.

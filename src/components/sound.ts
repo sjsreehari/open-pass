@@ -1,13 +1,29 @@
-// Every sound in Travel Back is made here, so there is nothing to download.
+import { useSyncExternalStore } from "react";
 
-export type Sound = "flap" | "thud" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop";
+// Every sound on the site is made here, so there is nothing to download.
+// Sound is on unless someone turned it off. Browsers keep a page silent until
+// it has been touched once, so the first tap or key wakes everything up.
 
+export type Sound = "flap" | "thud" | "stamp" | "page" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop";
+
+const KEY = "upstream-sound";
 let ctx: AudioContext | null = null;
-let on = false;
+let on = true;
+let music = false;
 let hiss: AudioBuffer | null = null;
+const listeners = new Set<() => void>();
 
-// stay quiet while the tab is hidden
-if (typeof document !== "undefined") {
+function wake() {
+  if (!on) return;
+  ctx ??= new AudioContext();
+  if (ctx.state !== "running" && !document.hidden) void ctx.resume();
+  if (music) score.start();
+}
+
+if (typeof window !== "undefined") {
+  try { on = localStorage.getItem(KEY) !== "off"; } catch {}
+  for (const e of ["pointerdown", "pointerup", "keydown"]) window.addEventListener(e, wake, { capture: true, passive: true });
+  // stay quiet while the tab is hidden
   document.addEventListener("visibilitychange", () => {
     if (!ctx || !on) return;
     void (document.hidden ? ctx.suspend() : ctx.resume());
@@ -16,12 +32,22 @@ if (typeof document !== "undefined") {
 
 export function setSound(v: boolean) {
   on = v;
+  try { localStorage.setItem(KEY, v ? "on" : "off"); } catch {}
   if (v) {
-    ctx ??= new AudioContext();
-    void ctx.resume();
+    wake();
     play("ding");
-    score.start();
   } else score.stop();
+  listeners.forEach((f) => f());
+}
+
+/** Whether sound is on, for the button that turns it off. */
+export const useSound = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => on, () => true);
+
+/** The score plays under the trip only. */
+export function setMusic(v: boolean) {
+  music = v;
+  if (!v) score.stop();
+  else if (on && ctx) score.start();
 }
 
 // A slow, quiet score under the story: four warm chords and a few plucked notes
@@ -108,7 +134,7 @@ function noise(at: number, len: number, freq: number, q: number, gain: number, t
   f.frequency.setValueAtTime(freq, at);
   f.frequency.exponentialRampToValueAtTime(to, at + len);
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.12, len * 0.25));
+  g.gain.exponentialRampToValueAtTime(gain, at + Math.min(0.12, len * (len < 0.15 ? 0.08 : 0.25)));
   g.gain.exponentialRampToValueAtTime(0.0001, at + len);
   s.connect(f).connect(g).connect(ctx.destination);
   s.start(at, Math.random() * 0.5);
@@ -129,11 +155,18 @@ function tone(at: number, len: number, freq: number, gain: number, to = freq, ty
 }
 
 export function play(s: Sound) {
-  if (!on || !ctx) return;
+  if (!on || !ctx || ctx.state !== "running") return;
   const t = ctx.currentTime;
   if (s === "flap") noise(t, 0.035, 2600, 1.2, 0.09, 1400);
   else if (s === "tick") tone(t, 0.04, 1500, 0.03, 900, "triangle");
   else if (s === "thud") { tone(t, 0.2, 150, 0.6, 42); noise(t, 0.09, 700, 0.8, 0.35, 200, "lowpass"); }
+  else if (s === "stamp") {
+    // wood and rubber coming down, the desk under it, then the ink letting go
+    tone(t, 0.22, 128, 0.7, 40); tone(t, 0.07, 410, 0.16, 180, "triangle");
+    noise(t, 0.05, 2400, 0.6, 0.3, 700); noise(t, 0.13, 520, 0.7, 0.42, 140, "lowpass");
+    noise(t + 0.15, 0.07, 1500, 1.4, 0.07, 3400);
+  }
+  else if (s === "page") { noise(t, 0.2, 900, 0.5, 0.13, 4200, "bandpass"); noise(t + 0.12, 0.08, 3000, 0.7, 0.07, 1500); }
   else if (s === "ding") { tone(t, 1.1, 659, 0.13); tone(t + 0.28, 1.5, 523, 0.13); }
   else if (s === "whoosh") noise(t, 0.9, 260, 0.7, 0.2, 1500);
   else if (s === "shuffle") { noise(t, 0.16, 1800, 0.6, 0.16, 3600, "highpass"); noise(t + 0.07, 0.12, 2400, 0.8, 0.1, 1200); }
