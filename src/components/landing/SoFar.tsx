@@ -5,17 +5,17 @@ import { community } from "@/lib/community";
 
 type Face = { key: string; name: string; href: string; src: string };
 
-/** Everything merged in the passports opened here, and who it belongs to. */
+/** Everything merged in the passports visitors opened, over the faces of people and projects. */
 export async function SoFar() {
   const c = await community().catch(() => null);
-  if (!c?.merges) return null;
+  if (!c || c.merges < 1) return null;
   const people = c.people.map((login) => ({ key: login, name: `@${login}`, href: `/@${login}`, src: login }));
   const projects = c.projects.map((repo) => ({ key: repo, name: repo, href: `https://github.com/${repo}`, src: repo.split("/")[0] }));
   return (
     <section className="so-far dark">
       <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <CountUp to={c.merges} className="so-far-number display" />
-        <h2 className="so-far-line">merged pull requests in the passports opened here</h2>
+        <h2 className="so-far-line">merged pull requests in the passports visitors opened here</h2>
       </div>
       <Faces list={people} label="Open their passport" />
       <Faces list={projects} label="Projects that merged them" square back />

@@ -1,12 +1,13 @@
 import "server-only";
 import { loadPassport } from "./documents";
-import { FEATURED } from "./featured";
+import { FEATURED, isFeatured } from "./featured";
 import { memo, shared } from "./memo";
 import type { Passport } from "./passport";
 import { hasRedis, redis, scoped } from "./redis";
 
 // The big number on the home page: every merged pull request in the passports
-// opened here, each person counted once. It is a real sum, never a made-up one.
+// visitors opened, each person counted once. It is a real sum, never a made-up
+// one, and leaves out the well-known people we put on the page ourselves.
 
 const TOTALS = scoped("passports:v1"); // username -> merges when last read
 const SUM = scoped("passports:sum:v1");
@@ -47,17 +48,17 @@ export type Community = { merges: number; people: string[]; projects: string[] }
 
 /** What the home page shows, refreshed every five minutes. */
 export const community = () =>
-  shared("community", 300, async (): Promise<Community> => {
+  shared("community:v2", 300, async (): Promise<Community> => {
     const featured = (await Promise.all(FEATURED.map((f) => loadPassport(f).catch(() => null)))).filter((p) => p !== null);
     if (featured.length) await write(featured.map((p) => ({ login: p.profile.login, total: p.total, latest: false }))).catch(() => {});
 
     let merges = 0, latest: string[] = [];
     if (hasRedis) {
-      const [sum, names] = await redis([["GET", SUM], ["ZRANGE", LATEST, 0, SHOWN - 1, "REV"]]);
-      merges = Number(sum.result) || 0;
+      const [sum, names, ours] = await redis([["GET", SUM], ["ZRANGE", LATEST, 0, SHOWN - 1, "REV"], ["HMGET", TOTALS, ...FEATURED]]);
+      merges = (Number(sum.result) || 0) - (ours.result as (string | null)[]).reduce((n, v) => n + Number(v ?? 0), 0);
       latest = names.result as string[];
     } else {
-      merges = [...local.totals.values()].reduce((a, b) => a + b, 0);
+      merges = [...local.totals].reduce((n, [login, total]) => (isFeatured(login) ? n : n + total), 0);
       latest = [...local.latest].sort((a, b) => b[1] - a[1]).slice(0, SHOWN).map(([l]) => l);
     }
     const people = [...new Set([...latest, ...featured.map((p) => p.profile.login)])].slice(0, SHOWN);
