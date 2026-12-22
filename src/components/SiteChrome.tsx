@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/config";
+import { BRAND_INK, BRANCH_PATH, COMMIT, SEAL_PATH, STROKE } from "@/lib/logo";
+import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { Cover } from "./Cover";
 import { SoundButton } from "./SoundButton";
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2.5 font-semibold ${light ? "text-white" : "text-ink"}`}>
-      <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
-        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="2.4" />
-        <circle cx="16" cy="16" r="10.5" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="0.1 2.6" strokeLinecap="round" />
-        <path d="M16 22V10m0 0l-5 5m5-5l5 5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    <Link href="/" className={`logo inline-flex items-center gap-2.5 font-semibold ${light ? "text-white" : "text-ink"}`}>
+      <svg viewBox="0 0 64 64" className="logo-mark size-9" aria-hidden>
+        <path d={SEAL_PATH} fill={BRAND_INK.seal} className="logo-seal" />
+        <g transform="translate(-1.2 .8)">
+          <path d={BRANCH_PATH} pathLength={1} fill="none" stroke={BRAND_INK.branch} strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx={COMMIT.x} cy={COMMIT.y} r={COMMIT.r} fill={BRAND_INK.commit} />
+        </g>
       </svg>
       <span className="display text-[21px] leading-none">{BRAND}</span>
     </Link>
@@ -22,28 +26,41 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-8">
       <Logo light={light} />
       <nav className={`flex items-center gap-4 whitespace-nowrap text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
-        <Link href="/#how" className={`hidden sm:inline ${hover}`}>How it works</Link>
+        <Link href="/how-it-works" className={`hidden md:inline ${hover}`}>How it works</Link>
+        <Link href="/readme-badges" className={hover}><span className="hidden sm:inline">README badges</span><span className="sm:hidden">Badges</span></Link>
         <Link href="/travel-back" className={hover}>Travel Back</Link>
-        <Link href="/studio" className={`hidden sm:inline ${hover}`}>For maintainers</Link>
-        <Link href="/verify" className={hover}>Verify</Link>
+        <Link href="/studio" className={`hidden md:inline ${hover}`}>For maintainers</Link>
+        <Link href="/verify" className={`hidden sm:inline ${hover}`}>Verify</Link>
         {sound && <SoundButton />}
       </nav>
     </header>
   );
 }
 
+const FOOT: [string, [string, string][]][] = [
+  ["Your work", [["/readme-badges", "GitHub README badges"], ["/github-profile-readme", "Profile README guide"], ["/travel-back", `Travel Back ${TRAVEL_YEAR}`], ["/@demo", "Sample passport"]]],
+  ["Trust", [["/how-it-works", "How it works"], ["/verify", "Verify a stamp"], ["/.well-known/upstream-keys.json", "Public signing key"]]],
+  ["Build", [["/studio", "Stamps for maintainers"], ["/llms.txt", "For AI assistants"]]],
+];
+
 export function SiteFooter() {
   return (
     <footer className="dark border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <Logo light />
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/verify" className="hover:text-cover">Verify a stamp</Link>
-          <Link href="/.well-known/upstream-keys.json" className="hover:text-cover">Public signing key</Link>
-          <Link href="/studio" className="hover:text-cover">For maintainers</Link>
-          <Link href="/travel-back" className="hover:text-cover">Travel Back</Link>
+      <div className="mx-auto flex max-w-6xl flex-col gap-x-16 gap-y-10 px-5 py-12 sm:px-8 md:flex-row md:justify-between">
+        <div>
+          <Logo light />
+          <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-ink-soft">GitHub README badges and a passport from the pull requests other projects merged. Reads public GitHub data only.</p>
         </div>
-        <p>Reads public GitHub data only.</p>
+        <nav aria-label="Site" className="grid grid-cols-2 gap-x-14 gap-y-8 text-[15px] sm:grid-cols-3">
+          {FOOT.map(([name, links]) => (
+            <div key={name}>
+              <p className="font-bold text-ink">{name}</p>
+              <ul className="mt-3 grid gap-2.5 text-ink-soft">
+                {links.map(([href, label]) => <li key={href}>{/\.\w+$/.test(href) ? <a href={href} className="hover:text-white">{label}</a> : <Link href={href} className="hover:text-white">{label}</Link>}</li>)}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
     </footer>
   );

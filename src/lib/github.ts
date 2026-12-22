@@ -219,17 +219,17 @@ export async function visitedBefore(login: string, repos: string[], year: number
   return new Set([...hits, ...repos.filter((r) => !ask.includes(r))]);
 }
 
+type PullPage = { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] } };
+
+const PAGE = 50;
+/** Pages read side by side for one person. One after another, 500 merges take the best part of a minute. */
+const TOGETHER = 10;
+const cursorAt = (n: number) => Buffer.from(`cursor:${n}`).toString("base64");
+
 async function searchMerges(login: string, extra: string, most: number): Promise<Merges> {
-  const out: MergedPull[] = [];
-  let after: string | null = null;
-  let total = 0, complete = false;
-  // GitHub times out (502) on big pages for prolific people: halve and retry
-  let size = 100;
-  for (let fetched = 0; fetched < most; ) {
-    type Page = { search: { issueCount: number; pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawPull | Record<string, never>)[] } };
-    let data: Page;
-    try {
-      data = await gql<Page>(
+  const q = `is:pr is:merged is:public author:${login} -user:${login} ${extra} sort:created-desc`;
+  const ask = (after: string | null, size: number) =>
+    gql<PullPage>(
       `query($q:String!,$after:String,$size:Int!){
         search(query:$q, type:ISSUE, first:$size, after:$after){
           issueCount
@@ -237,32 +237,73 @@ async function searchMerges(login: string, extra: string, most: number): Promise
           nodes{ ... on PullRequest { ${PR_FIELDS} } }
         }
       }`,
-      { q: `is:pr is:merged is:public author:${login} -user:${login} ${extra} sort:created-desc`, after, size },
-      );
+      { q, after, size },
+    ).then((d) => d.search);
+  const tooBig = (e: unknown) => e instanceof GitHubError && e.code === "upstream";
+  // GitHub times out (502) on big pages for prolific people: read those in halves
+  const page = async (at: number): Promise<PullPage["search"][]> => {
+    const from = (n: number) => (n ? cursorAt(n) : null);
+    try {
+      return [await ask(from(at), PAGE)];
     } catch (e) {
-      if (e instanceof GitHubError && e.code === "upstream" && size > 25) {
-        size /= 2;
-        continue;
-      }
-      // keep what we have rather than failing the whole passport
-      if (out.length && e instanceof GitHubError && e.code === "upstream") break;
-      throw e;
+      if (!tooBig(e)) throw e;
+      return [await ask(from(at), PAGE / 2), await ask(from(at + PAGE / 2), PAGE / 2)];
     }
-    fetched += data.search.nodes.length;
-    total = data.search.issueCount;
-    for (const n of data.search.nodes) {
-      const p = n as RawPull;
-      if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
-      if (p.author?.login.toLowerCase() !== login.toLowerCase()) continue;
-      out.push(toPull(p));
+  };
+
+  // GitHub's cursors are plain positions, and it can count in a moment what takes
+  // seconds to read. So while the first page is on its way, the rest are asked for too.
+  const read = new Map<number, PullPage["search"][]>();
+  const rest = gql<{ search: { issueCount: number } }>(`query($q:String!){ search(query:$q, type:ISSUE, first:1){ issueCount } }`, { q })
+    .then(async ({ search }) => {
+      const starts = Array.from({ length: Math.max(0, Math.ceil(Math.min(search.issueCount, most) / PAGE) - 1) }, (_, i) => (i + 1) * PAGE);
+      const queue = [...starts];
+      await Promise.all(
+        Array.from({ length: Math.min(TOGETHER, queue.length) }, async () => {
+          for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+            try {
+              read.set(at, await page(at));
+            } catch (e) {
+              // keep what we have rather than failing the whole passport
+              if (!tooBig(e)) throw e;
+            }
+          }
+        }),
+      );
+      return starts;
+    });
+  const [first, starts] = await Promise.all([page(0), rest]);
+  const total = first[0].issueCount;
+  const pages = [first];
+  let whole = true;
+  let next = first[first.length - 1].pageInfo;
+  if (next.hasNextPage && next.endCursor === cursorAt(PAGE)) {
+    // a gap in the middle would make the oldest merge look wrong, so stop at the first one
+    for (const at of starts) {
+      const got = read.get(at);
+      if (!got) { whole = false; break; }
+      pages.push(got);
     }
-    if (!data.search.pageInfo.hasNextPage) {
-      complete = true;
-      break;
+  } else {
+    // should the cursors ever change, one after another still works
+    for (let fetched = PAGE; next.hasNextPage && fetched < most; fetched += PAGE) {
+      const more: PullPage["search"] | null = await ask(next.endCursor, PAGE).catch((e) => { if (tooBig(e)) return null; throw e; });
+      if (!more) { whole = false; break; }
+      pages.push([more]);
+      next = more.pageInfo;
     }
-    after = data.search.pageInfo.endCursor;
   }
-  return { pulls: out, total: complete ? out.length : Math.max(total, out.length), complete };
+
+  const out = new Map<string, MergedPull>();
+  for (const n of pages.flat().flatMap((p) => p.nodes)) {
+    const p = n as RawPull;
+    if (!p.repository || p.repository.isPrivate || !p.mergedAt) continue;
+    if (p.author?.login.toLowerCase() !== login.toLowerCase()) continue;
+    // a merge that lands while we read moves everything down one place
+    out.set(p.url, toPull(p));
+  }
+  const complete = whole && total <= most;
+  return { pulls: [...out.values()], total: complete ? out.size : Math.max(total, out.size), complete };
 }
 
 /**

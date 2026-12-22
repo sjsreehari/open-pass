@@ -1,0 +1,22 @@
+name: Something is wrong
+description: A page, badge, stamp or number that isn't right
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where did it happen?
+      description: The address of the page or badge
+      placeholder: https://hallmark-rose.vercel.app/@username
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you see, and what did you expect?
+      description: A picture helps
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Safari on iPhone

@@ -15,3 +15,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## This project
+
+Upstream turns pull requests that other projects merged into passports, stamps and README badges. Live at https://hallmark-rose.vercel.app; every push to `main` deploys.
+
+- `npm run dev` starts it, `npm run check` runs types and lint, `npm run build` must pass. `npm run icons` redraws the logo files after `src/lib/logo.ts` changes.
+- Data comes from GitHub through `src/lib/github.ts` and is joined with project designs in `src/lib/documents.ts`. Pages and pictures both go through there, so they can't disagree.
+- Pictures are SVG strings built in `src/lib/{badge,stamp,visa,travel}`. Raise `ART` in `src/lib/config.ts` when a drawing changes.
+- What counts as a contribution is decided in one place: `rejection()` in `src/lib/passport.ts`.
+- Facts in the guide pages, `llms.txt` and `readme.md` come from `src/lib/guide.ts`. Change them there, and raise `WRITTEN` in `src/lib/seo.ts`.
+- The badge addresses are in people's READMEs. Never change or remove one without keeping the old one working.
+- Never commit `.env*` or `*.pem`. The site must never show a made-up number as real; `demo` is the only sample user.
+- Write in plain words, short sentences and sentence case.

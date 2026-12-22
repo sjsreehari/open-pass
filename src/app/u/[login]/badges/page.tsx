@@ -11,6 +11,7 @@ import { appUrl, isValidLogin } from "@/lib/config";
 import { isDemo } from "@/lib/demo";
 import { loadPassport } from "@/lib/documents";
 import { GitHubError } from "@/lib/github";
+import { pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ login: string }>; searchParams: Promise<{ badge?: string | string[] }> };
 
@@ -19,14 +20,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { badge } = await searchParams;
   if (!isValidLogin(login)) return {};
   const kind = typeof badge === "string" && /^[a-z]{2,12}$/.test(badge) ? badge : "all";
-  const title = `@${login}'s open source badges`;
-  const images = [`/og/badge/${login}/${kind}`];
-  return {
-    title,
-    description: "Badges struck by the projects that merged their code, checked against GitHub.",
-    openGraph: { title, images },
-    twitter: { card: "summary_large_image", title, images },
-  };
+  const p = await loadPassport(login).catch(() => null);
+  return pageMeta({
+    title: `@${login}'s open source badges`,
+    description: `GitHub README badges @${login} earned from projects that merged their code. Every number is checked against GitHub.`,
+    path: `/@${p?.profile.login ?? login}/badges`,
+    image: `/og/badge/${login}/${kind}`,
+    index: !!p?.visas.length && !isDemo(login),
+  });
 }
 
 const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());

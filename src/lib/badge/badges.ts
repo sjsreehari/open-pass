@@ -59,15 +59,10 @@ export function mergedSeal(count: number): SealInput {
 
 export type ProjectBadge = { repo: string; kind: Kind; count: number; rank: Rank; seal: SealInput; title: string; next: ReturnType<typeof nextRank> };
 
-/** Every project badge, the grandest first. */
-export async function projectBadges(p: Passport): Promise<ProjectBadge[]> {
-  const rows = await Promise.all(
-    p.visas.map(async (v) => {
-      const design = await getDesign(v.repo, v.ownerAvatar);
-      return v.work.map((w) => toBadge(v.repo, w.kind, w.count, design));
-    }),
-  );
-  return rows.flat().sort((a, b) => b.rank - a.rank || b.count - a.count);
+/** Project badges, the grandest first. Pass `most` when only the best are needed: each project's design is a download. */
+export async function projectBadges(p: Passport, most = Infinity): Promise<ProjectBadge[]> {
+  const best = p.visas.flatMap((v) => v.work.map((w) => ({ v, w }))).sort((a, b) => rankFor(b.w.count) - rankFor(a.w.count) || b.w.count - a.w.count).slice(0, most);
+  return Promise.all(best.map(async ({ v, w }) => toBadge(v.repo, w.kind, w.count, await getDesign(v.repo, v.ownerAvatar))));
 }
 
 const toBadge = (repo: string, kind: Kind, count: number, design: Design): ProjectBadge => ({

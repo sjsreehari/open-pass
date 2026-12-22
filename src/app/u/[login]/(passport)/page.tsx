@@ -7,7 +7,9 @@ import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
 import { buildPages, day, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
 import { Heartbeat } from "@/components/LiveCount";
+import { JsonLd } from "@/components/JsonLd";
 import { ShareSheet } from "@/components/ShareSheet";
+import { pageMeta } from "@/lib/seo";
 import { Notice, Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import type { Badge } from "@/lib/badge/achievements";
@@ -29,16 +31,20 @@ const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 type Props = { params: Promise<{ login: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { login } = await params;
-  if (!isValidLogin(login)) return {};
-  const title = `@${login}'s open source passport`;
-  const images = [`/og/passport/${login}`];
-  return {
-    title,
-    description: "Visas and stamps from the projects that merged their code, checked against GitHub.",
-    openGraph: { title, images },
-    twitter: { card: "summary_large_image", title, images },
-  };
+  const { login: asked } = await params;
+  if (!isValidLogin(asked)) return {};
+  const p = await loadPassport(asked).catch(() => null);
+  const login = p?.profile.login ?? asked, name = p?.profile.name;
+  return pageMeta({
+    title: `${name ? `${name} (@${login})` : `@${login}`}: open source passport`,
+    description: p?.visas.length
+      ? `${record(p)}. Including ${listing(p.visas.slice(0, 3).map((v) => v.repo))}. See the visas, stamps and badges, each checked against GitHub.`
+      : `@${login}'s open source passport: visas and stamps from the projects that merged their code.`,
+    path: `/@${login}`,
+    image: `/og/passport/${login}`,
+    // an empty or made-up passport is no use to anyone searching
+    index: !!p?.visas.length && !isDemo(login),
+  });
 }
 
 export default async function PassportPage({ params }: Props) {
@@ -73,6 +79,13 @@ export default async function PassportPage({ params }: Props) {
 
   return (
     <Shell over sound>
+      {!isDemo(login) && (
+        <JsonLd graph={[{
+          "@type": "ProfilePage",
+          url: `${appUrl()}/@${login}`,
+          mainEntity: { "@type": "Person", name: name ?? login, alternateName: login, identifier: login, image: p.profile.avatarUrl, url: `https://github.com/${login}`, sameAs: [`https://github.com/${login}`] },
+        }]} />
+      )}
       <main>
         <Heartbeat />
         <h1 className="sr-only">{`${name ?? `@${login}`}'s open source passport`}</h1>

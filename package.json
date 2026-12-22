@@ -1,13 +1,23 @@
 {
-  "name": "app",
+  "name": "upstream",
   "version": "0.1.0",
   "private": true,
+  "description": "GitHub README badges and an open source passport, drawn from the pull requests other projects merged.",
+  "license": "MIT",
+  "homepage": "https://hallmark-rose.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sjsreehari/hallmark.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "keygen": "node scripts/keygen.mjs"
+    "keygen": "node scripts/keygen.mjs",
+    "icons": "node scripts/icons.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
+    "check": "tsc --noEmit && eslint"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",

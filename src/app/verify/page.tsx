@@ -1,17 +1,15 @@
 /* eslint-disable @next/next/no-img-element -- pre-sized render */
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/SiteChrome";
 import { VerifyForm } from "@/components/VerifyForm";
+import { RULES } from "@/lib/guide";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Check a stamp", description: "Paste a stamp link, a pull request or a username and see what GitHub says." };
-
-const RULES: [string, string][] = [
-  ["Someone else's project", "Merges into a repository you own never count."],
-  ["Someone else's decision", "In projects under 50 stars, merging your own pull request doesn't count either."],
-  ["A real change", "Fewer than 3 changed lines, typo fixes and whitespace don't earn stamps."],
-  ["Read from GitHub", "Stamps are drawn from GitHub's own record each time, not typed in by anyone."],
-];
+export const metadata = pageMeta({
+  title: "Verify an open source contribution",
+  description: "Paste a badge or stamp link, a GitHub pull request or a username, and see whether the contribution is real and what it was for.",
+  path: "/verify",
+});
 
 export default function VerifyPage() {
   return (
@@ -29,7 +27,7 @@ export default function VerifyPage() {
         <div className="mt-16">
           <h2 className="text-3xl">What a stamp has to pass</h2>
           <dl className="mt-6 grid gap-x-12 border-t border-line sm:grid-cols-2">
-            {RULES.map(([t, d]) => (
+            {RULES.map(({ name: t, text: d }) => (
               <div key={t} className="border-b border-line py-5">
                 <dt className="text-lg font-bold">{t}</dt>
                 <dd className="mt-0.5 leading-relaxed text-ink-soft">{d}</dd>

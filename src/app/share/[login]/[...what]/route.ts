@@ -55,8 +55,8 @@ export async function GET(_req: Request, { params }: Ctx) {
     if (!isValidLogin(login) || !isFormat(format)) return null;
     const poster = await subject(login, what);
     if (!poster) return null;
-    const png = await drawn(`share6:${what.join("/")}:${format}`, poster, async () => toPoster(await posterSvg(poster, format)));
+    const png = await drawn(`share7:${what.join("/")}:${format}`, poster, async () => toPoster(await posterSvg(poster, format)));
     if (!small) return { buf: png, type: "image/png" as const };
-    return { buf: await drawn(`sharewebp6:${what.join("/")}:${format}`, poster, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
+    return { buf: await drawn(`sharewebp7:${what.join("/")}:${format}`, poster, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
   });
 }

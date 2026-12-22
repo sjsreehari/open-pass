@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const k = kind?.[0];
   const title = `@${login} in ${owner}/${repo}`;
   const images = [k && isKind(k) ? `/og/stamp/${login}/${owner}/${repo}/${k}` : `/og/passport/${login}`];
-  return { title, openGraph: { title, images }, twitter: { card: "summary_large_image", title, images } };
+  return { title, robots: { index: false, follow: true }, openGraph: { title, images }, twitter: { card: "summary_large_image", title, images } };
 }
 
 /** Where a README stamp lands: is it real, and what exactly was it for? */

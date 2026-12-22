@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions about what counts
+    url: https://hallmark-rose.vercel.app/how-it-works
+    about: Why a pull request did or did not earn a stamp

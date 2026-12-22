@@ -1,37 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <a href="https://hallmark-rose.vercel.app"><img src="public/brand/social.png" alt="Upstream: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
+</p>
 
-## Getting Started
+<p align="center">
+  <a href="https://hallmark-rose.vercel.app"><b>Open your passport</b></a> &nbsp;|&nbsp;
+  <a href="https://hallmark-rose.vercel.app/readme-badges">README badges</a> &nbsp;|&nbsp;
+  <a href="https://hallmark-rose.vercel.app/travel-back">Travel Back 2026</a> &nbsp;|&nbsp;
+  <a href="https://hallmark-rose.vercel.app/how-it-works">How it works</a>
+</p>
 
-First, run the development server:
+# Upstream
 
-```bash
-npm run dev
+Upstream turns the pull requests other projects merged into **GitHub README badges**, stamps and an **open source passport**. Type a GitHub username and it's ready. There is nothing to sign in to, and no token or workflow to set up.
 
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+<p align="center">
+  <img src="https://hallmark-rose.vercel.app/badge/demo/merged.svg" alt="Sample badge: 60 pull requests merged" width="150">
+  <img src="https://hallmark-rose.vercel.app/badge/demo/projects.svg" alt="Sample badge: 6 projects" width="150">
+  <img src="https://hallmark-rose.vercel.app/badge/demo/top.svg" alt="Sample badge: number 7 contributor" width="150">
+  <img src="https://hallmark-rose.vercel.app/badge/demo/landmark.svg" alt="Sample badge: code in a project with 128 thousand stars" width="150">
+  <img src="https://hallmark-rose.vercel.app/badge/demo/years.svg" alt="Sample badge: 2 years in open source" width="150">
+</p>
+
+## Add a badge to your README
+
+Put your username in place of `USERNAME` and paste. The number goes up on its own.
+
+**One badge**
+
+```html
+<a href="https://hallmark-rose.vercel.app/@USERNAME/badges?badge=merged"><img src="https://hallmark-rose.vercel.app/badge/USERNAME/merged.svg" alt="Pull requests merged into open source" width="160"></a>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**Your best project badges in a row**
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```md
+[![My open source badges](https://hallmark-rose.vercel.app/badge/USERNAME.svg)](https://hallmark-rose.vercel.app/@USERNAME/badges)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**The passport banner**
 
-## Learn More
+```md
+[![My open source passport](https://hallmark-rose.vercel.app/passport/USERNAME.svg)](https://hallmark-rose.vercel.app/@USERNAME)
+```
 
-To learn more about Next.js, take a look at the following resources:
+| Badge | Address ends in | Copper | Silver | Gold | Platinum | Aurora |
+| --- | --- | --- | --- | --- | --- | --- |
+| Merged pull requests | `/merged.svg` | 1 | 10 | 25 | 100 | 250 |
+| Projects | `/projects.svg` | 1 | 3 | 5 | 10 | 25 |
+| Top contributor | `/top.svg` | top 50 | top 25 | top 10 | top 3 | #1 |
+| Issues resolved | `/issues.svg` | 1 | 5 | 15 | 50 | 150 |
+| Reviews | `/reviews.svg` | 1 | 10 | 50 | 150 | 500 |
+| Biggest project (stars) | `/landmark.svg` | 1k | 5k | 10k | 50k | 100k |
+| Years | `/years.svg` | 1 | 2 | 4 | 7 | 10 |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Prefer to see them first? [Pick yours here](https://hallmark-rose.vercel.app/readme-badges), or read [how to make a good GitHub profile README](https://hallmark-rose.vercel.app/github-profile-readme).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Using an AI assistant
 
-## Deploy on Vercel
+Paste this into Claude, ChatGPT, Copilot or Cursor:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+Improve my GitHub profile README. My username is USERNAME.
+Read https://hallmark-rose.vercel.app/@USERNAME/readme.md first. It lists the open source badges I have really earned, with the Markdown for each.
+Add at most four of them under a short "Open source" heading, keep the links and the alt text, and don't claim anything the badges don't show.
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For assistants and agents:
+
+- [`/@USERNAME/readme.md`](https://hallmark-rose.vercel.app/@demo/readme.md) lists one person's earned badges with Markdown to paste
+- [`/llms.txt`](https://hallmark-rose.vercel.app/llms.txt) and [`/llms-full.txt`](https://hallmark-rose.vercel.app/llms-full.txt) describe every address and rule
+- [`skills/github-readme-badges`](skills/github-readme-badges/SKILL.md) is an agent skill you can copy into your own setup
+
+## What else is inside
+
+- **The passport.** A book you can leaf through, with a visa for each project and a stamp for each kind of work.
+- **Travel Back 2026.** Your year in open source as a trip, a GitHub Wrapped that only counts work other people accepted.
+- **Pictures to post.** Sized for Instagram, LinkedIn and X.
+- **Stamps for maintainers.** [Design what your project stamps](https://hallmark-rose.vercel.app/studio), then commit one file: `.github/upstream.json`.
+- **Proof.** Every badge links to the pull requests behind it, and stamps come with a signed credential [anyone can check](https://hallmark-rose.vercel.app/verify).
+
+<p align="center">
+  <img src="public/art/story-ticket.webp" alt="Travel Back ticket" width="19%">
+  <img src="public/art/story-passport.webp" alt="Travel Back passport" width="19%">
+  <img src="public/art/story-stamps.webp" alt="Five stamps on an open passport" width="19%">
+  <img src="public/art/story-highlight.webp" alt="Highlight for bugs fixed" width="19%">
+  <img src="public/art/story-globe.webp" alt="A globe with every project on it" width="19%">
+</p>
+
+## What counts
+
+- Merged pull requests in public repositories you don't own
+- Not your own merges in projects with fewer than 50 stars
+- Not changes of fewer than 3 lines, or small typo and whitespace fixes
+
+The rule is one function, `rejection()` in [`src/lib/passport.ts`](src/lib/passport.ts).
+
+## Privacy
+
+Only public GitHub data is read. There are no accounts, and nobody gives any access. The username and merge count of an opened passport are kept for the total on the home page.
+
+## Run it yourself
+
+You need Node 22 or newer and a GitHub token with public read-only access.
+
+```bash
+git clone https://github.com/sjsreehari/hallmark.git
+cd hallmark
+npm install
+cp .env.example .env.local   # then put your token in GITHUB_TOKEN
+npm run keygen
+npm run dev
+```
+
+Open http://localhost:3000/@demo for the sample passport.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the site |
+| `npm run check` | Types and lint |
+| `npm run build` | Builds it for production |
+| `npm run icons` | Redraws the logo files from `src/lib/logo.ts` |
+
+Built with Next.js, React and Tailwind CSS. The passports are modelled and rendered in Blender, and every badge, stamp and visa is SVG drawn by the code in `src/lib`.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the short version.
+
+## Licence
+
+[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License. Upstream isn't affiliated with GitHub.

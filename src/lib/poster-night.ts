@@ -8,6 +8,7 @@ import { hash, r2, rng } from "./rand";
 import { fonts, measure } from "./stamp/glyphs";
 import { fit } from "./stamp/render";
 import { left } from "./visa/render";
+import { markSvg } from "./logo";
 
 // The trip's own pictures (ticket, postcard, globe, ID): the printed thing in
 // front of a contribution graph at night, in the project's inks.
@@ -39,9 +40,6 @@ function backdrop(w: number, h: number, inks: [string, string], seed: string, su
     <rect width="${w}" height="${h}" fill="${base}"/>${tiles}<circle cx="${sun.x}" cy="${sun.y}" r="${sun.r * 1.7}" fill="url(#bs)"/>`;
 }
 
-const mark = (x: number, y: number, s: number, c: string) =>
-  `<g transform="translate(${x} ${y}) scale(${s / 32})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="14" stroke-width="2.4"/><circle cx="16" cy="16" r="10.5" stroke-width="1" stroke-dasharray=".1 2.6"/><path d="M16 22V10m0 0l-5 5m5-5l5 5" stroke-width="2.6"/></g>`;
-
 export function nightSvg(o: Night, format: Format): string {
   const { w, h } = FORMATS[format];
   const f = fonts, cream = "#fff9ee", soft = mix(mix(o.inks[0], "#ffffff", 0.75), "#ffffff", 0.25);
@@ -56,7 +54,7 @@ export function nightSvg(o: Night, format: Format): string {
     const y = h * 0.51 - blockH / 2 + t.size * 0.78;
     const heroX = pad + col + 30 * u, heroW = w - heroX - 44 * u;
     return svgDoc(w, h, `${backdrop(w, h, o.inks, o.seed, { x: heroX + heroW / 2, y: h * 0.5, r: h * 0.36 })}
-      ${mark(pad, pad - 16 * u, 40 * u, cream)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 25 * u, pad + 54 * u, pad + 13 * u)}"/>
+      ${markSvg(pad - 2 * u, pad - 18 * u, 44 * u)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 25 * u, pad + 54 * u, pad + 13 * u)}"/>
       <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad, y + i * lh, -1.2 * u)).join("")}"/>
       <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad + 2, y + t.lines.length * lh - t.size * 0.26 + 24 * u + i * l.size * 1.3)).join("")}"/>
       <path fill="${soft}" d="${left(f.sansBold, foot.text, foot.size, pad + 2, h - pad + 14 * u)}"/>
@@ -70,7 +68,7 @@ export function nightSvg(o: Night, format: Format): string {
   const footY = bottom, lineY = footY - 78 - (l.lines.length - 1) * l.size * 1.28, titleY = lineY - l.size - 46 - (t.lines.length - 1) * t.size * 0.98;
   const heroTop = top + 76, heroBottom = titleY - t.size * 0.8 - 44;
   return svgDoc(w, h, `${backdrop(w, h, o.inks, o.seed, { x: w / 2, y: (heroTop + heroBottom) / 2, r: w * 0.43 })}
-    ${mark(pad, top - 34, 52, cream)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 33, pad + 70, top + 4)}"/>
+    ${markSvg(pad - 2, top - 36, 56)}<path fill="${cream}" d="${left(f.sansHeavy, o.kicker ?? BRAND, 33, pad + 70, top + 4)}"/>
     ${place(o.hero, pad - 24, heroTop, w - pad * 2 + 48, heroBottom - heroTop)}
     <path fill="${cream}" d="${t.lines.map((s, i) => left(f.sansHeavy, s, t.size, pad - 3, titleY + i * t.size * 0.98, -2)).join("")}"/>
     <path fill="${soft}" d="${l.lines.map((s, i) => left(f.sansBold, s, l.size, pad, lineY + i * l.size * 1.28)).join("")}"/>

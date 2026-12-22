@@ -12,17 +12,23 @@ import { GitHubError } from "@/lib/github";
 import { passportNumber } from "@/lib/mrz";
 import { loadTrip } from "@/lib/travel/load";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
+import { pageMeta } from "@/lib/seo";
+import { isDemo } from "@/lib/demo";
 
 type Props = { params: Promise<{ login: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { login } = await params;
   if (!isValidLogin(login)) return {};
-  const title = `@${login}'s Travel Back ${TRAVEL_YEAR}`;
   // without a trip there is no ticket to show, so the passport stands in
   const flew = await loadTrip(login).then((r) => !!r.trip, () => false);
-  const images = [flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`];
-  return { title, description: "Fly back through a year of merged pull requests, project by project.", openGraph: { title, images }, twitter: { card: "summary_large_image", title, images } };
+  return pageMeta({
+    title: `@${login}'s Travel Back ${TRAVEL_YEAR}`,
+    description: `@${login}'s year in open source as a trip: every project that merged their pull requests in ${TRAVEL_YEAR}, stop by stop.`,
+    path: `/@${login}/travel-back`,
+    image: flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
+    index: flew && !isDemo(login),
+  });
 }
 
 export default async function TravelBackPage({ params }: Props) {

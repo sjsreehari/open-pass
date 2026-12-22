@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      { source: "/@:login/readme.md", destination: "/api/readme/:login" },
       { source: "/@:login", destination: "/u/:login" },
       { source: "/@:login/badges", destination: "/u/:login/badges" },
       { source: "/@:login/travel-back", destination: "/u/:login/travel-back" },

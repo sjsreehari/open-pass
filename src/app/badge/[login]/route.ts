@@ -13,7 +13,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return image(async () => {
     if (!isValidLogin(login)) return null;
     const p = await loadPassport(login);
-    const row = (await projectBadges(p)).slice(0, 5);
+    const row = await projectBadges(p, 5);
     if (!row.length) return null;
     const w = 164, h = Math.round((w * SEAL.h) / SEAL.w), W = row.length * w;
     const title = esc(`@${p.profile.login} on Upstream: ${row.map((b) => b.title).join(", ")}`);

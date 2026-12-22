@@ -1,0 +1,13 @@
+name: Idea
+description: A badge, page or change you'd like
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do that you can't do now?
+    validations: { required: true }
+  - type: textarea
+    id: how
+    attributes:
+      label: How could it work?

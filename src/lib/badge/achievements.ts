@@ -8,6 +8,17 @@ export const METALS = ["copper", "silver", "gold", "platinum", "aurora"] as cons
 export type Level = (typeof METALS)[number];
 export type BadgeKind = "merged" | "projects" | "top" | "issues" | "reviews" | "landmark" | "years";
 
+/** What each metal takes, copper first. For the top badge it is a rank, so lower is better. */
+export const STEPS: Record<BadgeKind, number[]> = {
+  merged: [1, 10, 25, 100, 250],
+  projects: [1, 3, 5, 10, 25],
+  top: [50, 25, 10, 3, 1],
+  issues: [1, 5, 15, 50, 150],
+  reviews: [1, 10, 50, 150, 500],
+  landmark: [1000, 5000, 10000, 50000, 100000],
+  years: [1, 2, 4, 7, 10],
+};
+
 export type Badge = {
   kind: BadgeKind;
   title: string;
@@ -87,17 +98,17 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
 
   return [
     make(
-      "merged", "Merged", "Get pull requests merged into projects you don't own.", merged, [1, 10, 25, 100, 250],
+      "merged", "Merged", "Get pull requests merged into projects you don't own.", merged, STEPS.merged,
       (n) => ({ value: k(n), label: plural(n, "PR merged", "PRs merged"), sentence: `${n} ${plural(n, "pull request", "pull requests")} merged into open source` }),
       (t) => `${t} merged PRs`,
     ),
     make(
-      "projects", "Projects", "Get merged into different open source projects.", projects, [1, 3, 5, 10, 25],
+      "projects", "Projects", "Get merged into different open source projects.", projects, STEPS.projects,
       (n) => ({ value: k(n), label: plural(n, "project", "projects"), sentence: `contributed to ${n} open source ${plural(n, "project", "projects")}` }),
       (t) => `${t} projects`,
     ),
     make(
-      "top", "Top contributor", "Rank among a project's top contributors (projects with 50+ stars).", stats.topRank?.rank ?? 0, [50, 25, 10, 3, 1],
+      "top", "Top contributor", "Rank among a project's top contributors (projects with 50+ stars).", stats.topRank?.rank ?? 0, STEPS.top,
       (n) => ({
         value: n ? `#${n}` : "#-",
         label: stats.topRank ? `in ${repoName(stats.topRank.repo)}` : "contributor",
@@ -107,17 +118,17 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
       true,
     ),
     make(
-      "issues", "Issues resolved", "Report issues in others' projects that get fixed and closed.", stats.issuesResolved, [1, 5, 15, 50, 150],
+      "issues", "Issues resolved", "Report issues in others' projects that get fixed and closed.", stats.issuesResolved, STEPS.issues,
       (n) => ({ value: k(n), label: plural(n, "issue resolved", "issues resolved"), sentence: `${n} ${plural(n, "issue", "issues")} I reported got resolved` }),
       (t) => `${t} resolved issues`,
     ),
     make(
-      "reviews", "Reviewer", "Review other people's pull requests in open source.", stats.reviews, [1, 10, 50, 150, 500],
+      "reviews", "Reviewer", "Review other people's pull requests in open source.", stats.reviews, STEPS.reviews,
       (n) => ({ value: k(n), label: plural(n, "PR reviewed", "PRs reviewed"), sentence: `reviewed ${n} open source ${plural(n, "pull request", "pull requests")}` }),
       (t) => `${t} reviews`,
     ),
     make(
-      "landmark", "Landmark", "Get merged into a well-known project. The bigger it is, the better the metal.", biggest?.stars ?? 0, [1000, 5000, 10000, 50000, 100000],
+      "landmark", "Landmark", "Get merged into a well-known project. The bigger it is, the better the metal.", biggest?.stars ?? 0, STEPS.landmark,
       (n) => ({
         value: `${k(n)} stars`,
         label: biggest ? repoName(biggest.repo) : "project",
@@ -126,7 +137,7 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
       (t) => `a ${k(t)}-star project`,
     ),
     make(
-      "years", "Years in open source", "Keep contributing over the years, counted from your first merge.", years, [1, 2, 4, 7, 10],
+      "years", "Years in open source", "Keep contributing over the years, counted from your first merge.", years, STEPS.years,
       (n) => ({
         value: `${n} ${plural(n, "year", "years")}`,
         label: first ? `since ${new Date(first).getUTCFullYear()}` : "in open source",

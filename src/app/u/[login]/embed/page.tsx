@@ -13,7 +13,7 @@ import { LEVELS } from "@/lib/work";
 type Props = { params: Promise<{ login: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `README badges for @${(await params).login}` };
+  return { title: `README badges for @${(await params).login}`, robots: { index: false, follow: true } };
 }
 
 export default async function EmbedPage({ params }: Props) {

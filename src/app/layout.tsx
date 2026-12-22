@@ -1,7 +1,8 @@
 import { IntroHost } from "@/components/Intro";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { appUrl, BRAND, TAGLINE } from "@/lib/config";
+import { appUrl, BRAND } from "@/lib/config";
+import { SITE_PICTURE } from "@/lib/seo";
 import "./globals.css";
 
 // The files live in the repo, so the site looks the same even when a build
@@ -37,15 +38,16 @@ const print = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
-  title: { default: `${BRAND}: ${TAGLINE}`, template: `%s · ${BRAND}` },
-  description:
-    "Every project that merges your code issues you a visa and stamps it. Show your passport, embed the stamps in your README, and let anyone check they are real.",
-  openGraph: { siteName: BRAND, type: "website" },
-  twitter: { card: "summary_large_image" },
+  title: { default: `Open source passport and GitHub README badges | ${BRAND}`, template: `%s | ${BRAND}` },
+  description: "Turn the pull requests other projects merged into GitHub README badges, stamps and an open source passport. Free, no sign-in, for any GitHub username.",
+  applicationName: BRAND,
+  openGraph: { siteName: BRAND, type: "website", images: [SITE_PICTURE] },
+  twitter: { card: "summary_large_image", images: [SITE_PICTURE] },
+  robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07090d",
+  themeColor: "#f6f8fa",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

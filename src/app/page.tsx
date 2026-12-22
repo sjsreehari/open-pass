@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- generated SVGs and pre-sized renders */
 import Link from "next/link";
 import { type CSSProperties } from "react";
+import { JsonLd } from "@/components/JsonLd";
+import { pageMeta, siteGraph } from "@/lib/seo";
 import { CustomsSlip } from "@/components/landing/CustomsSlip";
 import { Featured } from "@/components/landing/Featured";
 import { Hero } from "@/components/landing/Hero";
@@ -11,6 +13,13 @@ import { Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import { ART } from "@/lib/config";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
+
+export const metadata = pageMeta({
+  title: "Open source passport and GitHub README badges | Upstream",
+  description: "Turn the pull requests other projects merged into GitHub README badges, stamps and an open source passport. Free, no sign-in, for any GitHub username.",
+  path: "/",
+  whole: true,
+});
 
 const h2 = "text-[clamp(2rem,3.9vw,3.3rem)] leading-[1.02] text-balance";
 const lead = "mt-4 max-w-xl text-lg leading-relaxed text-ink-soft";
@@ -23,6 +32,7 @@ const STORIES: [string, string][] = [["ticket", "a ticket"], ["postcard", "a pos
 export default function Home() {
   return (
     <Shell sound>
+      <JsonLd graph={siteGraph()} />
       <main>
         <Hero />
 
@@ -32,6 +42,7 @@ export default function Home() {
           <div className={wrap}>
             <h2 className={h2}>As easy as 1, 2, 3</h2>
             <Steps />
+            <p className="mt-10"><Link href="/how-it-works" className="link font-semibold">What counts, and how it is checked</Link></p>
           </div>
         </section>
 
@@ -43,7 +54,7 @@ export default function Home() {
               <div className="mt-8 grid max-w-md grid-cols-2 gap-6">
                 {BADGES.map(([kind, name]) => <img key={kind} src={`/badge/demo/${kind}.svg?size=360&${ART}`} alt={`${name} badge`} width={180} height={180} loading="lazy" className="h-auto w-full" />)}
               </div>
-              <Link href="/@demo/badges" className="link mt-8 inline-block font-semibold">See all the badges</Link>
+              <Link href="/readme-badges" className="btn mt-8">Get a README badge</Link>
             </div>
             <div>
               <h2 className={h2}>{`Travel Back ${TRAVEL_YEAR}`}</h2>

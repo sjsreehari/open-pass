@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import { Shell } from "@/components/SiteChrome";
 import { StampStudio } from "@/components/StampStudio";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Design your project's stamps",
-  description: "Choose the inks, crest and words your project stamps into every contributor's passport.",
-};
+export const metadata = pageMeta({
+  title: "Contributor stamps for open source maintainers",
+  description: "Thank contributors with a stamp your project designed. Choose the inks, crest, shapes and words, then commit one file to your repository.",
+  path: "/studio",
+});
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<{ repo?: string }> }) {
   const { repo } = await searchParams;

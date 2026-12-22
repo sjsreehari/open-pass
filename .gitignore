@@ -46,3 +46,8 @@ next-env.d.ts
 
 .vercel
 .env*
+!.env.example
+
+# test output
+/playwright-report/
+/test-results/
