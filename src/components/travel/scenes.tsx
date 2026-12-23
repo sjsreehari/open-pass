@@ -9,8 +9,7 @@ import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
 import { crest } from "@/lib/stamp/crest";
-import { COLOUR_LABEL, COLOURS, OWN_COLOUR, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
-import { dateOf } from "@/lib/travel/ring";
+import { COLOUR_LABEL, COLOURS, OWN_COLOUR, isSun, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle, type Sun } from "@/lib/travel/looks";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
 import { Baggage } from "./Baggage";
@@ -18,13 +17,11 @@ import { Globe } from "./Globe";
 import { play } from "@/components/sound";
 import { still } from "./still";
 import { WindowSeat } from "./WindowSeat";
-import { YearSun } from "./YearSun";
+import { HeatField, setSun, SunSwatches, useSun, YearSun } from "./YearSun";
 
-/** The sky behind the year's sun. */
-export const DUSK = "radial-gradient(70% 90% at 66% 50%, #3a1560 0%, #17103f 52%, #0b0d2e 100%)";
 export type SceneProps = { trip: Trip; next: () => void };
 type Piece = "ticket" | "postcard" | "globe" | "id" | "year";
-export type SceneDef = { id: string; label: string; dark: boolean; bg: (t: Trip) => string; view: (p: SceneProps) => ReactNode; share?: Piece; when?: (t: Trip) => boolean };
+export type SceneDef = { id: string; label: string; dark: boolean; bg: (t: Trip) => string; view: (p: SceneProps) => ReactNode; share?: Piece; /** painted in the year sun's colours */ sunlit?: boolean; when?: (t: Trip) => boolean };
 
 /** Words on one side, the thing you play with on the other. */
 function Layout({ title, sub, children, wide, extra }: { title: ReactNode; sub?: ReactNode; children: ReactNode; wide?: boolean; extra?: ReactNode }) {
@@ -346,18 +343,17 @@ function Traveller({ trip }: SceneProps) {
 
 // ── 10. The whole year at once ──
 function Year({ trip }: SceneProps) {
-  const [landed, setLanded] = useState(false);
+  const [landed, setLanded] = useState(false), field = useRef<HTMLCanvasElement>(null);
   const a = trip.activity!;
   return (
+    <>
+    <HeatField field={field} />
     <Layout title={<Swap on={landed ? "b" : "a"}>{!landed ? "One trip around the sun" : a.commits ? many(a.commits, "commit") : many(a.active, "active day")}</Swap>}
-      sub={landed && <Swap on="s">{[
-        `The projects you travelled to took ${many(trip.added, "new line")} from you and let ${num(trip.removed)} go.`,
-        a.streak > 2 ? `Your longest run was ${num(a.streak)} days.` : "",
-        a.best.count > 1 ? `${dayMonth(dateOf(trip.year, a.best.day))} was the brightest.` : "",
-        "Drag around the sun to visit a day.",
-      ].filter(Boolean).join(" ")}</Swap>}>
-      <YearSun year={trip.year} until={trip.until} activity={a} onLand={() => setLanded(true)} />
+      sub={landed && <Swap on="s">{`${trip.added + trip.removed > 0 ? `Other people's projects took ${many(trip.added, "new line")} from you and let ${num(trip.removed)} go. ` : ""}Spin the sun, tap a month, or tap the middle to fly again.`}</Swap>}
+      extra={<div className="tb-suns"><SunSwatches /></div>}>
+      <YearSun year={trip.year} until={trip.until} activity={a} landed={trip.landed} field={field} onLand={() => setLanded(true)} />
     </Layout>
+    </>
   );
 }
 
@@ -375,19 +371,20 @@ const CHOICE_LABEL: Record<Choice, string> = { ...STYLE_LABEL, id: "Traveller", 
 const choicesFor = (t: Trip) => CHOICES.filter((c) => c !== "year" || t.activity);
 const isStyle = (c: Choice): c is CardStyle => (STYLES as readonly string[]).includes(c);
 
-function picking(choices: Choice[]): { choice: Choice; colour: CardColour | null; shape: Shape } {
+function picking(choices: Choice[]): { choice: Choice; colour: CardColour | null; shape: Shape; sun: Sun | null } {
   const [choice, colour, shape] = typeof window !== "undefined" && window.location.hash.startsWith(PICK) ? window.location.hash.slice(PICK.length).split("-") : [];
-  return { choice: choices.find((s) => s === choice) ?? choices[0], colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
+  return { choice: choices.find((s) => s === choice) ?? choices[0], colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story", sun: colour && isSun(colour) ? colour : null };
 }
 
 function Cards({ trip }: SceneProps) {
   const choices = choicesFor(trip), [start] = useState(() => picking(choices));
   const [choice, setChoice] = useState<Choice>(start.choice);
-  const [picked, setPicked] = useState<CardColour | null>(start.colour);
+  const [picked, setPicked] = useState<CardColour | null>(start.colour), sun = useSun();
+  useEffect(() => { if (start.sun) setSun(start.sun); }, [start]);
   const [shape, setShape] = useState<Shape>(start.shape);
   const strip = useRef<HTMLDivElement>(null);
-  const plain = !isStyle(choice), colour = picked ?? (plain ? null : OWN_COLOUR[choice]);
-  const src = (c: Choice) => (isStyle(c) ? `/travel-back/${trip.login}/card/${c}-${picked ?? OWN_COLOUR[c]}` : `/share/${trip.login}/travel-back/${c}`);
+  const plain = !isStyle(choice), year = choice === "year", colour = year ? sun : picked ?? (plain ? null : OWN_COLOUR[choice]);
+  const src = (c: Choice) => (isStyle(c) ? `/travel-back/${trip.login}/card/${c}-${c === "year" ? sun : picked ?? OWN_COLOUR[c]}` : `/share/${trip.login}/travel-back/${c}`);
   const base = src(choice);
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
   const text = plain || choice === "year" ? TEXT[choice](trip) : `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
@@ -409,11 +406,11 @@ function Cards({ trip }: SceneProps) {
                 <button key={s} type="button" role="radio" aria-checked={s === shape} className={`tb-shape ${s === shape ? "is-on" : ""}`} onClick={() => { if (s !== shape) { setShape(s); play("pop"); } }}><i className={`is-${s}`} />{label}</button>
               ))}
             </div>
-            <div role="radiogroup" aria-label="Colour" className={`tb-swatches ${plain ? "is-off" : ""}`} inert={plain}>
+            {year ? <SunSwatches /> : <div role="radiogroup" aria-label="Colour" className={`tb-swatches ${plain ? "is-off" : ""}`} inert={plain}>
               {COLOURS.map((c) => (
                 <button key={c} type="button" role="radio" aria-checked={c === colour} aria-label={COLOUR_LABEL[c]} title={COLOUR_LABEL[c]} className={`tb-swatch ${c === colour ? "is-on" : ""}`} style={{ background: PALETTE[c].bg, color: PALETTE[c].accent }} onClick={() => { if (c !== colour) { setPicked(c); play("pop"); } }}><span /></button>
               ))}
-            </div>
+            </div>}
           </div>
           <div className="tb-actions">
             <InstaButton item={item} shape={shape} className="tb-btn" />
@@ -466,8 +463,9 @@ const TEXT: Record<Piece, (t: Trip) => string> = {
   id: (t) => `Turns out I'm ${t.type.name.replace(/^The /, "the ")}. My ${t.year} in open source:`,
 };
 export function TripShare({ trip, piece, label, className }: { trip: Trip; piece: Piece; label: string; className: string }) {
+  const sun = useSun();
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
-  return <ShareSheet key={piece} label={label} className={className} item={{ image: piece === "year" ? `/travel-back/${trip.login}/card/year-night` : `/share/${trip.login}/travel-back/${piece}`, url, text: TEXT[piece](trip), name: `travel-back-${trip.year}-${trip.login}-${piece}` }} />;
+  return <ShareSheet key={piece} label={label} className={className} item={{ image: piece === "year" ? `/travel-back/${trip.login}/card/year-${sun}` : `/share/${trip.login}/travel-back/${piece}`, url, text: TEXT[piece](trip), name: `travel-back-${trip.year}-${trip.login}-${piece}` }} />;
 }
 
 export const SCENES: SceneDef[] = [
@@ -480,7 +478,7 @@ export const SCENES: SceneDef[] = [
   { id: "bags", label: "Baggage claim", dark: false, bg: () => "#ffc629", view: Bags },
   { id: "stamps", label: "Stamps", dark: true, bg: () => "radial-gradient(90% 100% at 68% 45%, #d9502f, #a92d18)", view: Stamps, when: (t) => t.stamps.length > 0 },
   { id: "type", label: "Traveller", dark: true, bg: (t) => `radial-gradient(80% 90% at 68% 45%, ${mix(t.cloth, "#ffffff", 0.3)}, ${t.cloth} 45%, ${mix(t.deep, "#000000", 0.2)})`, view: Traveller, share: "id" },
-  { id: "year", label: "The whole year", dark: true, bg: () => DUSK, view: Year, share: "year", when: (t) => !!t.activity },
+  { id: "year", label: "The whole year", dark: true, bg: () => "", sunlit: true, view: Year, share: "year", when: (t) => !!t.activity },
   { id: "cards", label: "Your cards", dark: true, bg: () => "radial-gradient(90% 90% at 66% 45%, #2e3290, #14174d 62%, #0b0d30)", view: Cards },
   { id: "land", label: "Landing", dark: true, bg: () => "linear-gradient(#2a2f7d, #8b4590 45%, #e0635f 74%, #ffa45c)", view: Landing },
 ];

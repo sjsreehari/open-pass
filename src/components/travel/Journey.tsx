@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { ART } from "@/lib/config";
 import type { Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
+import { SUN } from "@/lib/travel/looks";
 import { PICK, SCENES, TripShare } from "./scenes";
+import { sunVars, useSun } from "./YearSun";
 import { SoundButton } from "@/components/SoundButton";
 import { play, setMusic } from "@/components/sound";
 import "./travel.css";
@@ -17,6 +19,7 @@ export function Journey({ trip }: { trip: Trip }) {
   const [{ at, from, back }, setAt] = useState<{ at: number; from: number | null; back: boolean }>({ at: 0, from: null, back: false });
   const busy = useRef(0);
   const live = useRef<HTMLElement>(null);
+  const sun = useSun();
   const scene = scenes[at], last = at === scenes.length - 1;
 
   const go = useCallback((to: number) => {
@@ -74,7 +77,7 @@ export function Journey({ trip }: { trip: Trip }) {
   return (
     <main
       data-art={JSON.stringify(trip.stamps.map((x) => x.src))}
-      className={`tb ${scene.dark ? "is-dark" : "is-light"}`}
+      className={`tb ${scene.dark ? "is-dark" : "is-light"}`} style={scene.sunlit ? sunVars(sun) : undefined}
       onTouchStart={(e) => { swipe.current = (e.target as HTMLElement).closest("[data-hold], dialog, input") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={(e) => {
         const s = swipe.current, c = e.changedTouches[0];
@@ -89,7 +92,7 @@ export function Journey({ trip }: { trip: Trip }) {
         const s = scenes[i], View = s.view, on = i === at;
         const wipe = !on ? "is-leaving" : from === null ? "" : back ? "wipe-back" : "wipe-on";
         return (
-          <section key={s.id} ref={on ? live : undefined} tabIndex={-1} aria-label={s.label} inert={!on} className={`tb-scene ${s.dark ? "is-dark" : "is-light"} ${wipe}`} style={{ background: s.bg(trip) }}>
+          <section key={s.id} ref={on ? live : undefined} tabIndex={-1} aria-label={s.label} inert={!on} className={`tb-scene ${s.dark ? "is-dark" : "is-light"} ${wipe}`} style={s.sunlit ? { ...sunVars(sun), backgroundColor: SUN[sun].bg } : { background: s.bg(trip) }}>
             {s.id === "board" && <Runway />}
             <View trip={trip} next={() => go(i + 1)} />
           </section>

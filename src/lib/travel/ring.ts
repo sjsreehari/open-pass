@@ -46,6 +46,34 @@ export function rays(days: number[]): number[] {
   });
 }
 
+/** GitHub's five shades for a day, 0 to 4, from how far its ray reaches. */
+export const shade = (ray: number) => (ray <= 0 ? 0 : ray < 0.38 ? 1 : ray < 0.54 ? 2 : ray < 0.68 ? 3 : 4);
+/** How much of the heat map's colour each shade carries over the ground. */
+export const SHADES = [0.07, 0.21, 0.36, 0.53, 0.74];
+
+/**
+ * The contribution graph laid flat over a whole picture: a column is a week,
+ * Sunday on top, and where the picture ends the year goes on seven rows down.
+ * Squares past either end of the year have no day.
+ */
+export function heatMap(year: number, w: number, h: number) {
+  const n = daysIn(year), first = new Date(Date.UTC(year, 0, 1)).getUTCDay(), weeks = Math.ceil((first + n) / 7);
+  let cols = 1, off = Infinity;
+  // the number of columns that fills the height best and leaves the last line of weeks least empty
+  for (let c = 8; c <= weeks; c++) { const lines = Math.ceil(weeks / c), miss = Math.abs((lines * 7 * w) / c / h - 1) + 1.5 * (1 - weeks / (lines * c)); if (miss < off) { off = miss; cols = c; } }
+  const size = w / cols, rows = Math.ceil(weeks / cols) * 7, top = (h - rows * size) / 2, cells: { x: number; y: number; day: number }[] = [];
+  for (let row = -Math.ceil(Math.max(0, top) / size); row * size + top < h; row++) for (let col = 0; col < cols; col++) {
+    const strip = Math.floor(row / 7), day = (strip * cols + col) * 7 + (row - strip * 7) - first;
+    cells.push({ x: col * size, y: top + row * size, day: row >= 0 && row < rows && day >= 0 && day < n ? day : -1 });
+  }
+  return { size, cells };
+}
+/** Quiet behind the sun, back to full a little way outside it. `d`: distance from its middle, in reaches. */
+export const clearing = (d: number) => 0.14 + 0.86 * Math.min(1, Math.max(0, (d - 0.98) / 0.34));
+
+/** The rings of the dial, as parts of the longest ray's reach: the sun, the months, the plane's way, the foot of the rays. */
+export const DIAL = { disc: 0.455, letters: 0.508, orbit: 0.56, base: 0.605 };
+
 /** With few days to show, each ray is drawn wider, so a quiet year still shines. */
 export const weight = (active: number, of: number) => Math.min(2.4, Math.max(1, Math.sqrt(of / 4 / Math.max(1, active))));
 

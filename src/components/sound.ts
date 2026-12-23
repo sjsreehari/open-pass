@@ -190,6 +190,18 @@ function tone(at: number, len: number, freq: number, gain: number, to = freq, ty
   o.stop(at + len);
 }
 
+/** One plucked note, from the same scale as the score. `level`, 0 to 1: how high. */
+const SCALE = [277.2, 329.6, 370, 440, 493.9, 554.4, 659.3, 740, 880, 987.8, 1108.7];
+let plucked = 0;
+export function pluck(level: number, loud = 1) {
+  if (!on || !ctx || ctx.state !== "running" || ctx.currentTime - plucked < 0.045) return;
+  const t = (plucked = ctx.currentTime), f = SCALE[Math.round(Math.max(0, Math.min(1, level)) * (SCALE.length - 1))];
+  // a day with nothing on it is only the click of the dial
+  if (!level) return tone(t, 0.03, 900, 0.018, 600, "triangle");
+  tone(t, 0.5, f, 0.075 * loud, f, "triangle");
+  tone(t, 0.16, f * 2, 0.022 * loud);
+}
+
 /** `patience`: how late, in ms, the sound may still come when the page is only just waking. */
 export function play(s: Sound, patience = 700) {
   if (!on || !ctx) return;

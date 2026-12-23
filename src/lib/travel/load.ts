@@ -7,6 +7,7 @@ import { passportNumber } from "../mrz";
 import { archetypeFor, buildPassport, buildVisas, countsTowardPassport, type Visa } from "../passport";
 import { hash, rng } from "../rand";
 import { KIND_INFO, KINDS, listing } from "../work";
+import { dayOf } from "./ring";
 import { TRAVEL_YEAR, type Stop, type Trip } from "./trip";
 import type { YearOf } from "./year-card";
 
@@ -26,7 +27,8 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
   const pulls = counted.filter((p) => yearOf(p.mergedAt) === year).sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
   const until = new Date(Math.min(Date.now(), Date.UTC(year, 11, 31))).toISOString().slice(0, 10);
   const added = pulls.reduce((s, p) => s + p.additions, 0), removed = pulls.reduce((s, p) => s + p.deletions, 0);
-  const own = activity && { login, year, sample: isDemo(login), until, merges: pulls.length, added, removed, activity };
+  const landed = pulls.map((p) => ({ day: dayOf(p.mergedAt), name: p.repo.split("/")[1] }));
+  const own = activity && { login, year, sample: isDemo(login), until, merges: pulls.length, added, removed, landed, activity };
   if (!pulls.length) return { login, trip: null, own };
 
   const passport = buildPassport(profile, all);
@@ -71,6 +73,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
       stops,
       added,
       removed,
+      landed,
       bags: KINDS.map((kind) => {
         const list = pulls.filter((p) => p.kind === kind);
         return { kind, count: list.length, did: upper(KIND_INFO[kind].did(list.length)), titles: list.slice(-2).reverse().map((p) => p.title) };

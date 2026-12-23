@@ -271,11 +271,23 @@ html:has(.tb) { overscroll-behavior: none; }
 .tb-sun { position: relative; width: min(100cqw, 100cqh, 860px); aspect-ratio: 1; container-type: inline-size; cursor: grab; touch-action: none; outline: none; border-radius: 50%; }
 .tb-sun:active { cursor: grabbing; }
 .tb-sun:focus-visible { box-shadow: 0 0 0 3px var(--fg); }
+.tb-heat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tb-sun-glow { position: absolute; border-radius: 50%; pointer-events: none; }
+.tb-sun-glow { inset: -35%; }
+.tb-layout:has(.tb-sun) .tb-words { position: relative; z-index: 1; }
+.tb-scene { transition: background-color 0.4s; }
 .tb-sun canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tb-sun-in { position: absolute; inset: 24%; display: grid; place-content: center; justify-items: center; pointer-events: none; text-align: center; }
+.tb-sun-in { position: absolute; inset: 28.8%; transition: color 0.4s; display: grid; place-content: center; justify-items: center; pointer-events: none; text-align: center; }
 .tb-sun-in b { font-weight: 900; font-stretch: 125%; line-height: 0.8; letter-spacing: -0.035em; }
-.tb-sun-in span { margin-top: 0.62em; font-size: 4.4cqw; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
-.tb-sun-in i { margin-top: 0.2em; font-size: 3.4cqw; font-style: normal; font-weight: 700; color: #a9a9d6; }
+.tb-sun-in span { margin-top: 0.62em; font-size: 3.7cqw; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+.tb-sun-in em { margin-top: 0.25em; font-size: 2.9cqw; line-height: 1.1; font-style: normal; font-weight: 800; }
+/* who merged something on the day under the finger, like a tag tied to the sun */
+.tb-sun-tag { position: absolute; left: 50%; top: 66.5%; translate: -50% 0; max-width: 62cqw; padding: 0.42em 0.95em; border-radius: 3em; font-size: max(13px, 2.9cqw); line-height: 1.2; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: tag 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.5) both; }
+@keyframes tag { from { opacity: 0; scale: 0.7; translate: -50% -40%; } }
+.tb-suns .tb-swatches { flex: none; justify-content: flex-start; }
+.tb-suns .tb-swatch { flex-basis: 34px; }
+@media (min-width: 761px) { .tb-suns .tb-swatch { flex: none; width: 38px; height: 38px; } }
+.tb-suns { margin-top: 18px; animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.6s both; }
 
 /* ── Your cards ── */
 .tb-card { position: absolute; inset: 0; margin: auto; height: min(100%, 76vh); width: auto; max-width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: clamp(10px, 1.4vw, 18px); box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08); animation: card-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

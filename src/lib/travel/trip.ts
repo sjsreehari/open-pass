@@ -40,6 +40,8 @@ export type Trip = {
   stops: Stop[];
   added: number;
   removed: number;
+  /** the days somebody merged them, counted from 0, and where */
+  landed: { day: number; name: string }[];
   bags: { kind: Kind; count: number; did: string; titles: string[] }[];
   months: number[];
   busiest: number;

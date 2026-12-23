@@ -9,7 +9,7 @@ import { crest } from "../stamp/crest";
 import { fonts, lineText, measure } from "../stamp/glyphs";
 import { esc, fit, stampBody } from "../stamp/render";
 import { left, visaBody } from "../visa/render";
-import { PALETTE, STYLE_LABEL, type CardColour, type CardStyle, type Ink } from "./looks";
+import { PALETTE, STYLE_LABEL, SUN, sunOf, type CardColour, type CardStyle, type Ink } from "./looks";
 import { many, MONTHS, num, type Stop, type Trip } from "./trip";
 import { yearCard, type YearOf } from "./year-card";
 
@@ -205,9 +205,9 @@ const highlight: Draw = async (t, c, F) => {
 const DRAW: Record<Exclude<CardStyle, "year">, Draw> = { passport, number, stamps, lineup, highlight };
 
 /** One card, laid out for one network. Null when they have nothing to put on it. */
-export async function cardSvg({ trip, own }: { trip: Trip | null; own: YearOf | null }, style: CardStyle, colour: CardColour, format: Format): Promise<string | null> {
+export async function cardSvg({ trip, own }: { trip: Trip | null; own: YearOf | null }, style: CardStyle, colour: string, format: Format): Promise<string | null> {
   const t = style === "year" ? own : trip;
   if (!t) return null;
-  const { w, h } = FORMATS[format], F = frame(format), c = PALETTE[colour];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]}`)}</title><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${style === "year" ? /* the sun is the decoration */ "" : engraving(t.login, c, F)}${style === "year" ? yearCard(own!, c, colour, F) : await DRAW[style](trip!, c, F)}</svg>`;
+  const { w, h } = FORMATS[format], F = frame(format), c = style === "year" ? SUN[sunOf(colour)] : PALETTE[colour as CardColour];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><title>${esc(`@${t.login}'s Travel Back ${t.year}: ${STYLE_LABEL[style]}`)}</title><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${style === "year" ? /* the sun is the decoration */ "" : engraving(t.login, c, F)}${style === "year" ? yearCard(own!, sunOf(colour), F) : await DRAW[style](trip!, c, F)}</svg>`;
 }

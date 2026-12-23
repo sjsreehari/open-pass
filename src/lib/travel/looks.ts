@@ -1,19 +1,25 @@
 // The year cards' layouts and colours. Pure, so the story can list them too.
 
 export const STYLES = ["year", "passport", "number", "stamps", "lineup", "highlight"] as const;
-export const COLOURS = ["night", "violet", "black", "yellow", "orange", "mint", "white"] as const;
+export const COLOURS = ["violet", "black", "yellow", "orange", "mint", "white"] as const;
 export type CardStyle = (typeof STYLES)[number];
 export type CardColour = (typeof COLOURS)[number];
-export type Look = `${CardStyle}-${CardColour}`;
+/** The year card has suns of its own. */
+export const SUNS = ["meadow", "lagoon", "sky", "poster", "blush", "eclipse", "tangerine"] as const;
+export type Sun = (typeof SUNS)[number];
+export type Look = `${Exclude<CardStyle, "year">}-${CardColour}` | `year-${Sun}`;
+/** Addresses the year card had before; pictures already posted keep pointing at them. */
+const OLD_SUNS = ["night", ...COLOURS] as readonly string[];
+export const isSun = (s: string): s is Sun => (SUNS as readonly string[]).includes(s);
+export const sunOf = (s: string): Sun => (isSun(s) ? s : SUNS[0]);
 
 export const isLook = (s: string): s is Look => {
   const [a, b, more] = s.split("-");
-  return more === undefined && (STYLES as readonly string[]).includes(a) && (COLOURS as readonly string[]).includes(b);
+  return more === undefined && (STYLES as readonly string[]).includes(a) && (a === "year" ? isSun(b) || OLD_SUNS.includes(b) : (COLOURS as readonly string[]).includes(b));
 };
 
 export type Ink = { bg: string; ink: string; soft: string; accent: string };
 export const PALETTE: Record<CardColour, Ink> = {
-  night: { bg: "#0b0d2e", ink: "#fff9ee", soft: "#a9a9d6", accent: "#ffc44d" },
   violet: { bg: "#7a3fe0", ink: "#ffffff", soft: "#eadfff", accent: "#ffd23f" },
   black: { bg: "#0a0c11", ink: "#ffffff", soft: "#a9b1bd", accent: "#b794ff" },
   yellow: { bg: "#ffc21a", ink: "#14100a", soft: "#573f00", accent: "#5b23c4" },
@@ -22,19 +28,24 @@ export const PALETTE: Record<CardColour, Ink> = {
   white: { bg: "#f6f8fa", ink: "#0d1117", soft: "#57606a", accent: "#7a3fe0" },
 };
 
-/** The year card's rays, from the dial out to the busiest day. */
-export const SUN: Record<CardColour, { stops: string[]; glow?: boolean }> = {
-  night: { stops: ["#5b45e8", "#b13fd0", "#ff4f7a", "#ff8a3d", "#ffd95e"], glow: true },
-  black: { stops: ["#5a3bd6", "#8f5bff", "#c9a8ff", "#ffffff"], glow: true },
-  violet: { stops: ["#ffffff", "#ffe9a0", "#ffd23f"] },
-  yellow: { stops: ["#14100a", "#4a1d9e", "#6a2be0"] },
-  orange: { stops: ["#170802", "#7a1c00", "#ffffff"] },
-  mint: { stops: ["#06281c", "#2a2f86", "#5b23c4"] },
-  white: { stops: ["#5b45e8", "#b13fd0", "#f0386b", "#ff6a1f"] },
+/**
+ * The year card's colours, picked like a printed poster's: a flat ground, a
+ * solid sun, and rays in flat bands from the sun out to the busiest day.
+ * `heat` colours the squares behind it, `on` is what's written on the sun. `glow` is for the one that gives off light.
+ */
+export type SunInk = Ink & { name: string; heat: string; disc: string; on: string; bands: string[]; glow?: string };
+export const SUN: Record<Sun, SunInk> = {
+  lagoon: { name: "Lagoon", bg: "#0a4a50", ink: "#fff4dc", soft: "#a9d2ca", accent: "#ffc93c", heat: "#2fb8a6", disc: "#ff5436", on: "#fff4dc", bands: ["#ff5436", "#ff8a2b", "#ffc93c", "#fff0c2"] },
+  sky: { name: "Sky", bg: "#1b86e0", ink: "#ffffff", soft: "#d8ecff", accent: "#ffd929", heat: "#9fd8ff", disc: "#ffd929", on: "#0a2f5c", bands: ["#ffd929", "#ffe97a", "#fff7cf", "#ffffff"] },
+  poster: { name: "Poster", bg: "#f8ead0", ink: "#17282e", soft: "#6b6552", accent: "#dc3517", heat: "#f0a53c", disc: "#e23a1c", on: "#fff6e3", bands: ["#e23a1c", "#f2701d", "#f2a215", "#1c7a78"] },
+  blush: { name: "Blush", bg: "#ffb9c3", ink: "#4a0714", soft: "#86263a", accent: "#cf1130", heat: "#ff5673", disc: "#d8132f", on: "#fff1ec", bands: ["#d8132f", "#f2483c", "#ff7f45", "#fff1d8"] },
+  eclipse: { name: "Eclipse", bg: "#0d0c0b", ink: "#fffaf0", soft: "#aaa49a", accent: "#ffb52e", heat: "#b8691c", disc: "#000000", on: "#fffaf0", bands: ["#fff6df", "#ffd04a", "#ff8a1f", "#ea3d17"], glow: "#ff9a2e" },
+  tangerine: { name: "Tangerine", bg: "#ff5a1f", ink: "#2b0a00", soft: "#5c1c02", accent: "#fff3dc", heat: "#ffc46b", disc: "#fff3dc", on: "#cf3605", bands: ["#ffcb5c", "#ffdf96", "#fff3dc", "#ffffff"] },
+  meadow: { name: "GitHub green", bg: "#0d1117", ink: "#f0f6fc", soft: "#9da7b3", accent: "#56e06d", heat: "#39d353", disc: "#39d353", on: "#04260f", bands: ["#26a641", "#39d353", "#8ff0a0", "#eafff0"] },
 };
 
 export const STYLE_LABEL: Record<CardStyle, string> = { year: "Year", passport: "Passport", number: "Projects", stamps: "Stamps", lineup: "Line-up", highlight: "Highlight" };
-export const COLOUR_LABEL: Record<CardColour, string> = { night: "Night", violet: "Violet", black: "Black", yellow: "Yellow", orange: "Orange", mint: "Mint", white: "White" };
+export const COLOUR_LABEL: Record<CardColour, string> = { violet: "Violet", black: "Black", yellow: "Yellow", orange: "Orange", mint: "Mint", white: "White" };
 
 /** The colour each layout was designed on. Together they make one post to swipe through. */
-export const OWN_COLOUR: Record<CardStyle, CardColour> = { year: "night", passport: "violet", number: "black", stamps: "yellow", lineup: "orange", highlight: "mint" };
+export const OWN_COLOUR: Record<Exclude<CardStyle, "year">, CardColour> = { passport: "violet", number: "black", stamps: "yellow", lineup: "orange", highlight: "mint" };
