@@ -53,7 +53,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           {b.next && (
             <div className="mt-5 text-left">
               <div className="h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white" style={{ width: `${Math.max(4, b.next.progress * 100)}%` }} /></div>
-              <p className="mt-2 text-sm text-[#c3c7e2]">{`${b.earned ? "Turns" : "Earned at"} ${RANKS[b.next.rank].name.toLowerCase()} ${b.next.need}`}</p>
+              <p className="mt-2 text-sm text-[#c3c7e2]">{`${b.earned ? "Turns" : "Earned in"} ${RANKS[b.next.rank].name.toLowerCase()} ${b.next.need}`}</p>
             </div>
           )}
         </Lean>

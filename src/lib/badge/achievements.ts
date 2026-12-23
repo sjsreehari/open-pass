@@ -143,7 +143,7 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
         label: first ? `since ${new Date(first).getUTCFullYear()}` : "in open source",
         sentence: `${n} ${plural(n, "year", "years")} in open source`,
       }),
-      (t) => `${t} years`,
+      (t) => `${t} ${plural(t, "year", "years")}`,
     ),
   ];
 }
