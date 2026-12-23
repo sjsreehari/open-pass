@@ -54,7 +54,8 @@ export const SHADES = [0.07, 0.21, 0.36, 0.53, 0.74];
 /**
  * The contribution graph laid flat over a whole picture: a column is a week,
  * Sunday on top, and where the picture ends the year goes on seven rows down.
- * Squares past either end of the year have no day.
+ * Squares past either end of the year have no day. It runs off the edges like
+ * wallpaper, so a tall picture can cut some days off; the sun has them all.
  */
 export function heatMap(year: number, w: number, h: number) {
   const n = daysIn(year), first = new Date(Date.UTC(year, 0, 1)).getUTCDay(), weeks = Math.ceil((first + n) / 7);

@@ -18,7 +18,8 @@ const HOUR = 60 * 60;
 const LOOKUPS = 300;
 
 // Addresses are only ever kept scrambled, and forgotten within the hour.
-const salt = process.env.UPSTREAM_SIGNING_SEED ?? once("visitor-salt", () => randomBytes(32).toString("hex"));
+// `||`, because a name with nothing after it in .env.local is an empty string, and that would hide nothing
+const salt = process.env.UPSTREAM_SIGNING_SEED || once("visitor-salt", () => randomBytes(32).toString("hex"));
 
 /** An IPv6 visitor owns a whole /64, so that is what counts as one address. */
 function network(ip: string): string {

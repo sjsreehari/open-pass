@@ -101,7 +101,7 @@ Only public GitHub data is read. There are no accounts, and nobody gives any acc
 
 ## Run it yourself
 
-You need Node 22 or newer and a GitHub token with public read-only access.
+You need Node 22.18 or newer and a GitHub token with public read-only access. The sample passport works without the token.
 
 ```bash
 git clone https://github.com/sjsreehari/open-pass.git
@@ -118,6 +118,7 @@ Open http://localhost:3000/@demo for the sample passport.
 | --- | --- |
 | `npm run dev` | Starts the site |
 | `npm run check` | Types and lint |
+| `npm test` | Tests, in a few seconds and without asking GitHub |
 | `npm run build` | Builds it for production |
 | `npm run icons` | Redraws the logo files from `src/lib/logo.ts` |
 
@@ -129,4 +130,4 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## Licence
 
-[MIT](LICENSE). The fonts keep their own licence, the SIL Open Font License. Open Pass isn't affiliated with GitHub.
+[MIT](LICENSE). The fonts keep their own licence, the [SIL Open Font License](assets/fonts/OFL.txt). Open Pass isn't affiliated with GitHub.
