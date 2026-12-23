@@ -58,7 +58,7 @@ const nextConfig: NextConfig = {
       // Headers set here replace a route's own. Drawings bring a stricter policy
       // (no scripts at all), so everything that serves one is left out.
       {
-        source: "/((?!badge/|cover/|passport/|stamp/|visa/|press/|share/|og/|travel-back/).*)",
+        source: "/((?!badge/|cover/|passport/|stamp/|visa/|press/|share/|og/|souvenir/|travel-back/).*)",
         headers: [{ key: "Content-Security-Policy", value: csp }],
       },
     ];

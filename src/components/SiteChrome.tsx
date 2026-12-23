@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BRAND } from "@/lib/config";
 import { CHECK_PATH, HEX_PATH, MARK_INK, MARK_WIDTH } from "@/lib/logo";
 import { REPO_URL } from "@/lib/seo";
-import { TRAVEL_YEAR } from "@/lib/travel/trip";
+import { CodeFooter } from "./CodeFooter";
 import { Cover } from "./Cover";
 import { SoundButton } from "./SoundButton";
 
@@ -40,42 +40,13 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
   );
 }
 
-const FOOT: [string, [string, string][]][] = [
-  ["Your work", [["/readme-badges", "GitHub README badges"], ["/github-profile-readme", "Profile README guide"], ["/travel-back", `Travel Back ${TRAVEL_YEAR}`], ["/@demo", "Sample passport"]]],
-  ["Trust", [["/how-it-works", "How it works"], ["/verify", "Verify a stamp"], ["/.well-known/open-pass-keys.json", "Public signing key"]]],
-  ["Build", [["/studio", "Stamps for maintainers"], ["/llms.txt", "For AI assistants"], [REPO_URL, "Source code on GitHub"]]],
-];
-
-export function SiteFooter() {
-  return (
-    <footer className="dark border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-col gap-x-16 gap-y-10 px-5 py-12 sm:px-8 md:flex-row md:justify-between">
-        <div>
-          <Logo light />
-          <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-ink-soft">GitHub README badges and a passport from the pull requests other projects merged. Reads public GitHub data only.</p>
-        </div>
-        <nav aria-label="Site" className="grid grid-cols-2 gap-x-14 gap-y-8 text-[15px] sm:grid-cols-3">
-          {FOOT.map(([name, links]) => (
-            <div key={name}>
-              <p className="font-bold text-ink">{name}</p>
-              <ul className="mt-3 grid gap-2.5 text-ink-soft">
-                {links.map(([href, label]) => <li key={href}>{/^https|\.\w+$/.test(href) ? <a href={href} className="hover:text-white">{label}</a> : <Link href={href} className="hover:text-white">{label}</Link>}</li>)}
-              </ul>
-            </div>
-          ))}
-        </nav>
-      </div>
-    </footer>
-  );
-}
-
 /** `over` puts the header on top of a dark picture that starts the page. `sound` is for pages that make any. */
 export function Shell({ children, over = false, sound = false }: { children: React.ReactNode; over?: boolean; sound?: boolean }) {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-paper">
       <div className={over ? "absolute inset-x-0 top-0 z-20" : ""}><SiteHeader light={over} sound={sound} /></div>
       <div className="flex-1">{children}</div>
-      <SiteFooter />
+      <CodeFooter />
     </div>
   );
 }

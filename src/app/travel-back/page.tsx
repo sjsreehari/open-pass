@@ -1,6 +1,7 @@
 import { Faq } from "@/components/guide/Faq";
 import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { CodeFooter } from "@/components/CodeFooter";
+import { SiteHeader } from "@/components/SiteChrome";
 import { Invite } from "@/components/travel/Invite";
 import { crumbs, faqGraph, pageMeta } from "@/lib/seo";
 import { samplePass } from "@/lib/travel/sample";
@@ -35,7 +36,7 @@ export default function TravelBackEntry() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <CodeFooter />
     </div>
   );
 }

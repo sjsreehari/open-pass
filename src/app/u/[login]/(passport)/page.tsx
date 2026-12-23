@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
 import { FirstStamp } from "@/components/passport/FirstStamp";
-import { MakeYours, MakeYoursLink } from "@/components/passport/MakeYours";
+import { MakeYoursLink } from "@/components/passport/MakeYours";
 import { buildPages, day, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
 import { Heartbeat } from "@/components/LiveCount";
 import { JsonLd } from "@/components/JsonLd";
@@ -209,7 +209,6 @@ export default async function PassportPage({ params }: Props) {
             </ul>
           </details>
         )}
-        <MakeYours login={login} />
       </main>
     </Shell>
   );

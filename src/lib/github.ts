@@ -5,6 +5,7 @@ import { askGitHub } from "./github-ask";
 import { githubToken } from "./github-auth";
 import { GitHubError } from "./github-error";
 import { fetchedAt, shared } from "./memo";
+import { REPO_URL } from "./seo";
 import { dayOf, daysIn, summarise, type Activity } from "./travel/ring";
 import { admit } from "./visitor";
 import { classify, type Kind } from "./work";
@@ -46,6 +47,7 @@ export type Profile = {
 export { GitHubError };
 
 const HOUR = 60 * 60;
+const REPO = REPO_URL.replace("https://github.com/", "");
 // How long each answer is served before a fresh one is fetched in the background.
 const cached = <T,>(key: string, fn: () => Promise<T>, seconds = 6 * HOUR) => shared(key, seconds, fn);
 
@@ -446,6 +448,24 @@ export async function getAchievementStats(login: string, repos: { repo: string; 
     return { issuesResolved: c?.issues.issueCount ?? 0, reviews: c?.reviews.issueCount ?? 0, topRank: best };
   }, 12 * HOUR);
 }
+
+/** Everyone whose change was merged into Open Pass itself, most first. Nobody is named while the project is private. */
+export const getCrew = () =>
+  cached("crew", async (): Promise<string[]> => {
+    const token = await githubToken();
+    const ask = async <T,>(path: string) => {
+      const res = await askGitHub("core", `https://api.github.com/repos/${REPO}${path}`, {
+        headers: { Accept: "application/vnd.github+json", "User-Agent": "open-pass", ...(token ? { Authorization: `bearer ${token}` } : {}) },
+      });
+      if (res.status === 404) return null;
+      if (res.status !== 200) throw new GitHubError(`GitHub returned ${res.status}.`, "upstream");
+      return (await res.json()) as T;
+    };
+    // our own token may see a private project, but visitors mustn't
+    if ((await ask<{ private?: boolean }>(""))?.private !== false) return [];
+    const list = await ask<{ login?: string; type?: string }[]>("/contributors?per_page=100");
+    return (list ?? []).flatMap((c) => (c.login && c.type === "User" && !c.login.endsWith("[bot]") ? [c.login] : []));
+  }, HOUR);
 
 /** Public facts the studio needs. Null when the repo is missing or private. */
 export async function getRepoFacts(owner: string, name: string): Promise<{ repo: string; branch: string; ownerAvatar: string } | null> {
