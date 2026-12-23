@@ -307,6 +307,8 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .is-blocked { position: relative; }
 .sound-hint { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; padding: 7px 11px; border-radius: 9px; background: #ffc21a; color: #0d1117; font-size: 13px; line-height: 1; font-weight: 700; letter-spacing: 0; white-space: nowrap; pointer-events: none; animation: hint 0.35s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 @keyframes hint { from { opacity: 0; transform: translateY(-5px); } }
+/* small screens have a title right under the button, and any tap starts the sound, so say it at the foot instead */
+@media (max-width: 899px), (max-height: 560px) { .tb .sound-hint { position: fixed; inset: auto auto calc(28px + env(safe-area-inset-bottom)) 50%; translate: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .sound-hint { animation: none; } }
 
 /* ---------- photographs ----------
