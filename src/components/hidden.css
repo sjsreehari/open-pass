@@ -52,6 +52,8 @@ a.hid-plane:hover b { background: #eafff0; color: #06110b; }
 .hid-task p + p { color: #b9dcc6; }
 .hid-task i { display: block; width: min(190px, 100%); height: 3px; margin-top: 8px; border-radius: 3px; background: #7dff9b; transform-origin: 0 50%; transition: transform 0.4s; }
 .hid-button { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #eafff0; background: rgb(190 255 220 / 0.1); }
+.hid-button { flex: none; }
+.hid .sound-hint { display: none; }
 .hid-button.is-wide { display: flex; align-items: center; gap: 6px; width: auto; padding: 0 18px 0 13px; border-radius: 46px; font-weight: 700; white-space: nowrap; }
 .hid-button:hover { background: rgb(190 255 220 / 0.2); }
 .hid-button svg { width: 22px; height: 22px; }

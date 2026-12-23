@@ -23,8 +23,9 @@ const DOTS = mapDots();
 const INKS = [GLOW.yellow, GLOW.blue, GLOW.red, GLOW.green];
 const WORDS = SECRET.split(" ");
 const STEP: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-/** How far down the screen each plane flies: clear of the sentence and of the names below. */
-const LANES = [0.17, 0.72, 0.25, 0.65, 0.12, 0.78, 0.21, 0.69, 0.15, 0.75, 0.28, 0.62];
+/** How far down the screen planes fly, clear of the sentence and of the names below. Those in one lane keep one speed, so they never meet. */
+const LANES = { wide: [0.17, 0.74, 0.24, 0.67, 0.1, 0.81], narrow: [0.21, 0.73, 0.275, 0.665, 0.16, 0.795] };
+const ROOM = 330; // more than the longest banner, so one is gone before it comes round again
 const SPEED = 34; // px a second
 const WAIT = 5200; // how long someone may search before a word gives itself away
 
@@ -35,7 +36,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
   const [hint, setHint] = useState(-1);
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   // only ever drawn in a browser, so its width is known
-  const [most] = useState(() => (window.innerWidth < 640 ? 6 : LANES.length - 1));
+  const [most] = useState(() => (window.innerWidth < 640 ? 5 : 11));
   const found = lit.size === WORDS.length, flying = crew.slice(0, most);
   useEffect(() => { done.current = onClose; });
 
@@ -62,16 +63,17 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
 
     /** The planes: they cross at their own height, and wait while the lamp is on them. */
     const fly = (dt: number, now: number) => {
-      const near = reach(), seen: number[] = [];
+      const near = reach(), seen: number[] = [], lanes = innerWidth < 640 ? LANES.narrow : LANES.wide, span = innerWidth + ROOM;
       el.querySelectorAll<HTMLElement>("[data-plane]").forEach((p, i) => {
         let at = planes.get(p);
-        if (!at) planes.set(p, (at = { x: innerWidth * (0.16 + ((i * 0.37) % 0.6)), w: p.offsetWidth, pace: 1 }));
-        const back = i % 2 === 1, y = innerHeight * LANES[i % LANES.length] + (calm ? 0 : Math.sin(now / 1400 + i * 2) * 7);
+        const lane = i % lanes.length;
+        if (!at) planes.set(p, (at = { x: ((innerWidth * (0.2 + ((lane * 0.37) % 0.55)) + (Math.floor(i / lanes.length) * span) / 2 + ROOM) % span) - ROOM, w: p.offsetWidth, pace: 1 }));
+        const back = lane % 2 === 1, y = innerHeight * lanes[lane] + (calm ? 0 : Math.sin(now / 1400 + i * 2) * 7);
         const far = Math.hypot(at.x + at.w / 2 - lamp.x, y - lamp.y), kept = p.matches(":focus-visible, :hover");
         at.pace += ((kept || (held && far < near * 0.6) ? 0 : 1) - at.pace) * (1 - Math.exp(-dt / 160));
-        if (!calm) at.x += ((back ? -1 : 1) * at.pace * (SPEED + (i % 3) * 7) * dt) / 1000;
-        if (at.x > innerWidth + 30) at.x = -at.w - 20;
-        if (at.x < -at.w - 30) at.x = innerWidth + 20;
+        if (!calm) at.x += ((back ? -1 : 1) * at.pace * (SPEED + (lane % 3) * 7) * dt) / 1000;
+        if (at.x > innerWidth) at.x -= span;
+        if (at.x < -ROOM) at.x += span;
         p.style.transform = `translate3d(${at.x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
         const light = Math.max(0, Math.min(1, (near - far) / (near * 0.45)), bright * 0.8, kept ? 1 : 0);
         p.style.setProperty("--light", light.toFixed(2));
@@ -213,8 +215,8 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
 
       <div className="hid-top">
         <div className="hid-task">
-          <p>{found ? "You found it" : lit.size ? `${lit.size} of ${WORDS.length} words` : "Something is written here"}</p>
-          <p>{found ? (met.size < flying.length ? "Now spot the crew flying about" : "And the whole crew. That's everything.") : touch ? "Move the lamp with your finger. Tap to flash." : "Move the lamp. Click to flash."}</p>
+          <p>{found ? "You found it" : lit.size ? `${lit.size} of ${WORDS.length} words` : "Find the words"}</p>
+          <p>{found ? (met.size < flying.length ? "Now spot the crew" : "And the whole crew") : touch ? "Drag the lamp, tap to flash" : "Move the lamp, click to flash"}</p>
           <i style={{ transform: `scaleX(${lit.size / WORDS.length})` }} aria-hidden />
         </div>
         <SoundButton className="hid-button" />
