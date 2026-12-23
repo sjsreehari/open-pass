@@ -2,18 +2,20 @@ import "server-only";
 import { coverStyle } from "../cover";
 import { isDemo } from "../demo";
 import { getDesign } from "../design/store";
-import { countYearMerges, getMerges, getProfile, getYearMerges, visitedBefore } from "../github";
+import { countYearMerges, getActivity, getMerges, getProfile, getYearMerges, visitedBefore } from "../github";
 import { passportNumber } from "../mrz";
 import { archetypeFor, buildPassport, buildVisas, countsTowardPassport, type Visa } from "../passport";
 import { hash, rng } from "../rand";
 import { KIND_INFO, KINDS, listing } from "../work";
 import { TRAVEL_YEAR, type Stop, type Trip } from "./trip";
+import type { YearOf } from "./year-card";
 
 const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
-/** null when nothing was merged that year. */
-export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ login: string; trip: Trip | null }> {
-  const [profile, known] = await Promise.all([getProfile(asked), getMerges(asked)]);
+/** `trip` is null when nothing was merged that year; `own` is what there is to show even then. */
+export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ login: string; trip: Trip | null; own: YearOf | null }> {
+  // the trip can do without the contribution graph, so a failure there never stops it
+  const [profile, known, activity] = await Promise.all([getProfile(asked), getMerges(asked), getActivity(asked, year).catch(() => null)]);
   const { login } = profile;
   const yearOf = (iso: string) => new Date(iso).getUTCFullYear();
   // the main list holds the newest merges; when it was cut short, read the year itself
@@ -22,7 +24,10 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
   const all = cut ? [...new Map([...known.pulls, ...thisYear.pulls].map((p) => [p.url, p])).values()] : known.pulls;
   const counted = all.filter(countsTowardPassport);
   const pulls = counted.filter((p) => yearOf(p.mergedAt) === year).sort((a, b) => a.mergedAt.localeCompare(b.mergedAt));
-  if (!pulls.length) return { login, trip: null };
+  const until = new Date(Math.min(Date.now(), Date.UTC(year, 11, 31))).toISOString().slice(0, 10);
+  const added = pulls.reduce((s, p) => s + p.additions, 0), removed = pulls.reduce((s, p) => s + p.deletions, 0);
+  const own = activity && { login, year, sample: isDemo(login), until, merges: pulls.length, added, removed, activity };
+  if (!pulls.length) return { login, trip: null, own };
 
   const passport = buildPassport(profile, all);
   const visited = new Map<string, typeof pulls>();
@@ -54,18 +59,18 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
   // stamps whose current level was struck this year, spread across projects first
   const struck = passport.visas.flatMap((v) => v.work.filter((w) => yearOf(w.earned.mergedAt) === year).map((w, i) => ({ v, w, i }))).sort((a, b) => a.i - b.i || b.w.level - a.w.level || b.w.count - a.w.count);
   const { cloth, deep, foil } = coverStyle(login);
-  const end = Date.UTC(year, 11, 31);
 
   return {
     login,
+    own,
     trip: {
       login, name: profile.name ?? login, year, sample: isDemo(login), number: passportNumber(login),
-      until: new Date(Math.min(Date.now(), end)).toISOString().slice(0, 10),
+      until,
       merges: pulls.length,
       before: cut ? lastYear : counted.filter((p) => yearOf(p.mergedAt) === year - 1).length,
       stops,
-      added: pulls.reduce((s, p) => s + p.additions, 0),
-      removed: pulls.reduce((s, p) => s + p.deletions, 0),
+      added,
+      removed,
       bags: KINDS.map((kind) => {
         const list = pulls.filter((p) => p.kind === kind);
         return { kind, count: list.length, did: upper(KIND_INFO[kind].did(list.length)), titles: list.slice(-2).reverse().map((p) => p.title) };
@@ -79,6 +84,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
       stamps: struck.slice(0, 6).map(({ v, w }) => ({ src: `/stamp/${login}/${v.repo}/${w.kind}.svg?bare=1&n=${w.count}`, repo: v.repo, kind: w.kind, name: KIND_INFO[w.kind].stamp })),
       stampCount: struck.length,
       type: archetypeFor(pulls),
+      activity,
       cloth, deep, foil,
     },
   };

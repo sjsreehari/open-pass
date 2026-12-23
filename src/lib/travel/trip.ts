@@ -1,5 +1,6 @@
 import type { Archetype } from "../passport";
 import type { Kind } from "../work";
+import type { Activity } from "./ring";
 
 // Travel Back: one person's year in open source, told as a journey. Every
 // project is a stop, in the order it first merged them that year. Pure.
@@ -50,6 +51,8 @@ export type Trip = {
   stamps: { src: string; repo: string; kind: Kind; name: string }[];
   stampCount: number;
   type: Archetype;
+  /** everything they did on GitHub that year, not only what others merged; null when GitHub wouldn't say */
+  activity: Activity | null;
   cloth: string;
   deep: string;
   foil: string[];

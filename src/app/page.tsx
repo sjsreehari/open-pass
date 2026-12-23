@@ -27,7 +27,7 @@ const wrap = "mx-auto max-w-6xl px-4 sm:px-8";
 
 const PROJECTS = ["tidewater/tide", "lumen-org/lumen", "quill-js/quill-core", "orbital-labs/flightdeck", "fernwood/docs-kit"];
 const BADGES: [string, string][] = [["merged", "Merged pull requests"], ["projects", "Projects helped"], ["top", "Top contributor"], ["years", "Years contributing"]];
-const STORIES: [string, string][] = [["ticket", "a ticket"], ["postcard", "a postcard"], ["globe", "a globe"], ["passport", "the passport and 26 merged pull requests"], ["stamps", "five stamps on an open passport"], ["highlight", "a beetle for 12 bugs fixed"]];
+const STORIES: [string, string][] = [["year", "a sun made of every day of the year"], ["ticket", "a ticket"], ["postcard", "a postcard"], ["passport", "the passport and 26 merged pull requests"], ["stamps", "five stamps on an open passport"], ["highlight", "a beetle for 12 bugs fixed"]];
 
 export default function Home() {
   return (

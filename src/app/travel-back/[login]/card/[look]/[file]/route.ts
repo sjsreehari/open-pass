@@ -15,10 +15,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ login: 
   return image(async () => {
     if (!isValidLogin(login) || !isLook(look) || !isFormat(name) || (ext !== "png" && ext !== "webp")) return null;
     const [style, colour] = look.split("-") as [CardStyle, CardColour];
-    const { trip } = await loadTrip(login);
-    if (!trip) return null;
-    const png = await drawn(`card2png:${look}:${name}`, trip, async () => sharp(Buffer.from(await cardSvg(trip, style, colour, name))).removeAlpha().png({ compressionLevel: 8 }).toBuffer());
+    const { trip, own } = await loadTrip(login), from = style === "year" ? own : trip;
+    if (!from) return null;
+    const png = await drawn(`card3png:${look}:${name}`, from, async () => sharp(Buffer.from((await cardSvg({ trip, own }, style, colour, name))!)).removeAlpha().png({ compressionLevel: 8 }).toBuffer());
     if (ext === "png") return { buf: png, type: "image/png" as const };
-    return { buf: await drawn(`card2webp:${look}:${name}`, trip, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
+    return { buf: await drawn(`card3webp:${look}:${name}`, from, () => sharp(png).resize({ width: 720 }).webp({ quality: 86 }).toBuffer()), type: "image/webp" as const };
   });
 }

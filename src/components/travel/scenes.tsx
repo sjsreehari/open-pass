@@ -10,6 +10,7 @@ import { compact } from "@/lib/passport";
 import { hash, rng } from "@/lib/rand";
 import { crest } from "@/lib/stamp/crest";
 import { COLOUR_LABEL, COLOURS, OWN_COLOUR, PALETTE, STYLE_LABEL, STYLES, type CardColour, type CardStyle } from "@/lib/travel/looks";
+import { dateOf } from "@/lib/travel/ring";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { buildWorld, facing, MAX_STOPS, outline, PLANE } from "@/lib/travel/world";
 import { Baggage } from "./Baggage";
@@ -17,9 +18,12 @@ import { Globe } from "./Globe";
 import { play } from "@/components/sound";
 import { still } from "./still";
 import { WindowSeat } from "./WindowSeat";
+import { YearSun } from "./YearSun";
 
+/** The sky behind the year's sun. */
+export const DUSK = "radial-gradient(70% 90% at 66% 50%, #3a1560 0%, #17103f 52%, #0b0d2e 100%)";
 export type SceneProps = { trip: Trip; next: () => void };
-type Piece = "ticket" | "postcard" | "globe" | "id";
+type Piece = "ticket" | "postcard" | "globe" | "id" | "year";
 export type SceneDef = { id: string; label: string; dark: boolean; bg: (t: Trip) => string; view: (p: SceneProps) => ReactNode; share?: Piece; when?: (t: Trip) => boolean };
 
 /** Words on one side, the thing you play with on the other. */
@@ -340,25 +344,44 @@ function Traveller({ trip }: SceneProps) {
   );
 }
 
-// ── 10. Your cards ──
+// ── 10. The whole year at once ──
+function Year({ trip }: SceneProps) {
+  const [landed, setLanded] = useState(false);
+  const a = trip.activity!;
+  return (
+    <Layout title={<Swap on={landed ? "b" : "a"}>{!landed ? "One trip around the sun" : a.commits ? many(a.commits, "commit") : many(a.active, "active day")}</Swap>}
+      sub={landed && <Swap on="s">{[
+        `The projects you travelled to took ${many(trip.added, "new line")} from you and let ${num(trip.removed)} go.`,
+        a.streak > 2 ? `Your longest run was ${num(a.streak)} days.` : "",
+        a.best.count > 1 ? `${dayMonth(dateOf(trip.year, a.best.day))} was the brightest.` : "",
+        "Drag around the sun to visit a day.",
+      ].filter(Boolean).join(" ")}</Swap>}>
+      <YearSun year={trip.year} until={trip.until} activity={a} onLand={() => setLanded(true)} />
+    </Layout>
+  );
+}
+
+// ── 11. Your cards ──
 type Shape = "story" | "post";
 const SHAPES: [Shape, string][] = [["story", "Story"], ["post", "Post"]];
 /** #pick-stamps-yellow-story: a phone that scanned the code lands on the same picture. */
 export const PICK = "#pick-";
-/** Five that take any colour, then the four from the trip itself. */
+/** First the ones that take any colour, then the four from the trip itself. */
 const EXTRAS = ["id", "ticket", "postcard", "globe"] as const;
 type Choice = CardStyle | (typeof EXTRAS)[number];
 const CHOICES: Choice[] = [...STYLES, ...EXTRAS];
 const CHOICE_LABEL: Record<Choice, string> = { ...STYLE_LABEL, id: "Traveller", ticket: "Ticket", postcard: "Postcard", globe: "Globe" };
+/** GitHub may not have said what they did all year; then there is no year card. */
+const choicesFor = (t: Trip) => CHOICES.filter((c) => c !== "year" || t.activity);
 const isStyle = (c: Choice): c is CardStyle => (STYLES as readonly string[]).includes(c);
 
-function picking(): { choice: Choice; colour: CardColour | null; shape: Shape } {
+function picking(choices: Choice[]): { choice: Choice; colour: CardColour | null; shape: Shape } {
   const [choice, colour, shape] = typeof window !== "undefined" && window.location.hash.startsWith(PICK) ? window.location.hash.slice(PICK.length).split("-") : [];
-  return { choice: CHOICES.find((s) => s === choice) ?? "passport", colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
+  return { choice: choices.find((s) => s === choice) ?? choices[0], colour: COLOURS.find((c) => c === colour) ?? null, shape: shape === "post" ? "post" : "story" };
 }
 
 function Cards({ trip }: SceneProps) {
-  const [start] = useState(picking);
+  const choices = choicesFor(trip), [start] = useState(() => picking(choices));
   const [choice, setChoice] = useState<Choice>(start.choice);
   const [picked, setPicked] = useState<CardColour | null>(start.colour);
   const [shape, setShape] = useState<Shape>(start.shape);
@@ -367,17 +390,17 @@ function Cards({ trip }: SceneProps) {
   const src = (c: Choice) => (isStyle(c) ? `/travel-back/${trip.login}/card/${c}-${picked ?? OWN_COLOUR[c]}` : `/share/${trip.login}/travel-back/${c}`);
   const base = src(choice);
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
-  const text = plain ? TEXT[choice](trip) : `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
-  const item = { image: base, set: CHOICES.map(src), url, phone: `${url}${PICK}${choice}-${colour ?? "own"}-${shape}`, text, name: `travel-back-${trip.year}-${trip.login}-${choice}` };
+  const text = plain || choice === "year" ? TEXT[choice](trip) : `My ${trip.year} in open source: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}. Make yours:`;
+  const item = { image: base, set: choices.map(src), url, phone: `${url}${PICK}${choice}-${colour ?? "own"}-${shape}`, text, name: `travel-back-${trip.year}-${trip.login}-${choice}` };
   function choose(c: Choice) {
     if (c === choice) return;
     setChoice(c);
     play("shuffle");
-    const row = strip.current, el = row?.children[CHOICES.indexOf(c)] as HTMLElement | undefined;
+    const row = strip.current, el = row?.children[choices.indexOf(c)] as HTMLElement | undefined;
     if (row && el) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: still() ? "auto" : "smooth" });
   }
   return (
-    <Layout title="Pick your picture" sub={`Made to Instagram's size. Share one, or all ${["", "", "", "", "", "", "", "seven", "eight", "nine"][CHOICES.length]}.`}
+    <Layout title="Pick your picture" sub={`Made to Instagram's size. Share one, or all ${["", "", "", "", "", "", "", "seven", "eight", "nine", "ten"][choices.length]}.`}
       extra={
         <div className="tb-pick" data-hold>
           <div className="tb-options">
@@ -403,7 +426,7 @@ function Cards({ trip }: SceneProps) {
           <img key={`${base}${shape}`} src={`${base}/${shape}.webp`} alt={`${CHOICE_LABEL[choice]} picture: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")} in ${trip.year}`} className={`tb-card is-${shape}`} />
         </div>
         <div ref={strip} role="radiogroup" aria-label="Picture" className="tb-strip" data-hold>
-          {CHOICES.map((c) => (
+          {choices.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={c === choice} className={`tb-thumb ${c === choice ? "is-on" : ""}`} onClick={() => choose(c)}>
               <img src={`${src(c)}/${shape}.webp`} alt="" className={`is-${shape}`} />
               <span>{CHOICE_LABEL[c]}</span>
@@ -415,7 +438,7 @@ function Cards({ trip }: SceneProps) {
   );
 }
 
-// ── 11. Landing ──
+// ── 12. Landing ──
 /** When the ticket moves, in ms: the three pushes of the print animation in travel.css. */
 const FEEDS = [0, 936, 1820];
 function Landing({ trip }: SceneProps) {
@@ -434,7 +457,9 @@ function Landing({ trip }: SceneProps) {
   );
 }
 
+export const yearText = (t: Pick<Trip, "year" | "activity">) => `My ${t.year} on GitHub: ${many(t.activity!.total, "contribution")}${t.activity!.commits ? ` and ${many(t.activity!.commits, "commit")}` : ""}. See yours:`;
 const TEXT: Record<Piece, (t: Trip) => string> = {
+  year: yearText,
   ticket: (t) => `My ${t.year} in open source: ${many(t.merges, "merge")} across ${many(t.stops.length, "project")}. Take the trip:`,
   globe: (t) => `${many(t.stops.length, "project")} merged my code in ${t.year}. Here's the route:`,
   postcard: (t) => `Greetings from ${t.landmark.repo}, where ${many(t.landmark.count, "of my pull requests", "of my pull requests")} landed in ${t.year}:`,
@@ -442,7 +467,7 @@ const TEXT: Record<Piece, (t: Trip) => string> = {
 };
 export function TripShare({ trip, piece, label, className }: { trip: Trip; piece: Piece; label: string; className: string }) {
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/@${trip.login}/travel-back`;
-  return <ShareSheet key={piece} label={label} className={className} item={{ image: `/share/${trip.login}/travel-back/${piece}`, url, text: TEXT[piece](trip), name: `travel-back-${trip.year}-${trip.login}-${piece}` }} />;
+  return <ShareSheet key={piece} label={label} className={className} item={{ image: piece === "year" ? `/travel-back/${trip.login}/card/year-night` : `/share/${trip.login}/travel-back/${piece}`, url, text: TEXT[piece](trip), name: `travel-back-${trip.year}-${trip.login}-${piece}` }} />;
 }
 
 export const SCENES: SceneDef[] = [
@@ -455,6 +480,7 @@ export const SCENES: SceneDef[] = [
   { id: "bags", label: "Baggage claim", dark: false, bg: () => "#ffc629", view: Bags },
   { id: "stamps", label: "Stamps", dark: true, bg: () => "radial-gradient(90% 100% at 68% 45%, #d9502f, #a92d18)", view: Stamps, when: (t) => t.stamps.length > 0 },
   { id: "type", label: "Traveller", dark: true, bg: (t) => `radial-gradient(80% 90% at 68% 45%, ${mix(t.cloth, "#ffffff", 0.3)}, ${t.cloth} 45%, ${mix(t.deep, "#000000", 0.2)})`, view: Traveller, share: "id" },
+  { id: "year", label: "The whole year", dark: true, bg: () => DUSK, view: Year, share: "year", when: (t) => !!t.activity },
   { id: "cards", label: "Your cards", dark: true, bg: () => "radial-gradient(90% 90% at 66% 45%, #2e3290, #14174d 62%, #0b0d30)", view: Cards },
   { id: "land", label: "Landing", dark: true, bg: () => "linear-gradient(#2a2f7d, #8b4590 45%, #e0635f 74%, #ffa45c)", view: Landing },
 ];

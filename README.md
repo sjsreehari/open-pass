@@ -80,11 +80,11 @@ For assistants and agents:
 - **Proof.** Every badge links to the pull requests behind it, and stamps come with a signed credential [anyone can check](https://hallmark-rose.vercel.app/verify).
 
 <p align="center">
+  <img src="public/art/story-year.webp" alt="A year of contributions as a sun" width="19%">
   <img src="public/art/story-ticket.webp" alt="Travel Back ticket" width="19%">
   <img src="public/art/story-passport.webp" alt="Travel Back passport" width="19%">
   <img src="public/art/story-stamps.webp" alt="Five stamps on an open passport" width="19%">
   <img src="public/art/story-highlight.webp" alt="Highlight for bugs fixed" width="19%">
-  <img src="public/art/story-globe.webp" alt="A globe with every project on it" width="19%">
 </p>
 
 ## What counts

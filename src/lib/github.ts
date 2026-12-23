@@ -1,10 +1,11 @@
 import "server-only";
 import { isValidLogin, REPO_PART_RE } from "./config";
-import { demoProfile, demoPulls, isDemo } from "./demo";
+import { demoActivity, demoProfile, demoPulls, isDemo } from "./demo";
 import { askGitHub } from "./github-ask";
 import { githubToken } from "./github-auth";
 import { GitHubError } from "./github-error";
 import { fetchedAt, shared } from "./memo";
+import { dayOf, daysIn, summarise, type Activity } from "./travel/ring";
 import { admit } from "./visitor";
 import { classify, type Kind } from "./work";
 
@@ -201,6 +202,35 @@ export async function countYearMerges(login: string, year: number): Promise<numb
       q: `is:pr is:merged is:public author:${login} -user:${login} merged:${year}-01-01..${year}-12-31`,
     });
     return data.search.issueCount;
+  });
+}
+
+/**
+ * The contribution graph on someone's GitHub profile for one year, day by day,
+ * and their commits. Null when there was nothing. These are GitHub's own
+ * numbers: they include work in the person's own repositories.
+ */
+export async function getActivity(login: string, year: number): Promise<Activity | null> {
+  if (!isValidLogin(login)) throw new GitHubError("That isn't a valid GitHub username.", "not_found");
+  if (isDemo(login)) return demoActivity(year);
+  await admit(login);
+  return cached(`activity:${year}:${login.toLowerCase()}`, async () => {
+    type Calendar = { totalContributions: number; weeks: { contributionDays: { date: string; contributionCount: number }[] }[] };
+    const data = await gql<{ user: { contributionsCollection: { totalCommitContributions: number; contributionCalendar: Calendar } } | null }>(
+      `query($login:String!,$from:DateTime!,$to:DateTime!){
+        user(login:$login){ contributionsCollection(from:$from, to:$to){
+          totalCommitContributions
+          contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount } } }
+        } }
+      }`,
+      { login, from: `${year}-01-01T00:00:00Z`, to: `${year}-12-31T23:59:59Z` },
+    );
+    const c = data.user?.contributionsCollection;
+    if (!c?.contributionCalendar.totalContributions) return null;
+    const days = Array<number>(daysIn(year)).fill(0);
+    // the first and last week reach into the years next door
+    for (const d of c.contributionCalendar.weeks.flatMap((w) => w.contributionDays)) if (d.date.startsWith(`${year}-`)) days[dayOf(d.date)] = d.contributionCount;
+    return summarise(days, c.contributionCalendar.totalContributions, c.totalCommitContributions);
   });
 }
 

@@ -1,6 +1,7 @@
 import type { MergedPull, Profile } from "./github";
 import type { DesignFile } from "./design/schema";
 import { hash, rng } from "./rand";
+import { daysIn, summarise, type Activity } from "./travel/ring";
 import { classify } from "./work";
 
 // A fictional contributor with fictional projects. Demo stamps are never signed
@@ -82,6 +83,19 @@ export const demoPulls: MergedPull[] = REPOS.flatMap((d) => {
     };
   });
 });
+
+/** A believable year for the sample: busy weekdays, quiet weekends, a holiday in July, a push in autumn. */
+export function demoActivity(year: number): Activity {
+  const r = rng(hash(`demo${year}`)), today = Math.floor((Date.now() - Date.UTC(year, 0, 1)) / 86_400_000);
+  const days = Array.from({ length: daysIn(year) }, (_, i) => {
+    const week = new Date(Date.UTC(year, 0, 1 + i)).getUTCDay(), weekend = week === 0 || week === 6;
+    const mood = 4.2 + 2.6 * Math.sin(i / 23) + (i > 250 && i < 305 ? 5 : 0), luck = r(), much = r();
+    if (i > today || (i > 188 && i < 203) || luck < (weekend ? 0.62 : 0.13)) return 0;
+    return Math.max(1, Math.round((weekend ? 0.4 : 1) * mood * (0.35 + 1.3 * much ** 1.7) + (much > 0.985 ? 14 : 0)));
+  });
+  const total = days.reduce((a, b) => a + b, 0);
+  return summarise(days, total, Math.round(total * 0.81));
+}
 
 /** What these fictional maintainers put in their open-pass.json files. */
 export const DEMO_DESIGNS: Record<string, DesignFile> = {

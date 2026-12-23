@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Notice, Shell } from "@/components/SiteChrome";
 import { Journey, Runway } from "@/components/travel/Journey";
 import { BoardingPass } from "@/components/travel/scenes";
+import { YearOnly } from "@/components/travel/YearOnly";
 import { UsernameForm } from "@/components/UsernameForm";
 import { isValidLogin } from "@/lib/config";
 import { coverStyle } from "@/lib/cover";
@@ -20,13 +21,13 @@ type Props = { params: Promise<{ login: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { login } = await params;
   if (!isValidLogin(login)) return {};
-  // without a trip there is no ticket to show, so the passport stands in
-  const flew = await loadTrip(login).then((r) => !!r.trip, () => false);
+  // the year card needs GitHub's graph and the ticket needs a trip; the passport is always there
+  const { flew, own } = await loadTrip(login).then((r) => ({ flew: !!r.trip, own: !!r.own }), () => ({ flew: false, own: false }));
   return pageMeta({
     title: `@${login}'s Travel Back ${TRAVEL_YEAR}`,
     description: `@${login}'s year in open source as a trip: every project that merged their pull requests in ${TRAVEL_YEAR}, stop by stop.`,
     path: `/@${login}/travel-back`,
-    image: flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
+    image: own ? `/travel-back/${login}/card/year-night/linkedin.png` : flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
     index: flew && !isDemo(login),
   });
 }
@@ -48,8 +49,9 @@ export default async function TravelBackPage({ params }: Props) {
       </Shell>
     );
   }
-  const { login, trip } = found;
+  const { login, trip, own } = found;
   if (trip) return <><Heartbeat /><Journey trip={trip} /></>;
+  if (own) return <><Heartbeat /><YearOnly own={own} /></>;
 
   return (
     <main className="tb is-dark" style={{ background: "radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470)" }}>

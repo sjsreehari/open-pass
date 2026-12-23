@@ -15,9 +15,9 @@ export const metadata = pageMeta({
 });
 
 const FAQ = [
-  { q: `What is Travel Back ${TRAVEL_YEAR}?`, a: `A recap of your year in open source, told as a trip. Every project that merged your pull requests in ${TRAVEL_YEAR} is a stop, and you finish with a ticket, a postcard, a globe and other pictures to share.` },
-  { q: "How is it different from other GitHub Wrapped sites?", a: "Most of them count everything on your profile, such as commits, streaks and languages. This one counts only pull requests that were merged into projects you don't own." },
-  { q: "Do I have to sign in?", a: "No. Type a GitHub username. Only public data is read, so private and work repositories never show up." },
+  { q: `What is Travel Back ${TRAVEL_YEAR}?`, a: `A recap of your year in open source, told as a trip. Every project that merged your pull requests in ${TRAVEL_YEAR} is a stop, and you finish with a picture of your whole year, a ticket, a postcard, a globe and other pictures to share.` },
+  { q: "How is it different from other GitHub Wrapped sites?", a: "Most of them count everything on your profile, such as commits, streaks and languages. This one is a trip through the pull requests that were merged into projects you don't own. Your contributions and commits are on the year picture, straight from the graph on your GitHub profile." },
+  { q: "Do I have to sign in?", a: "No. Type a GitHub username. Only public data is read, so private and work repositories are never named. If you let GitHub show private contributions on your profile, they are in the total." },
   { q: "Can I post it on Instagram, LinkedIn or X?", a: "Yes. Every picture can be saved in the right shape for each of them." },
 ];
 
