@@ -19,7 +19,7 @@ export function YearOnly({ own }: { own: YearOf }) {
       <div className="tb-layout">
         <div className="tb-words">
           <h1 className="tb-title">{`${many(activity.total, "contribution")} in ${year}`}</h1>
-          <p className="tb-sub">{`Nobody else's project has merged a pull request from @${login} this year, so there's no trip yet. The year still makes a picture.`}</p>
+          <p className="tb-sub">Every ray is a day. Spin the sun, tap a month, or tap the middle to fly the year again.</p>
           <div className="tb-suns"><SunSwatches /></div>
           <div className="tb-actions">
             <ShareSheet label="Share this year" className="tb-btn" item={{ image: `/travel-back/${login}/card/year-${sun}`, url: typeof window === "undefined" ? "" : `${window.location.origin}/@${login}/travel-back`, text: yearText(own), name: `travel-back-${year}-${login}-year` }} />

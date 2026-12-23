@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { flew, own } = await loadTrip(login).then((r) => ({ flew: !!r.trip, own: !!r.own }), () => ({ flew: false, own: false }));
   return pageMeta({
     title: `@${login}'s Travel Back ${TRAVEL_YEAR}`,
-    description: `@${login}'s year in open source as a trip: every project that merged their pull requests in ${TRAVEL_YEAR}, stop by stop.`,
+    description: own && !flew ? `@${login}'s ${TRAVEL_YEAR} on GitHub, every day of it in one picture.` : `@${login}'s year in open source as a trip: every project that merged their pull requests in ${TRAVEL_YEAR}, stop by stop.`,
     path: `/@${login}/travel-back`,
     image: own ? `/travel-back/${login}/card/year-${SUNS[0]}/linkedin.png` : flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
     index: flew && !isDemo(login),

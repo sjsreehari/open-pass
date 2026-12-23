@@ -281,6 +281,12 @@ const Bags = ({ trip }: SceneProps) => (
   </Layout>
 );
 
+/** What the merged pull requests did to other people's code. A side with nothing in it is left out. */
+const took = ({ added, removed }: Trip) => {
+  const did = [added && `took ${many(added, "new line")} from you`, removed && `let ${added ? num(removed) : many(removed, "line")} go`].filter(Boolean);
+  return did.length ? `Other people's projects ${did.join(" and ")}. ` : "";
+};
+
 // ── 8. Stamp it yourself ──
 function Stamps({ trip }: SceneProps) {
   const list = trip.stamps, [struck, setStruck] = useState(0), [down, setDown] = useState(false);
@@ -349,7 +355,7 @@ function Year({ trip }: SceneProps) {
     <>
     <HeatField field={field} />
     <Layout title={<Swap on={landed ? "b" : "a"}>{!landed ? "One trip around the sun" : a.commits ? many(a.commits, "commit") : many(a.active, "active day")}</Swap>}
-      sub={landed && <Swap on="s">{`${trip.added + trip.removed > 0 ? `Other people's projects took ${many(trip.added, "new line")} from you and let ${num(trip.removed)} go. ` : ""}Spin the sun, tap a month, or tap the middle to fly again.`}</Swap>}
+      sub={landed && <Swap on="s">{`${took(trip)}Spin the sun, tap a month, or tap the middle to fly again.`}</Swap>}
       extra={<div className="tb-suns"><SunSwatches /></div>}>
       <YearSun year={trip.year} until={trip.until} activity={a} landed={trip.landed} field={field} onLand={() => setLanded(true)} />
     </Layout>
