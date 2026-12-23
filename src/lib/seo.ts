@@ -6,7 +6,7 @@ import { appUrl, BRAND } from "./config";
 export const REPO_URL = "https://github.com/sjsreehari/open-pass";
 export const SITE_PICTURE = "/brand/og.png";
 /** When the written pages last changed. Raise it when their words change. */
-export const WRITTEN = "2026-12-22";
+export const WRITTEN = "2026-12-23";
 
 type Page = { title: string; description: string; path: string; image?: string; index?: boolean; whole?: boolean };
 

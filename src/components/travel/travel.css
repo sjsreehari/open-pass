@@ -140,6 +140,7 @@ html:has(.tb) { overscroll-behavior: none; }
 }
 @media (min-width: 1240px) { .tb-peek { width: 236px; } .tb-show .tb-pass { zoom: 0.8; } }
 .tb-yours { margin-top: 18px; animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.5s both; }
+.tb-yours .field { margin-inline: 0; }
 .tb-yours + .tb-actions { margin-top: 0; }
 .tb-yours [role="alert"], .tb-invite [role="alert"] { color: #ffd0c4; }
 .tb-invite :focus-visible { outline-color: #fffaf0; }
