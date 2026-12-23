@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/souvenir/[file]/route";
 import { FORMATS, type Format } from "@/lib/formats";
+import { TEAM, wholeCrew } from "@/lib/crew";
 import { isLand, SECRET } from "@/lib/hidden";
 
 describe("the map in secret ink", () => {
@@ -22,6 +23,13 @@ describe("the souvenir", () => {
     for (const file of ["story.gif", "stamp.png", "demo", "toString.png"]) expect((await open(file)).status, file).toBe(404);
   });
   it("has something to say", () => expect(SECRET.split(" ").length).toBeGreaterThan(5));
+});
+
+describe("the whole crew", () => {
+  it("is the team, even when GitHub names nobody", () => expect(wholeCrew([])).toEqual(TEAM));
+  it("counts nobody twice, however their name is written", () => {
+    expect(wholeCrew(["SJSreehari", "ana"])).toEqual([...TEAM, { name: "ana", login: "ana" }]);
+  });
 });
 
 describe("the names under the page", () => {

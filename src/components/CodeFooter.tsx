@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState, useTransition } from "reac
 import { BRAND, LOGIN_RE } from "@/lib/config";
 import { cleanLogin } from "@/lib/lookup";
 import { REPO_URL } from "@/lib/seo";
+import { useFound } from "./found";
 import { openIntro } from "./Intro";
 import { remember, useVisitor } from "./mine";
 import { usePull } from "./pull";
@@ -33,7 +34,8 @@ export function CodeFooter() {
   const holder = decodeURIComponent(login), friend = !useVisitor(holder) && !!holder;
   const foot = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  const lift = usePull(foot, open, under, () => setOpen(true));
+  const found = useFound();
+  const { lift, peek } = usePull(foot, open, found, under, () => setOpen(true));
 
   // the reader's light crosses the code the first time it comes into view
   useEffect(() => {
@@ -75,6 +77,8 @@ export function CodeFooter() {
         <div className="code-light" aria-hidden />
       </div>
       <div className="code-fold" aria-hidden />
+      {/* the corner itself, for a mouse. The arrow does the same for everyone else, so this one isn't announced */}
+      <button type="button" className={`code-corner ${found ? "is-found" : ""}`} tabIndex={-1} aria-hidden onPointerEnter={(e) => { if (e.pointerType === "mouse") peek(true); }} onPointerLeave={() => peek(false)} onClick={lift} />
       {open && <Suspense fallback={null}><HiddenPage onClose={() => setOpen(false)} /></Suspense>}
     </footer>
   );

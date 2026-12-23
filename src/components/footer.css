@@ -53,6 +53,9 @@
 /* the corner that lifts: the page's other side, folded over */
 .code-fold { position: absolute; right: 0; bottom: 0; width: var(--lift); height: var(--lift); pointer-events: none; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, #fbfcf9 18%, #dfe6dd 36%, #b9c4ba 47%, #8d998f 50%); }
 .code:not([data-lifted]) .code-fold { display: none; }
+/* grows with the fold, so a lifted corner is easy to press; a finger only gets it once the page has been found */
+.code-corner { position: absolute; right: 0; bottom: 0; width: max(50px, var(--lift)); height: max(50px, var(--lift)); clip-path: polygon(100% 0, 100% 100%, 0 100%); cursor: pointer; }
+@media (hover: none) { .code-corner:not(.is-found) { display: none; } }
 .code-under { position: absolute; inset: 0; background: radial-gradient(70% 120% at 100% 100%, #0d2a1c, #060a08 70%); }
 .code-under span { position: absolute; right: 56px; bottom: 56px; font-family: var(--font-mono); font-size: 16px; line-height: 1; white-space: nowrap; color: #7dff9b; text-shadow: 0 0 14px #2ee06a; transform: translate(50%, 50%) rotate(-45deg); }
 
