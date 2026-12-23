@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
+import { useVisitor } from "@/components/mine";
 import { ShareSheet } from "@/components/ShareSheet";
 import type { YearOf } from "@/lib/travel/year-card";
 import { many } from "@/lib/travel/trip";
@@ -12,7 +13,7 @@ import "./travel.css";
 
 /** For someone nobody has merged yet this year: no trip, but still a year worth a picture. */
 export function YearOnly({ own }: { own: YearOf }) {
-  const { login, year, until, activity, landed } = own, sun = useSun(), field = useRef<HTMLCanvasElement>(null);
+  const { login, year, until, activity, landed } = own, sun = useSun(), field = useRef<HTMLCanvasElement>(null), visitor = useVisitor(login);
   return (
     <main className="tb is-dark" style={{ ...sunVars(sun), backgroundColor: SUN[sun].bg }}>
       <HeatField field={field} />
@@ -22,8 +23,9 @@ export function YearOnly({ own }: { own: YearOf }) {
           <p className="tb-sub">Every ray is a day. Spin the sun, tap a month, or tap the middle to fly the year again.</p>
           <div className="tb-suns"><SunSwatches /></div>
           <div className="tb-actions">
-            <ShareSheet label="Share this year" className="tb-btn" item={{ image: `/travel-back/${login}/card/year-${sun}`, url: typeof window === "undefined" ? "" : `${window.location.origin}/@${login}/travel-back`, text: yearText(own), name: `travel-back-${year}-${login}-year` }} />
-            <Link href={`/@${login}`} className="tb-btn is-quiet">Open the passport</Link>
+            {visitor && <Link href="/travel-back" className="tb-btn">Make yours</Link>}
+            <ShareSheet label="Share this year" className={`tb-btn ${visitor ? "is-quiet" : ""}`} item={{ image: `/travel-back/${login}/card/year-${sun}`, url: typeof window === "undefined" ? "" : `${window.location.origin}/@${login}/travel-back`, text: yearText(own), name: `travel-back-${year}-${login}-year` }} />
+            {!visitor && <Link href={`/@${login}`} className="tb-btn is-quiet">Open the passport</Link>}
           </div>
         </div>
         <div className="tb-stage"><YearSun year={year} until={until} activity={activity} landed={landed} field={field} /></div>

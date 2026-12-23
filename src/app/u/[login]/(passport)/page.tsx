@@ -5,6 +5,8 @@ import { after } from "next/server";
 /* eslint-disable @next/next/no-img-element -- generated badge SVGs */
 import { KindGlyph } from "@/components/KindGlyph";
 import { Book } from "@/components/passport/Book";
+import { FirstStamp } from "@/components/passport/FirstStamp";
+import { MakeYours, MakeYoursLink } from "@/components/passport/MakeYours";
 import { buildPages, day, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
 import { Heartbeat } from "@/components/LiveCount";
 import { JsonLd } from "@/components/JsonLd";
@@ -19,7 +21,7 @@ import { isDemo } from "@/lib/demo";
 import { opened } from "@/lib/community";
 import { getDesign } from "@/lib/design/store";
 import { loadPassport } from "@/lib/documents";
-import { GitHubError } from "@/lib/github";
+import { getActivity, GitHubError } from "@/lib/github";
 import { compact } from "@/lib/passport";
 import { record } from "@/lib/share";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
@@ -69,9 +71,12 @@ export default async function PassportPage({ params }: Props) {
   if (!isDemo(asked)) after(() => opened(read));
 
   const { login, name } = p.profile;
-  const [designs, badges] = await Promise.all([
+  const fresh = !p.visas.length;
+  const [designs, badges, year] = await Promise.all([
     Promise.all(p.visas.map(async (v) => [v.repo, await getDesign(v.repo, v.ownerAvatar)] as const)).then((l) => new Map(l)),
     careerBadges(login).catch((): Badge[] => []),
+    // nothing to count yet, so show the year they did have; the page does without if GitHub won't say
+    fresh ? getActivity(login, TRAVEL_YEAR).catch(() => null) : null,
   ]);
   const share = { image: `/share/${login}/passport`, url: `${appUrl()}/@${login}`, text: `${record(p)}. Here's my open source passport:`, name: `${login}-passport` };
   const art = p.visas.slice(0, 8).flatMap((v) => [visaSrc(login, v), ...v.work.slice(0, 2).map((w) => stampSrc(login, v.repo, w))]).slice(0, 18);
@@ -92,7 +97,7 @@ export default async function PassportPage({ params }: Props) {
         {/* the passport itself comes first, on the same desk as the home page */}
         <div className="tabletop">
           <div className="overflow-x-clip px-4 pb-4">
-            <Book id={login} pages={buildPages(p, designs)} start={2} art={art} />
+            <Book id={login} pages={buildPages(p, designs, year)} start={2} art={art} />
           </div>
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-8">
             <p className="display text-[clamp(1.9rem,3.4vw,2.7rem)] leading-tight">{name ?? `@${login}`}</p>
@@ -101,16 +106,22 @@ export default async function PassportPage({ params }: Props) {
               {p.merges > 0 && `. Mostly ${listing(p.kinds.slice(0, 3).map((k) => KIND_INFO[k.kind].label.toLowerCase()))}.`}
             </p>
             {isDemo(login) && <p className="mt-1.5 text-[15px] text-[#cdb0ff]">This is a sample. Its projects are made up.</p>}
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <div className="mt-6 flex flex-wrap justify-center gap-3 empty:hidden">
               {p.merges > 0 && <ShareSheet item={share} label="Share passport" className="btn" />}
-              <Link href={`/@${login}/travel-back`} className="btn-quiet !text-white">
-                <svg viewBox="-13 -12 30 24" className="size-4" aria-hidden><path d={PLANE} fill="currentColor" /></svg>
-                {`Travel Back ${TRAVEL_YEAR}`}
-              </Link>
-              <Link href={`/@${login}/embed`} className="btn-quiet !text-white">Add to README</Link>
+              {(!fresh || year) && (
+                <Link href={`/@${login}/travel-back`} className={fresh ? "btn" : "btn-quiet !text-white"}>
+                  <svg viewBox="-13 -12 30 24" className="size-4" aria-hidden><path d={PLANE} fill="currentColor" /></svg>
+                  {`Travel Back ${TRAVEL_YEAR}`}
+                </Link>
+              )}
+              {/* badges for issues and reviews can come before the first stamp */}
+              {!fresh ? <Link href={`/@${login}/embed`} className="btn-quiet !text-white">Add to README</Link> : earned.length > 0 && <Link href={`/@${login}/badges`} className="btn-quiet !text-white">See the badges</Link>}
             </div>
+            <MakeYoursLink login={login} />
           </div>
         </div>
+
+        {fresh && <FirstStamp login={login} contributions={year?.total ?? 0} />}
 
         {earned.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pt-20 sm:px-8" aria-labelledby="got">
@@ -135,7 +146,7 @@ export default async function PassportPage({ params }: Props) {
         )}
 
         {more.length > 0 && (
-          <details className="group mx-auto mt-12 max-w-6xl px-4 sm:px-8">
+          <details className={`group mx-auto mt-12 max-w-6xl px-4 sm:px-8 ${fresh ? "pb-20" : ""}`}>
             <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">{`Show ${more.length} more ${more.length === 1 ? "badge" : "badges"} to earn`}</span>
               <span className="hidden group-open:inline">Hide badges to earn</span>
@@ -198,6 +209,7 @@ export default async function PassportPage({ params }: Props) {
             </ul>
           </details>
         )}
+        <MakeYours login={login} />
       </main>
     </Shell>
   );

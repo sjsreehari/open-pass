@@ -125,7 +125,23 @@ html:has(.tb) { overscroll-behavior: none; }
 @keyframes runway { to { background-position-y: 60px; } }
 
 .tb-invite { position: relative; overflow: hidden; display: grid; align-items: center; padding-block: 88px 130px; color: #fffaf0; background: radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470); }
-.tb-invite [role="alert"] { color: #ffd0c4; }
+/* the card the trip ends with, tucked behind the ticket */
+.tb-show { display: grid; justify-items: center; }
+.tb-peek { display: block; width: min(56cqw, 270px); margin-bottom: calc(min(56cqw, 270px) * -0.62); rotate: 5deg; translate: 16% 0; transition: translate 0.35s cubic-bezier(0.2, 0.75, 0.2, 1), rotate 0.35s; }
+.tb-peek img { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 30px 50px -18px rgba(4, 4, 30, 0.7); }
+.tb-peek:hover { translate: 16% -14px; rotate: 3deg; }
+.tb-peek + .tb-pass { position: relative; }
+/* wide screens have room for the whole card beside the ticket */
+@media (min-width: 1024px) {
+  .tb-show { display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; }
+  .tb-peek { width: 190px; flex: none; margin: 0 0 0 -16px; rotate: -4deg; translate: none; }
+  .tb-peek:hover { rotate: -2deg; translate: 0 -8px; }
+  .tb-show .tb-pass { width: 440px; flex: none; zoom: 0.66; }
+}
+@media (min-width: 1240px) { .tb-peek { width: 236px; } .tb-show .tb-pass { zoom: 0.8; } }
+.tb-yours { margin-top: 18px; animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.5s both; }
+.tb-yours + .tb-actions { margin-top: 0; }
+.tb-yours [role="alert"], .tb-invite [role="alert"] { color: #ffd0c4; }
 .tb-invite :focus-visible { outline-color: #fffaf0; }
 
 /* ---------- 2. split-flap board ---------- */

@@ -6,10 +6,13 @@ import { Shared } from "@/components/Shared";
 import { coverStyle } from "@/lib/cover";
 import type { Design } from "@/lib/design/schema";
 import { mrzLines, passportNumber } from "@/lib/mrz";
-import { compact, type Passport, type Visa } from "@/lib/passport";
+import { compact, tally, type Passport, type Visa } from "@/lib/passport";
 import { rosette } from "@/lib/stamp/crest";
+import type { Activity } from "@/lib/travel/ring";
+import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { KIND_INFO, LEVELS } from "@/lib/work";
 import { OpenAt, type BookPage } from "./Book";
+import { FIRST_STEPS } from "./FirstStamp";
 
 /** Projects that get their own visa spread; the rest share compact pages. */
 const FULL_SPREADS = 12;
@@ -52,16 +55,11 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Identity({ p }: { p: Passport }) {
+function Identity({ p, year }: { p: Passport; year: Activity | null }) {
   const { profile } = p;
   const lace = rosette(profile.login, 200, 200, 196, 10);
   const [l1, l2] = mrzLines({ login: profile.login, name: profile.name, merges: p.total, stamps: p.visas.length, since: p.since });
-  const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
-  const totals: [string, string][] = [
-    [compact(p.total), p.total === 1 ? "merge" : "merges"],
-    [String(p.visas.length), p.visas.length === 1 ? "visa" : "visas"],
-    [String(stamps), stamps === 1 ? "stamp" : "stamps"],
-  ];
+  const totals = tally(p, year), stamped = p.visas.length > 0;
   return (
     <div className="pg pg-paper flex flex-col">
       <svg viewBox="0 0 400 400" className="absolute -top-[14cqw] -right-[20cqw] w-[80cqw] opacity-25" aria-hidden>
@@ -80,15 +78,20 @@ function Identity({ p }: { p: Passport }) {
           <Field label="On GitHub since" value={String(new Date(profile.createdAt).getUTCFullYear())} />
         </div>
       </div>
-      <div className="relative mt-[7cqw] grid grid-cols-3 gap-[3cqw] border-y border-[#c9cde0] py-[4cqw]">
-        {totals.map(([v, l]) => (
-          <div key={l}>
-            <div className="font-print text-[12cqw] leading-[0.9] font-extrabold">{v}</div>
-            <div className="pg-label mt-[0.8cqw]">{l}</div>
+      {totals.length > 0 && (
+        <div className="relative mt-[7cqw] border-y border-[#c9cde0] py-[4cqw]">
+          {!stamped && <div className="pg-label mb-[2cqw]">{`${TRAVEL_YEAR} on GitHub`}</div>}
+          <div className="grid grid-cols-3 gap-[3cqw]">
+            {totals.map(([v, l]) => (
+              <div key={l}>
+                <div className="font-print text-[12cqw] leading-[0.9] font-extrabold">{compact(v)}</div>
+                <div className="pg-label mt-[0.8cqw]">{l}</div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <p className="relative mt-[4.5cqw] line-clamp-3 text-[3.2cqw] text-ink-soft">{profile.bio || "The holder writes code that other people's projects accept."}</p>
+        </div>
+      )}
+      <p className="relative mt-[4.5cqw] line-clamp-3 text-[3.2cqw] text-ink-soft">{profile.bio || (stamped ? "The holder writes code that other people's projects accept." : "The first stamp is still to come.")}</p>
       <div className="relative -mx-[7.5cqw] mt-auto -mb-[6cqw] overflow-hidden bg-white/75 px-[7.5cqw] py-[4cqw] font-mono text-[3.05cqw] leading-[1.55] font-medium whitespace-nowrap" aria-hidden>
         {l1}
         <br />
@@ -138,11 +141,10 @@ function Contents({ total, entries, firstVisa, restPage }: { total: number; entr
 
 function RecordOfWork({ p, ink }: { p: Passport; ink: string }) {
   if (!p.merges) {
-    const steps = ["Pick an open source project you already use.", "Fix something small that bothers you and open a pull request.", "When a maintainer merges it, the visa appears here by itself."];
     return (
       <div className="pg pg-paper flex flex-col justify-center gap-[5cqw]">
         <div className="pg-title">Your first visa</div>
-        {steps.map((t, i) => (
+        {FIRST_STEPS.map((t, i) => (
           <p key={t} className="flex gap-[3cqw] text-[3.7cqw]">
             <span className="font-print text-[6cqw] leading-none font-extrabold">{i + 1}</span>
             {t}
@@ -251,7 +253,8 @@ function FurtherEntries({ login, entries }: { login: string; entries: Entry[] })
   );
 }
 
-export function buildPages(p: Passport, designs: Map<string, Design>): BookPage[] {
+/** `year` is only needed for a passport without visas. */
+export function buildPages(p: Passport, designs: Map<string, Design>, year: Activity | null = null): BookPage[] {
   const { login } = p.profile;
   const { cloth, deep } = coverStyle(login);
   const all = p.visas.map((visa) => ({ visa, design: designs.get(visa.repo)! }));
@@ -259,8 +262,8 @@ export function buildPages(p: Passport, designs: Map<string, Design>): BookPage[
   const firstVisa = 5;
   const pages: BookPage[] = [
     { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" style={{ background: cloth }} /> },
-    { label: "Holder", node: <Endpaper login={login}>The projects named in this book read the holder&apos;s work, accepted it, and stamped it themselves.</Endpaper> },
-    { label: "Holder", node: <Identity p={p} /> },
+    { label: "Holder", node: <Endpaper login={login}>{all.length ? "The projects named in this book read the holder's work, accepted it, and stamped it themselves." : "This book fills itself. Every project that accepts the holder's work adds a page."}</Endpaper> },
+    { label: "Holder", node: <Identity p={p} year={year} /> },
     { label: "Visas", node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },
     { label: "Record of work", node: <RecordOfWork p={p} ink={cloth} /> },
   ];

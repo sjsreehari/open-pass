@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { LOGIN_RE } from "@/lib/config";
 import { openIntro } from "./Intro";
+import { remember } from "./mine";
 import { cleanLogin } from "@/lib/lookup";
 
 export function UsernameForm({ size = "lg", autoFocus = false, to }: { size?: "lg" | "md"; autoFocus?: boolean; to?: "travel-back" }) {
@@ -20,6 +21,7 @@ export function UsernameForm({ size = "lg", autoFocus = false, to }: { size?: "l
       return;
     }
     setError(null);
+    remember(login);
     openIntro(login, to ? "trip" : "passport");
     start(() => router.push(`/@${login}${to ? `/${to}` : ""}`));
   }

@@ -1,4 +1,5 @@
 import type { MergedPull, Profile } from "./github";
+import type { Activity } from "./travel/ring";
 import { classFor, KINDS, LEVELS, levelFor, type Kind, type Level, type VisaClass } from "./work";
 
 /** One kind of work done for one project: this is what a stamp stands for. */
@@ -116,6 +117,14 @@ export function archetypeFor(pulls: MergedPull[]): Archetype {
   const count = (k: Kind) => pulls.filter((p) => p.kind === k).length;
   const mark = KINDS.reduce((best, k) => (count(k) > count(best) ? k : best), KINDS[0]);
   return { ...ARCHETYPES[mark], mark };
+}
+
+/** The big numbers under the photo. Before the first merge they come from the year on GitHub, and nothing is shown as a zero. */
+export function tally(p: Passport, year: Pick<Activity, "total" | "commits" | "active"> | null): [n: number, label: string][] {
+  const say = (n: number, one: string, more = `${one}s`): [number, string] => [n, n === 1 ? one : more];
+  const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
+  const all = p.visas.length ? [say(p.total, "merge"), say(p.visas.length, "visa"), say(stamps, "stamp")] : year ? [say(year.total, "contribution"), say(year.commits, "commit"), say(year.active, "active day")] : [];
+  return all.filter(([n]) => n > 0);
 }
 
 export type Passport = {

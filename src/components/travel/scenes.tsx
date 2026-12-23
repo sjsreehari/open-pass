@@ -3,7 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- generated SVGs */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Lean } from "@/components/motion";
+import { useVisitor } from "@/components/mine";
 import { InstaButton, ShareSheet } from "@/components/ShareSheet";
+import { UsernameForm } from "@/components/UsernameForm";
 import { ART } from "@/lib/config";
 import { mix } from "@/lib/design/schema";
 import { compact } from "@/lib/passport";
@@ -446,13 +448,13 @@ function Cards({ trip }: SceneProps) {
 const FEEDS = [0, 936, 1820];
 function Landing({ trip }: SceneProps) {
   // printing starts once the ticket is here, and the sound follows the paper
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false), visitor = useVisitor(trip.login);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const print = () => { timers.current = [...FEEDS.map((at) => setTimeout(() => play("print"), at)), setTimeout(() => play("cut"), 2600)]; };
   return (
-    <Layout title="Welcome back" sub={`That was ${trip.year}: ${many(trip.merges, "merge")}, ${many(trip.stops.length, "project")}, one passport. See you on the next flight.`}
-      extra={<div className="tb-actions"><TripShare trip={trip} piece="ticket" label="Share ticket" className="tb-btn" /><a href={`/@${trip.login}`} className="tb-btn is-quiet">Open passport</a></div>}>
+    <Layout title={visitor ? "Your turn to fly" : "Welcome back"} sub={visitor ? `That was @${trip.login}'s ${trip.year}. Type your GitHub username to see yours.` : `That was ${trip.year}: ${many(trip.merges, "merge")}, ${many(trip.stops.length, "project")}, one passport. See you on the next flight.`}
+      extra={<>{visitor && <div className="tb-yours"><UsernameForm to="travel-back" /></div>}<div className="tb-actions"><TripShare trip={trip} piece="ticket" label="Share ticket" className={`tb-btn ${visitor ? "is-quiet" : ""}`} /><a href={`/@${trip.login}`} className="tb-btn is-quiet">Open passport</a></div></>}>
       <div className="grid size-full place-items-center">
         <div className="tb-printer"><div className="tb-slot" /><div className={`tb-print ${ready ? "is-ready" : ""}`}><img ref={(el) => { if (el?.complete) setReady(true); }} onLoad={() => setReady(true)} onAnimationStart={print} src={`/travel-back/${trip.login}/ticket.svg`} alt={`Travel Back ${trip.year} ticket: ${many(trip.merges, "merge")} across ${many(trip.stops.length, "project")}`} /></div></div>
       </div>

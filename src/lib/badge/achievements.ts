@@ -100,12 +100,12 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
     make(
       "merged", "Merged", "Get pull requests merged into projects you don't own.", merged, STEPS.merged,
       (n) => ({ value: k(n), label: plural(n, "PR merged", "PRs merged"), sentence: `${n} ${plural(n, "pull request", "pull requests")} merged into open source` }),
-      (t) => `${t} merged PRs`,
+      (t) => `${t} ${plural(t, "merged PR", "merged PRs")}`,
     ),
     make(
       "projects", "Projects", "Get merged into different open source projects.", projects, STEPS.projects,
       (n) => ({ value: k(n), label: plural(n, "project", "projects"), sentence: `contributed to ${n} open source ${plural(n, "project", "projects")}` }),
-      (t) => `${t} projects`,
+      (t) => `${t} ${plural(t, "project", "projects")}`,
     ),
     make(
       "top", "Top contributor", "Rank among a project's top contributors (projects with 50+ stars).", stats.topRank?.rank ?? 0, STEPS.top,
@@ -120,12 +120,12 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
     make(
       "issues", "Issues resolved", "Report issues in others' projects that get fixed and closed.", stats.issuesResolved, STEPS.issues,
       (n) => ({ value: k(n), label: plural(n, "issue resolved", "issues resolved"), sentence: `${n} ${plural(n, "issue", "issues")} I reported got resolved` }),
-      (t) => `${t} resolved issues`,
+      (t) => `${t} ${plural(t, "resolved issue", "resolved issues")}`,
     ),
     make(
       "reviews", "Reviewer", "Review other people's pull requests in open source.", stats.reviews, STEPS.reviews,
       (n) => ({ value: k(n), label: plural(n, "PR reviewed", "PRs reviewed"), sentence: `reviewed ${n} open source ${plural(n, "pull request", "pull requests")}` }),
-      (t) => `${t} reviews`,
+      (t) => `${t} ${plural(t, "review", "reviews")}`,
     ),
     make(
       "landmark", "Landmark", "Get merged into a well-known project. The bigger it is, the better the metal.", biggest?.stars ?? 0, STEPS.landmark,

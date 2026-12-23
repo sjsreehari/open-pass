@@ -30,12 +30,16 @@ export function Journey({ trip }: { trip: Trip }) {
     play("whoosh");
   }, [scenes.length]);
 
-  // a phone that scanned the code goes straight to the pictures
+  // the card people come for, or all of them when GitHub wouldn't give us the year
+  const card = Math.max(scenes.findIndex((s) => s.id === "year"), 0) || scenes.findIndex((s) => s.id === "cards");
+
+  // a phone that scanned the code goes straight to the pictures, and #year to the year
   useEffect(() => {
-    if (!window.location.hash.startsWith(PICK)) return;
-    const t = setTimeout(() => setAt({ at: scenes.findIndex((s) => s.id === "cards"), from: null, back: false }), 0);
+    const { hash } = window.location, to = hash.startsWith(PICK) ? scenes.findIndex((s) => s.id === "cards") : hash === "#year" ? card : -1;
+    if (to < 0) return;
+    const t = setTimeout(() => setAt({ at: to, from: null, back: false }), 0);
     return () => clearTimeout(t);
-  }, [scenes]);
+  }, [scenes, card]);
 
   // the scene we left stays underneath until the new one has covered it
   useEffect(() => {
@@ -124,6 +128,7 @@ export function Journey({ trip }: { trip: Trip }) {
           <svg viewBox="0 0 24 24" aria-hidden><path d="M14.500 5.500L8 12l6.500 6.500" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <span className="flex-1" />
+        {at === 0 && <button type="button" className="tb-btn tb-skip is-quiet" onClick={() => go(card)}>Skip to the card</button>}
         {scene.share && <TripShare trip={trip} piece={scene.share} label="Share this" className="tb-btn is-quiet" />}
         {last ? <button type="button" className="tb-btn" onClick={() => go(0)}>Fly again</button> : at > 0 && <button type="button" className="tb-btn" onClick={() => go(at + 1)}>Next stop</button>}
       </footer>

@@ -51,8 +51,8 @@ export default async function TravelBackPage({ params }: Props) {
     );
   }
   const { login, trip, own } = found;
-  if (trip) return <><Heartbeat /><Journey trip={trip} /></>;
-  if (own) return <><Heartbeat /><YearOnly own={own} /></>;
+  if (trip) return <><Heartbeat /><Journey key={login} trip={trip} /></>;
+  if (own) return <><Heartbeat /><YearOnly key={login} own={own} /></>;
 
   return (
     <main className="tb is-dark" style={{ background: "radial-gradient(120% 60% at 50% 112%, #ff8f5e 0%, #b34a7c 26%, transparent 62%), linear-gradient(#11134a, #1d1b63 60%, #3b2470)" }}>
