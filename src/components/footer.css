@@ -54,11 +54,12 @@
 .code-fold { position: absolute; right: 0; bottom: 0; width: var(--lift); height: var(--lift); pointer-events: none; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(135deg, #fbfcf9 18%, #dfe6dd 36%, #b9c4ba 47%, #8d998f 50%); }
 .code:not([data-lifted]) .code-fold { display: none; }
 .code-under { position: absolute; inset: 0; background: radial-gradient(70% 120% at 100% 100%, #0d2a1c, #060a08 70%); }
-.code-under span { position: absolute; right: 26px; bottom: 34px; font-family: var(--font-mono); font-size: clamp(15px, 2cqw, 26px); color: #7dff9b; text-shadow: 0 0 14px #2ee06a; transform: rotate(-45deg) translateY(30%); transform-origin: 100% 100%; }
+.code-under span { position: absolute; right: 56px; bottom: 56px; font-family: var(--font-mono); font-size: 16px; line-height: 1; white-space: nowrap; color: #7dff9b; text-shadow: 0 0 14px #2ee06a; transform: translate(50%, 50%) rotate(-45deg); }
 
 @container (max-width: 639px) {
-  .code-line { --cols: 22; flex-wrap: wrap; line-height: 1.72; }
-  .code-line li:not(.code-odd, .is-last) { flex: 1 0 100%; width: 100%; }
+  .code-line { --cols: 24.6; flex-wrap: wrap; line-height: 1.86; }
+  .code-line li:not(.code-odd) { flex: 1 0 100%; width: 100%; }
+  .code-line li.is-last:not(:last-child) { flex-basis: 70%; }
   .code-line .is-two { flex: 1 1 0; min-width: 0; }
   .code-name { flex-direction: column; flex-wrap: nowrap; }
 }

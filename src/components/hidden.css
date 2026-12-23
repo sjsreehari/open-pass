@@ -1,6 +1,6 @@
 /* The page under the page. Order matters: ink, then the dark with a hole in
    it, then what stays visible once found. */
-.hid { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #050907; color: #eafff0; touch-action: none; cursor: none; font-size: 16px; line-height: 1.5; text-align: left; }
+.hid { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #050907; color: #eafff0; touch-action: none; cursor: none; font-size: 16px; line-height: 1.5; text-align: left; outline: none; }
 .hid::backdrop { background: none; }
 .hid[open] { animation: hid-in 0.75s cubic-bezier(0.3, 0, 0.2, 1); }
 @keyframes hid-in { from { clip-path: circle(38% at 100% 100%); } to { clip-path: circle(150% at 100% 100%); } }
@@ -44,6 +44,11 @@
 .hid-go:hover { background: #a6ffbb; }
 .hid-do p { font-size: 15px; color: #d9ffe4; text-shadow: 0 0 6px #050907, 0 0 3px #050907; }
 
+@media (max-width: 639px) and (min-height: 561px) {
+  .is-found .hid-words { top: 23%; }
+  .hid-prize { top: 34%; gap: 10px; }
+  .hid-prize img { width: min(23vh, 52vw); }
+}
 @media (max-height: 560px) {
   .hid-words { font-size: clamp(1.7rem, 5vw, 2.6rem); width: min(80vw, 24ch); }
   .is-found .hid-words { top: 24%; font-size: 1.45rem; width: min(80vw, 40ch); }

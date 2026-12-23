@@ -24,9 +24,9 @@ export const souvenirSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" width=
 /** The souvenir in the shape each network wants. */
 export function souvenirPicture(format: Format): string {
   const { w, h } = FORMATS[format], F = frame(format);
-  const size = F.wide ? 1.15 : F.story ? 2.05 : 1.72, cx = F.wide ? F.w - F.pad - 230 : F.w / 2, cy = F.wide ? F.h / 2 : F.top + (F.story ? 850 : 760);
+  const size = F.wide ? 1.12 : F.story ? 2.05 : 1.72, cx = F.wide ? F.w - F.pad - 230 : F.w / 2, cy = F.wide ? F.h / 2 : F.top + (F.story ? 850 : 760);
   const map = F.wide ? F.w * 1.06 : F.h * 1.05, s = F.wide ? 21 : 32;
-  const words = say(F.wide ? ["I found", "the hidden", "page"] : ["I found the", "hidden page"], "#f4ffd9", F.pad, F.top + (F.wide ? 60 : 90), F.wide ? F.w * 0.5 : F.w - F.pad * 2, F.wide ? 110 : 168);
+  const words = say(F.wide ? ["I found", "the hidden", "page"] : ["I found the", "hidden page"], "#f4ffd9", F.pad, F.top + (F.wide ? 60 : 90), F.wide ? cx - 196 * size - F.pad - 34 : F.w - F.pad * 2, F.wide ? 110 : 168);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${F.w.toFixed(2)} ${F.h}"><defs>${glow("g", 9)}${glow("m", 4)}<radialGradient id="l" cx="${(cx / F.w).toFixed(3)}" cy="${(cy / F.h).toFixed(3)}" r="${F.wide ? 0.62 : 0.72}"><stop offset="0" stop-color="#143324"/><stop offset="1" stop-color="#050907"/></radialGradient></defs>`
     + `<rect width="${Math.ceil(F.w + 1)}" height="${F.h}" fill="url(#l)"/>`
     + `<g filter="url(#m)" opacity=".5" transform="translate(${((F.w - map) / 2).toFixed(1)} ${(cy - (map * MAP.h) / MAP.w / 2).toFixed(1)}) scale(${(map / MAP.w).toFixed(4)})"><path d="${mapDots()}" stroke="${GLOW.green}" stroke-width="3.4" stroke-linecap="round"/>${FLIGHTS.map((x) => `<path d="${x.d}" fill="none" stroke="${GLOW.yellow}" stroke-width="1.1" stroke-dasharray="2 5" stroke-linecap="round"/>`).join("")}</g>`

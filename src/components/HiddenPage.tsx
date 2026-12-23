@@ -17,7 +17,6 @@ import "./hidden.css";
 
 const DOTS = mapDots();
 const INKS = [GLOW.yellow, GLOW.green, GLOW.blue, GLOW.red];
-const NAMES = 24;
 const WORDS = SECRET.split(" ");
 const STEP: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -26,6 +25,8 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
   const [crew, setCrew] = useState<string[]>([]);
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set());
   const [moved, setMoved] = useState(false);
+  // only ever drawn in a browser, so its width is known
+  const [most] = useState(() => (window.innerWidth < 640 ? 9 : 24));
   const found = lit.size === WORDS.length;
   useEffect(() => { done.current = onClose; });
 
@@ -39,6 +40,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
     const el = dialog.current, shade = dark.current;
     if (!el || !shade) return;
     if (!el.open) el.showModal();
+    el.focus(); // or the browser picks a link and draws a ring around it
     play("page");
     const calm = still();
     const lamp = { x: innerWidth * 0.72, y: innerHeight * 0.3, tx: innerWidth * 0.72, ty: innerHeight * 0.3 };
@@ -120,12 +122,12 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
   useEffect(() => { if (lit.size && lit.size < WORDS.length) play("tick"); }, [lit]);
   useEffect(() => {
     if (!found) return;
-    const t = setTimeout(() => { play("stamp"); if (!still()) navigator.vibrate?.(30); }, still() ? 0 : 1050);
+    const t = setTimeout(() => { play("stamp"); if (!still() && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(30); }, still() ? 0 : 1050);
     return () => clearTimeout(t);
   }, [found]);
 
   return (
-    <dialog ref={dialog} className={`hid ${found ? "is-found" : ""}`} aria-label="The page under this one">
+    <dialog ref={dialog} tabIndex={-1} className={`hid ${found ? "is-found" : ""}`} aria-label="The page under this one">
       <div className="hid-ink">
         <svg viewBox={`0 0 ${MAP.w} ${MAP.h}`} className="hid-map" aria-hidden>
           <path d={DOTS} stroke={GLOW.green} strokeWidth="3.6" strokeLinecap="round" opacity=".62" />
@@ -135,8 +137,8 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         <div className="hid-crew">
           {crew.length > 0 && <p>{`Made by ${crew.length === 1 ? "one person" : `${crew.length} people`} so far`}</p>}
           <ul>
-            {crew.slice(0, NAMES).map((n, i) => <li key={n}><a href={`https://github.com/${n}`} target="_blank" rel="noopener noreferrer" style={{ color: INKS[i % INKS.length] }}>@{n}</a></li>)}
-            {crew.length > NAMES && <li>{`and ${crew.length - NAMES} more`}</li>}
+            {crew.slice(0, most).map((n, i) => <li key={n}><a href={`https://github.com/${n}`} target="_blank" rel="noopener noreferrer" style={{ color: INKS[i % INKS.length] }}>@{n}</a></li>)}
+            {crew.length > most && <li>{`and ${crew.length - most} more`}</li>}
             <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="is-next">Your name goes here</a></li>
           </ul>
         </div>
@@ -162,7 +164,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
             <img src="/souvenir/stamp.svg" alt="A souvenir stamp: found the hidden page" width={400} height={400} />
             <div className="hid-do" style={{ "--d": "1.6s" } as CSSProperties}>
               <ShareSheet label="Keep the stamp" className="hid-go" item={{ image: "/souvenir", url: typeof window === "undefined" ? "" : window.location.origin, text: `I found the page hidden under ${BRAND}.`, name: "open-pass-hidden-page" }} />
-              <p>A souvenir. It isn&apos;t in your passport, because those are earned.</p>
+              <p>Just a souvenir. Passport stamps are earned.</p>
             </div>
           </>
         )}
