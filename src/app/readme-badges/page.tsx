@@ -40,14 +40,15 @@ export default function ReadmeBadges() {
           <h2 className={h2}>Seven badges, five metals</h2>
           <p className={lead}>Each badge shows a real number. As it grows, the metal climbs from copper to aurora.</p>
           <div className="mt-8 overflow-x-auto">
-            <table className="metal-table">
-              <thead><tr><th scope="col" className="w-20"><span className="sr-only">Picture</span></th><th scope="col">Badge</th>{METAL_NAMES.map((m) => <th key={m} scope="col">{m}</th>)}</tr></thead>
-              <tbody>
+            {/* on a phone each badge is a block, and the roles keep it a table for a screen reader */}
+            <table role="table" className="metal-table">
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" className="w-20"><span className="sr-only">Picture</span></th><th role="columnheader" scope="col">Badge</th>{METAL_NAMES.map((m) => <th key={m} role="columnheader" scope="col">{m}</th>)}</tr></thead>
+              <tbody role="rowgroup">
                 {BADGE_GUIDE.map((b) => (
-                  <tr key={b.kind}>
-                    <td><img src={`/badge/demo/${b.kind}.svg?still=1&${ART}`} alt={`Sample ${b.name} badge`} width={64} height={64} loading="lazy" className="size-16" /></td>
-                    <th scope="row" className="max-w-xs"><span className="block text-lg font-bold">{b.name}</span><span className="block text-[15px] font-normal text-ink-soft">{b.shows}</span></th>
-                    {b.steps.map((n) => <td key={n} className="font-semibold whitespace-nowrap">{b.step(n)}</td>)}
+                  <tr key={b.kind} role="row">
+                    <td role="cell"><img src={`/badge/demo/${b.kind}.svg?still=1&${ART}`} alt={`Sample ${b.name} badge`} width={64} height={64} loading="lazy" className="size-16" /></td>
+                    <th role="rowheader" scope="row" className="max-w-xs"><span className="block text-lg font-bold">{b.name}</span><span className="block text-[15px] font-normal text-ink-soft">{b.shows}</span></th>
+                    {b.steps.map((n, i) => <td key={n} role="cell" className="metal-step"><i aria-hidden>{METAL_NAMES[i]}</i>{b.step(n)}</td>)}
                   </tr>
                 ))}
               </tbody>

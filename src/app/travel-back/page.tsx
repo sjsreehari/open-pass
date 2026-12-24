@@ -3,9 +3,13 @@ import { JsonLd } from "@/components/JsonLd";
 import { CodeFooter } from "@/components/CodeFooter";
 import { SiteHeader } from "@/components/SiteChrome";
 import { Invite } from "@/components/travel/Invite";
+import { festive } from "@/lib/season";
 import { crumbs, faqGraph, pageMeta } from "@/lib/seo";
 import { samplePass } from "@/lib/travel/sample";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
+
+/** Made again every hour, so the Christmas card on it comes and goes on time. */
+export const revalidate = 3600;
 
 const path = "/travel-back";
 export const metadata = pageMeta({
@@ -28,7 +32,7 @@ export default function TravelBackEntry() {
       <JsonLd graph={[crumbs(`Travel Back ${TRAVEL_YEAR}`, path), faqGraph(FAQ)]} />
       <div><SiteHeader light /></div>
       <main className="flex flex-1 flex-col">
-        <div className="grid min-h-[calc(100dvh-84px)]"><Invite heading="h1" pass={samplePass()} /></div>
+        <div className="grid min-h-[calc(100dvh-84px)]"><Invite heading="h1" pass={samplePass()} festive={festive()} /></div>
         <section className="dark border-t border-line py-20">
           <div className="mx-auto max-w-4xl px-4 sm:px-8">
             <h2 className="mb-8 text-[clamp(1.8rem,3.2vw,2.7rem)] leading-[1.05]">Before you board</h2>

@@ -3,7 +3,7 @@
 const STEPS = [
   { art: "one", title: "Type your username", line: "No sign-up. Your passport is ready in seconds.", alt: "Keyboard keys spelling @you, next to a passport with that name in gold on the cover" },
   { art: "two", title: "Get your stamps", line: "One for each kind of work a project merged.", alt: "A wooden hand stamp lifting off a passport page with two fresh stamps" },
-  { art: "three", title: "Show your badges", line: "Bronze, silver, gold. Put them on your README, LinkedIn or a story.", alt: "Bronze, silver and gold badges for 1, 10 and 25 merged pull requests" },
+  { art: "three", title: "Show your badges", line: "Copper, silver, gold. Put them on your README, LinkedIn or a story.", alt: "Copper, silver and gold badges for 1, 10 and 25 merged pull requests" },
 ];
 
 /** The whole product in three pictures. They keep still: the passport at the top of the page does the moving. */

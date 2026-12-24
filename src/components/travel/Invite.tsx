@@ -10,7 +10,7 @@ import { Runway } from "./Journey";
 import { BoardingPass } from "./scenes";
 
 /** The way in: type a name, or tear the sample pass to see what happens. */
-export function Invite({ pass, heading: H = "h2" }: { pass: Pick<Trip, "login" | "name" | "year" | "number" | "cloth" | "until">; heading?: "h1" | "h2" }) {
+export function Invite({ pass, festive, heading: H = "h2" }: { festive?: boolean; pass: Pick<Trip, "login" | "name" | "year" | "number" | "cloth" | "until">; heading?: "h1" | "h2" }) {
   const router = useRouter();
   return (
     <div className="tb-invite">
@@ -25,7 +25,7 @@ export function Invite({ pass, heading: H = "h2" }: { pass: Pick<Trip, "login" |
         <div className="grid min-w-0 place-items-center [container-type:inline-size]">
           <div className="tb-show">
           <Link href={`/@${pass.login}/travel-back#year`} className="tb-peek" aria-label="See the year card this sample trip ends with">
-            <Image src="/art/story-year.webp" alt="" width={480} height={853} priority sizes="300px" />
+            <Image src={`/art/story-${festive ? "yule" : "year"}.webp`} alt="" width={480} height={853} priority sizes="300px" />
           </Link>
           <BoardingPass trip={pass} onBoard={() => router.push(`/@${pass.login}/travel-back`)} />
           </div>
