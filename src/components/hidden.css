@@ -23,7 +23,7 @@
 .hid-sleigh svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 7px rgb(255 190 70 / 0.8)); }
 .hid-sleigh i { position: absolute; right: 97%; top: 62%; width: 120%; height: 5px; background: radial-gradient(circle, #ffe7a8 1.6px, transparent 2.2px) 0 0 / 15px 5px; mask-image: linear-gradient(90deg, transparent, #000); }
 .hid-gift { display: flex; align-items: flex-end; gap: 14px; margin-left: auto; text-align: right; line-height: 1.35; }
-.hid-gift p { animation: hid-rise 0.5s 1.5s both; }
+.hid-gift p { text-wrap: balance; animation: hid-rise 0.5s 1.5s both; }
 .hid-gift b { display: block; font-size: 18px; letter-spacing: -0.01em; color: #ffd05c; }
 .hid-gift svg { flex: none; width: 46px; overflow: visible; filter: drop-shadow(0 0 10px rgb(255 90 70 / 0.6)); transform-origin: 50% -60px; animation: hid-drop 1.5s both; }
 @keyframes hid-drop {

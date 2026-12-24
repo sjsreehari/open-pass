@@ -268,7 +268,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         <div className="hid-gift" role="status">
           {gift && (
             <>
-              <p><b>Merry Christmas</b>Thank you for fixing things for free.</p>
+              <p><b>Merry Christmas</b>{"You're on the nice list. Santa reads commits."}</p>
               <svg viewBox="0 0 48 50" style={{ "--x": `${gift.x}px`, "--y": `${gift.y}px` } as CSSProperties} aria-hidden>
                 <path d="M5 21H43V47H5Z" fill="#ff4a40" /><path d="M2 14H46V23H2Z" fill="#ff7468" />
                 <path d="M20 14H28V47H20Z" fill="#ffd05c" /><path d="M24 14C10 14 9 2 16 3C21 4 24 9 24 14C24 9 27 4 32 3C39 2 38 14 24 14Z" fill="none" stroke="#ffd05c" strokeWidth="3" strokeLinejoin="round" />
