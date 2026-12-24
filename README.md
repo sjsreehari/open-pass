@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://hallmark-rose.vercel.app"><img src="public/brand/social.png" alt="Open Pass: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
+  <a href="https://getopenpass.dev"><img src="public/brand/social.png" alt="Open Pass: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
 </p>
 
 <p align="center">
-  <a href="https://hallmark-rose.vercel.app"><b>Open your passport</b></a> &nbsp;|&nbsp;
-  <a href="https://hallmark-rose.vercel.app/readme-badges">README badges</a> &nbsp;|&nbsp;
-  <a href="https://hallmark-rose.vercel.app/travel-back">Travel Back 2026</a> &nbsp;|&nbsp;
-  <a href="https://hallmark-rose.vercel.app/how-it-works">How it works</a>
+  <a href="https://getopenpass.dev"><b>Open your passport</b></a> &nbsp;|&nbsp;
+  <a href="https://getopenpass.dev/readme-badges">README badges</a> &nbsp;|&nbsp;
+  <a href="https://getopenpass.dev/travel-back">Travel Back 2026</a> &nbsp;|&nbsp;
+  <a href="https://getopenpass.dev/how-it-works">How it works</a>
 </p>
 
 # Open Pass
@@ -14,11 +14,11 @@
 Open Pass turns the pull requests other projects merged into **GitHub README badges**, stamps and an **open source passport**. Type a GitHub username and it's ready. There is nothing to sign in to, and no token or workflow to set up.
 
 <p align="center">
-  <img src="https://hallmark-rose.vercel.app/badge/demo/merged.svg" alt="Sample badge: 60 pull requests merged" width="150">
-  <img src="https://hallmark-rose.vercel.app/badge/demo/projects.svg" alt="Sample badge: 6 projects" width="150">
-  <img src="https://hallmark-rose.vercel.app/badge/demo/top.svg" alt="Sample badge: number 7 contributor" width="150">
-  <img src="https://hallmark-rose.vercel.app/badge/demo/landmark.svg" alt="Sample badge: code in a project with 128 thousand stars" width="150">
-  <img src="https://hallmark-rose.vercel.app/badge/demo/years.svg" alt="Sample badge: 2 years in open source" width="150">
+  <img src="https://getopenpass.dev/badge/demo/merged.svg" alt="Sample badge: 60 pull requests merged" width="150">
+  <img src="https://getopenpass.dev/badge/demo/projects.svg" alt="Sample badge: 6 projects" width="150">
+  <img src="https://getopenpass.dev/badge/demo/top.svg" alt="Sample badge: number 7 contributor" width="150">
+  <img src="https://getopenpass.dev/badge/demo/landmark.svg" alt="Sample badge: code in a project with 128 thousand stars" width="150">
+  <img src="https://getopenpass.dev/badge/demo/years.svg" alt="Sample badge: 2 years in open source" width="150">
 </p>
 
 ## Add a badge to your README
@@ -28,19 +28,19 @@ Put your username in place of `USERNAME` and paste. The number goes up on its ow
 **One badge**
 
 ```html
-<a href="https://hallmark-rose.vercel.app/@USERNAME/badges?badge=merged"><img src="https://hallmark-rose.vercel.app/badge/USERNAME/merged.svg" alt="Pull requests merged into open source" width="160"></a>
+<a href="https://getopenpass.dev/@USERNAME/badges?badge=merged"><img src="https://getopenpass.dev/badge/USERNAME/merged.svg" alt="Pull requests merged into open source" width="160"></a>
 ```
 
 **Your best project badges in a row**
 
 ```md
-[![My open source badges](https://hallmark-rose.vercel.app/badge/USERNAME.svg)](https://hallmark-rose.vercel.app/@USERNAME/badges)
+[![My open source badges](https://getopenpass.dev/badge/USERNAME.svg)](https://getopenpass.dev/@USERNAME/badges)
 ```
 
 **The passport banner**
 
 ```md
-[![My open source passport](https://hallmark-rose.vercel.app/passport/USERNAME.svg)](https://hallmark-rose.vercel.app/@USERNAME)
+[![My open source passport](https://getopenpass.dev/passport/USERNAME.svg)](https://getopenpass.dev/@USERNAME)
 ```
 
 | Badge | Address ends in | Copper | Silver | Gold | Platinum | Aurora |
@@ -53,7 +53,7 @@ Put your username in place of `USERNAME` and paste. The number goes up on its ow
 | Biggest project (stars) | `/landmark.svg` | 1k | 5k | 10k | 50k | 100k |
 | Years | `/years.svg` | 1 | 2 | 4 | 7 | 10 |
 
-Prefer to see them first? [Pick yours here](https://hallmark-rose.vercel.app/readme-badges), or read [how to make a good GitHub profile README](https://hallmark-rose.vercel.app/github-profile-readme).
+Prefer to see them first? [Pick yours here](https://getopenpass.dev/readme-badges), or read [how to make a good GitHub profile README](https://getopenpass.dev/github-profile-readme).
 
 ## Using an AI assistant
 
@@ -61,14 +61,14 @@ Paste this into Claude, ChatGPT, Copilot or Cursor:
 
 ```text
 Improve my GitHub profile README. My username is USERNAME.
-Read https://hallmark-rose.vercel.app/@USERNAME/readme.md first. It lists the open source badges I have really earned, with the Markdown for each.
+Read https://getopenpass.dev/@USERNAME/readme.md first. It lists the open source badges I have really earned, with the Markdown for each.
 Add at most four of them under a short "Open source" heading, keep the links and the alt text, and don't claim anything the badges don't show.
 ```
 
 For assistants and agents:
 
-- [`/@USERNAME/readme.md`](https://hallmark-rose.vercel.app/@demo/readme.md) lists one person's earned badges with Markdown to paste
-- [`/llms.txt`](https://hallmark-rose.vercel.app/llms.txt) and [`/llms-full.txt`](https://hallmark-rose.vercel.app/llms-full.txt) describe every address and rule
+- [`/@USERNAME/readme.md`](https://getopenpass.dev/@demo/readme.md) lists one person's earned badges with Markdown to paste
+- [`/llms.txt`](https://getopenpass.dev/llms.txt) and [`/llms-full.txt`](https://getopenpass.dev/llms-full.txt) describe every address and rule
 - [`skills/github-readme-badges`](skills/github-readme-badges/SKILL.md) is an agent skill you can copy into your own setup
 
 ## What else is inside
@@ -76,8 +76,8 @@ For assistants and agents:
 - **The passport.** A book you can leaf through, with a visa for each project and a stamp for each kind of work.
 - **Travel Back 2026.** Your year in open source as a trip, a GitHub Wrapped that only counts work other people accepted.
 - **Pictures to post.** Sized for Instagram, LinkedIn and X.
-- **Stamps for maintainers.** [Design what your project stamps](https://hallmark-rose.vercel.app/studio), then commit one file: `.github/open-pass.json`.
-- **Proof.** Every badge links to the pull requests behind it, and stamps come with a signed credential [anyone can check](https://hallmark-rose.vercel.app/verify).
+- **Stamps for maintainers.** [Design what your project stamps](https://getopenpass.dev/studio), then commit one file: `.github/open-pass.json`.
+- **Proof.** Every badge links to the pull requests behind it, and stamps come with a signed credential [anyone can check](https://getopenpass.dev/verify).
 
 <p align="center">
   <img src="public/art/story-year.webp" alt="A year of contributions as a sun" width="19%">

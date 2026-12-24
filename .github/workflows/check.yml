@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 15
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      NEXT_PUBLIC_APP_URL: https://hallmark-rose.vercel.app
+      NEXT_PUBLIC_APP_URL: https://getopenpass.dev
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -7,7 +7,7 @@ body:
     attributes:
       label: Where did it happen?
       description: The address of the page or badge
-      placeholder: https://hallmark-rose.vercel.app/@username
+      placeholder: https://getopenpass.dev/@username
     validations: { required: true }
   - type: textarea
     id: what

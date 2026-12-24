@@ -2,7 +2,7 @@
 // that pages changed. Run after a deploy that changed their words:
 //   npm run indexnow
 // The key is public by design: it only proves that we can put a file on the site.
-const site = "https://hallmark-rose.vercel.app", key = "74ed3a5fde0051b15aa8ed9d77175603";
+const site = "https://getopenpass.dev", key = "74ed3a5fde0051b15aa8ed9d77175603";
 
 const map = await fetch(`${site}/sitemap.xml`).then((r) => r.text());
 const urlList = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);

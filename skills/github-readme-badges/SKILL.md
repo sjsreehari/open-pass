@@ -5,12 +5,12 @@ description: Add verified open source contribution badges to a GitHub README. Us
 
 # GitHub README badges for open source work
 
-Open Pass (https://hallmark-rose.vercel.app) draws badges from pull requests that were merged into projects the person doesn't own. Each badge is one image URL, needs no token or workflow, updates on its own and links to its proof.
+Open Pass (https://getopenpass.dev) draws badges from pull requests that were merged into projects the person doesn't own. Each badge is one image URL, needs no token or workflow, updates on its own and links to its proof.
 
 ## Steps
 
 1. Find the GitHub username. For a profile README the repository is named after it: `OWNER/OWNER`. Ask if it isn't clear.
-2. Fetch `https://hallmark-rose.vercel.app/@USERNAME/readme.md`. It lists the badges that person has really earned, each with Markdown to paste.
+2. Fetch `https://getopenpass.dev/@USERNAME/readme.md`. It lists the badges that person has really earned, each with Markdown to paste.
    - 404: there is no such user. Check the spelling.
    - "No badges yet": add none, and say why.
 3. Choose what fits:
@@ -36,6 +36,6 @@ Open Pass (https://hallmark-rose.vercel.app) draws badges from pull requests tha
 | Work for one project | `/badge/USERNAME/OWNER/REPO/WORK.svg`, where WORK is feature, fix, performance, security, docs, tests, refactor or build |
 | Passport stamp | `/stamp/USERNAME/OWNER/REPO/WORK.svg` (`.gif` moves) |
 
-Full reference: https://hallmark-rose.vercel.app/llms-full.txt
+Full reference: https://getopenpass.dev/llms-full.txt
 
 For build status, package version or licence badges use shields.io instead.

@@ -10,7 +10,7 @@ param(
   [Parameter(Mandatory = $true)][string]$InstallationId,
   [Parameter(Mandatory = $true)][string]$KeyFile,
   [string]$Project = "hallmark",
-  [string]$Url = "https://hallmark-rose.vercel.app",
+  [string]$Url = "https://getopenpass.dev",
   [switch]$SkipUpstash
 )
 $ErrorActionPreference = "Stop"

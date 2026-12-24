@@ -4,4 +4,4 @@ Found a way to forge a stamp, get past a limit or read something that isn't publ
 
 Use **Security, then Report a vulnerability** in this repository. Say what you did and what happened. You'll get a reply there, and credit in the fix if you want it.
 
-Only the version running at https://hallmark-rose.vercel.app is supported.
+Only the version running at https://getopenpass.dev is supported.

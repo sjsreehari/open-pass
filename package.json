@@ -4,7 +4,7 @@
   "private": true,
   "description": "GitHub README badges and an open source passport, drawn from the pull requests other projects merged.",
   "license": "MIT",
-  "homepage": "https://hallmark-rose.vercel.app",
+  "homepage": "https://getopenpass.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sjsreehari/open-pass.git"
