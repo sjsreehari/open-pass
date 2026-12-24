@@ -51,17 +51,20 @@ function sun(t: YearOf, c: SunInk, cx: number, cy: number, R: number) {
 
 /** Their contribution graph, laid flat behind everything. `quiet`: boxes with words in them. */
 function heat(t: YearOf, c: SunInk, F: Frame, sun: { x: number; y: number; R: number }, quiet: [number, number, number, number][]) {
-  const { size, cells } = heatMap(t.year, F.w, F.h), long = rays(t.activity.days), s = size * 0.84, byInk = new Map<string, string>();
+  const { size, cells } = heatMap(t.year, F.w, F.h), long = rays(t.activity.days), s = size * 0.84, byInk = new Map<string, string>(), bulbs = new Map<string, string>();
   let glow = "";
   for (const { x, y, day } of cells) {
     const mx = x + size / 2, my = y + size / 2, worded = quiet.some(([l, u, r, b]) => mx > l && mx < r && my > u && my < b);
     const calm = Math.min(clearing(Math.hypot(mx - sun.x, my - sun.y) / sun.R), worded ? 0.34 : 1), busy = shade(long[day] ?? 0);
     const bulb = busy ? c.lights?.[day % LIGHTS] : undefined, ink = mix(c.bg, bulb ?? c.heat, SHADES[busy] * calm);
-    if (bulb && calm > 0.9 && busy > 1) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.9 + busy * 0.2))}" fill="url(#bulb${day % LIGHTS})"/>`;
-    byInk.set(ink, `${byInk.get(ink) ?? ""}M${r2(x + size * 0.08 + s * 0.2)} ${r2(y + size * 0.08)}h${r2(s * 0.6)}q${r2(s * 0.2)} 0 ${r2(s * 0.2)} ${r2(s * 0.2)}v${r2(s * 0.6)}q0 ${r2(s * 0.2)} ${r2(-s * 0.2)} ${r2(s * 0.2)}h${r2(-s * 0.6)}q${r2(-s * 0.2)} 0 ${r2(-s * 0.2)} ${r2(-s * 0.2)}v${r2(-s * 0.6)}q0 ${r2(-s * 0.2)} ${r2(s * 0.2)} ${r2(-s * 0.2)}Z`);
+    // bulbs go on top of the light they throw, so they stay sharp
+    if (bulb && calm > 0.5) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.8 + busy * 0.12))}" fill="url(#bulb${day % LIGHTS})" opacity="${r2((calm * busy) / 4)}"/>`;
+    const on = bulb ? bulbs : byInk;
+    on.set(ink, `${on.get(ink) ?? ""}M${r2(x + size * 0.08 + s * 0.2)} ${r2(y + size * 0.08)}h${r2(s * 0.6)}q${r2(s * 0.2)} 0 ${r2(s * 0.2)} ${r2(s * 0.2)}v${r2(s * 0.6)}q0 ${r2(s * 0.2)} ${r2(-s * 0.2)} ${r2(s * 0.2)}h${r2(-s * 0.6)}q${r2(-s * 0.2)} 0 ${r2(-s * 0.2)} ${r2(-s * 0.2)}v${r2(-s * 0.6)}q0 ${r2(-s * 0.2)} ${r2(s * 0.2)} ${r2(-s * 0.2)}Z`);
   }
-  const bulbs = glow && c.lights!.map((l, i) => `<radialGradient id="bulb${i}"><stop offset="0" stop-color="${l}" stop-opacity=".5"/><stop offset="1" stop-color="${l}" stop-opacity="0"/></radialGradient>`).join("");
-  return [...byInk].map(([ink, d]) => path(ink, d)).join("") + (glow && `<defs>${bulbs}</defs>${glow}`);
+  const draw = (inks: Map<string, string>) => [...inks].map(([ink, d]) => path(ink, d)).join("");
+  const light = glow && c.lights!.map((l, i) => `<radialGradient id="bulb${i}"><stop offset=".3" stop-color="${l}" stop-opacity=".42"/><stop offset="1" stop-color="${l}" stop-opacity="0"/></radialGradient>`).join("");
+  return draw(byInk) + (glow && `<defs>${light}</defs>${glow}`) + draw(bulbs);
 }
 
 const short = (n: number) => (n < 1_000_000 ? num(n) : compact(n));
