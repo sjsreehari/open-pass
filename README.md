@@ -1,4 +1,4 @@
-u<p align="center">
+uu<p align="center">
   <a href="https://getopenpass.dev"><img src="public/brand/social.png" alt="Open Pass: your open source passport. GitHub README badges from the pull requests other projects merged" width="860"></a>
 </p>
 
@@ -133,3 +133,5 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 ## Licence
 
 [MIT](LICENSE). The fonts keep their own licence, the [SIL Open Font License](assets/fonts/OFL.txt). Open Pass isn't affiliated with GitHub
+
+final deployment 
