@@ -50,6 +50,8 @@ export const SUN: Record<Sun, SunInk> = {
 };
 
 export const LIGHTS = 4;
+/** How bright a bulb is for each shade of the graph. Far brighter than a square: red or gold let down with green turns to mud. */
+export const BULB = [0, 0.4, 0.64, 0.84, 1];
 
 export const STYLE_LABEL: Record<CardStyle, string> = { year: "Year", passport: "Passport", number: "Projects", stamps: "Stamps", lineup: "Line-up", highlight: "Highlight" };
 export const COLOUR_LABEL: Record<CardColour, string> = { violet: "Violet", black: "Black", yellow: "Yellow", orange: "Orange", mint: "Mint", white: "White" };

@@ -6,7 +6,7 @@ import { r2 } from "../rand";
 import { fonts, lineText, measure } from "../stamp/glyphs";
 import { fit } from "../stamp/render";
 import { left } from "../visa/render";
-import { LIGHTS, SUN, type Ink, type Sun, type SunInk } from "./looks";
+import { BULB, LIGHTS, SUN, type Ink, type Sun, type SunInk } from "./looks";
 import { angle, dayOf, daysIn, months, clearing, DIAL, heatMap, rays, shade, SHADES, weight, type Activity } from "./ring";
 import { num, type Trip } from "./trip";
 import { PLANE } from "./world";
@@ -56,9 +56,10 @@ function heat(t: YearOf, c: SunInk, F: Frame, sun: { x: number; y: number; R: nu
   for (const { x, y, day } of cells) {
     const mx = x + size / 2, my = y + size / 2, worded = quiet.some(([l, u, r, b]) => mx > l && mx < r && my > u && my < b);
     const calm = Math.min(clearing(Math.hypot(mx - sun.x, my - sun.y) / sun.R), worded ? 0.34 : 1), busy = shade(long[day] ?? 0);
-    const bulb = busy ? c.lights?.[day % LIGHTS] : undefined, ink = mix(c.bg, bulb ?? c.heat, SHADES[busy] * calm);
+    // near the sun and under words the lights are off, and the squares stay green
+    const bulb = busy && calm > 0.5 ? c.lights?.[day % LIGHTS] : undefined, ink = mix(c.bg, bulb ?? c.heat, (bulb ? BULB : SHADES)[busy] * calm);
     // bulbs go on top of the light they throw, so they stay sharp
-    if (bulb && calm > 0.5) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.8 + busy * 0.12))}" fill="url(#bulb${day % LIGHTS})" opacity="${r2((calm * busy) / 4)}"/>`;
+    if (bulb) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.8 + busy * 0.12))}" fill="url(#bulb${day % LIGHTS})" opacity="${r2((calm * busy) / 4)}"/>`;
     const on = bulb ? bulbs : byInk;
     on.set(ink, `${on.get(ink) ?? ""}M${r2(x + size * 0.08 + s * 0.2)} ${r2(y + size * 0.08)}h${r2(s * 0.6)}q${r2(s * 0.2)} 0 ${r2(s * 0.2)} ${r2(s * 0.2)}v${r2(s * 0.6)}q0 ${r2(s * 0.2)} ${r2(-s * 0.2)} ${r2(s * 0.2)}h${r2(-s * 0.6)}q${r2(-s * 0.2)} 0 ${r2(-s * 0.2)} ${r2(-s * 0.2)}v${r2(-s * 0.6)}q0 ${r2(-s * 0.2)} ${r2(s * 0.2)} ${r2(-s * 0.2)}Z`);
   }

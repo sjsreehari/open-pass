@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { play, pluck } from "@/components/sound";
 import { useFestive } from "@/components/season";
-import { firstSun, LIGHTS, SUN, SUNS, type Sun, type SunInk } from "@/lib/travel/looks";
+import { BULB, firstSun, LIGHTS, SUN, SUNS, type Sun, type SunInk } from "@/lib/travel/looks";
 import { angle, clearing, dateOf, dayOf, daysIn, DIAL, heatMap, months, rays, shade, SHADES, weight, type Activity } from "@/lib/travel/ring";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
@@ -175,10 +175,10 @@ export function YearSun({ year, until, activity, landed, field, onLand }: { fiel
       for (const { x, y, s, day: d, calm } of map) {
         const t = d < 0 ? 0 : Math.min(1, Math.max(0, (now - born[d]) / SPRING)), up = d < 0 ? 0 : lift[d], mine = d >= 0 && (d === one || monthOf[d] === month);
         // a square flashes as its day arrives, then settles into its shade
-        const full = SHADES[t > 0 ? shades[d] : 0], flash = t > 0 && t < 1 && shades[d] ? (1 - t) * 0.5 : 0, clear = calm > 0.9, k = Math.min(1, full * Math.max(calm, mine ? (clear ? 1.25 : 0.55) : up * 0.4) + flash * calm);
+        const on = d >= 0 && t > 0 && shades[d] > 0 && calm > 0.5, full = (strung && on ? BULB : SHADES)[t > 0 ? shades[d] : 0], flash = t > 0 && t < 1 && shades[d] ? (1 - t) * 0.5 : 0, clear = calm > 0.9, k = Math.min(1, full * Math.max(calm, mine ? (clear ? 1.25 : 0.55) : up * 0.4) + flash * calm);
         // the day itself is marked, but never so bright that words over it can't be read
-        const bulb = d >= 0 && t > 0 && shades[d] ? bulbs[d % LIGHTS] : heat, to = mine && d === one ? accent : bulb, by = to === accent ? (clear ? 1 : 0.38) : k * (strung && bulb !== heat ? 0.86 + 0.2 * Math.sin(now / 900 + d * 2.4) : 1), ink = bg.map((v, i) => v + (to[i] - v) * by), side = s * (0.84 + (d === one ? 0.14 : up * 0.08));
-        if (strung && clear && bulb !== heat && shades[d] > 1) {
+        const bulb = on ? bulbs[d % LIGHTS] : heat, to = mine && d === one ? accent : bulb, by = to === accent ? (clear ? 1 : 0.38) : k * (strung && on ? 0.86 + 0.2 * Math.sin(now / 900 + d * 2.4) : 1), ink = bg.map((v, i) => v + (to[i] - v) * by), side = s * (0.84 + (d === one ? 0.14 : up * 0.08));
+        if (strung && on && shades[d] > 1) {
           // the light each bulb throws
           b2.fillStyle = css(bulb);
           for (const [far, much] of [[1.5, 0.05], [1.05, 0.09], [0.78, 0.1]]) { b2.globalAlpha = much * (0.4 + by) * t; b2.beginPath(); b2.arc(x + s / 2, y + s / 2, s * far, 0, 7); b2.fill(); }

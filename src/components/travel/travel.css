@@ -50,6 +50,7 @@ html:has(.tb) { overscroll-behavior: none; }
 .is-strung .tb-dot:nth-of-type(4n + 4) { --bulb: #2f9bff; }
 .is-strung .tb-dot::after { width: 11px; height: 11px; background: color-mix(in srgb, var(--bulb) 46%, currentColor); transition: scale 0.2s, opacity 0.4s, background-color 0.5s 0.3s, box-shadow 0.5s 0.3s; }
 .is-strung .is-past::after { background: radial-gradient(circle at 40% 36%, color-mix(in srgb, var(--bulb) 40%, #fff) 12%, var(--bulb) 62%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bulb) 55%, #fff), 0 0 13px 3px var(--bulb); }
+@media (max-width: 760px) { .is-strung .tb-dot::after { width: 9px; height: 9px; } .is-strung .is-past::after { box-shadow: 0 0 5px 1px var(--bulb); } }
 /* snow past the windows: a sheet of it as tall as the window, over and over */
 .tb-snow { animation: tb-snow 9s linear infinite; }
 .tb-snow.is-near { animation-duration: 5.2s; }

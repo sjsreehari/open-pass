@@ -37,7 +37,7 @@ function skyline(el: HTMLElement, w: number, h: number, size: number) {
 
 /** How much fits on each column: round at the ends of a letter, never quite even in between. */
 function room(top: Float32Array, size: number, x: number) {
-  const most = new Float32Array(top.length), full = size * 0.15;
+  const most = new Float32Array(top.length), full = size * 0.23;
   let from = 0;
   for (let i = 0; i <= top.length; i++) {
     if (i < top.length && !Number.isNaN(top[i]) && (i === from || Math.abs(top[i] - top[i - 1]) < size * 0.1)) continue;
@@ -83,24 +83,22 @@ export default function Snow() {
           if (!(deep[i] > 0.4)) continue;
           const from = i;
           while (i + 1 < top.length && deep[i + 1] > 0.4 && Math.abs(top[i + 1] - top[i]) < size * 0.1) i++;
-          for (let k = from; k <= i; k++) { const px = x + k * COL + 1, y = top[k] - deep[k] * 0.72; if (k === from) { snow.moveTo(px - 1, top[k] + 1); edge.moveTo(px - 1, top[k] + 1); } snow.lineTo(px, y); edge.lineTo(px, y); if (k === i) edge.lineTo(px + 1, top[k] + 1); }
+          for (let k = from; k <= i; k++) { const px = x + k * COL + 1, y = top[k] - deep[k]; if (k === from) { snow.moveTo(px - 1, top[k] + 1); edge.moveTo(px - 1, top[k] + 1); } snow.lineTo(px, y); edge.lineTo(px, y); if (k === i) edge.lineTo(px + 1, top[k] + 1); }
           // and it hangs over the ink a little, or it would look cut out
-          for (let k = i; k >= from; k--) snow.lineTo(x + k * COL + 1 + (k === i ? 1 : 0), top[k] + deep[k] * (0.42 + 0.16 * Math.sin((x + k * COL) / size * 6)));
+          for (let k = i; k >= from; k--) snow.lineTo(x + k * COL + 1 + (k === i ? 1 : 0), top[k] + deep[k] * (0.2 + 0.1 * Math.sin((x + k * COL) / size * 6)));
           snow.closePath();
         }
         c.fillStyle = "#fff";
         c.fill(snow);
-        c.strokeStyle = "rgb(86 120 138 / 0.5)";
-        c.lineWidth = 1;
+        c.strokeStyle = "rgb(74 110 130 / 0.6)";
+        c.lineWidth = 1.2;
         c.stroke(edge);
       }
-      // white on near white: a thin blue edge keeps each flake visible
-      c.fillStyle = "#fff";
-      c.strokeStyle = "rgb(86 120 138 / 0.42)";
+      // white would be lost on this paper, so what falls is the blue of snow in shade
+      c.fillStyle = "rgb(150 181 198 / 0.72)";
       const dots = new Path2D();
       for (const { x, y, r } of [...flakes, ...bits]) { dots.moveTo(x + r, y); dots.arc(x, y, r, 0, 7); }
       c.fill(dots);
-      c.stroke(dots);
     };
 
     const settle = (l: Ledge, x: number, much: number) => {
