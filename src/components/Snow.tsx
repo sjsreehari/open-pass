@@ -18,7 +18,8 @@ type Bit = { x: number; y: number; vx: number; vy: number; r: number; age: numbe
 /** Where the ink starts in each column: straight across for a filled box, letter by letter for a word. */
 function skyline(el: HTMLElement, w: number, h: number, size: number) {
   const top = new Float32Array(Math.max(0, Math.floor(w / COL)));
-  if (el.tagName !== "A") return top;
+  // a long name can push a word right off the edge
+  if (!top.length || h < 1 || el.tagName !== "A") return top;
   const s = getComputedStyle(el), scrap = document.createElement("canvas"), c = scrap.getContext("2d", { willReadFrequently: true });
   scrap.width = Math.ceil(w); scrap.height = Math.ceil(h);
   if (!c) return top.fill(NaN);
