@@ -172,23 +172,35 @@ export function YearSun({ year, until, activity, landed, field, onLand }: { fiel
       if (!b2) return;
       const [, bg, , accent, , heat] = paints, bulbs = paints.slice(6, 6 + LIGHTS), strung = !!SUN[sun].lights, one = day(), month = here && "month" in here ? here.month : -1;
       b2.clearRect(0, 0, wide, tall);
+      const square = (x: number, y: number, side: number, ink: RGB) => {
+        b2.fillStyle = css(ink);
+        b2.beginPath();
+        b2.roundRect(x - side / 2, y - side / 2, side, side, side * 0.2);
+        b2.fill();
+      };
+      const lamps: { x: number; y: number; side: number; ink: RGB; far: number; much: number; which: number }[] = [];
       for (const { x, y, s, day: d, calm } of map) {
         const t = d < 0 ? 0 : Math.min(1, Math.max(0, (now - born[d]) / SPRING)), up = d < 0 ? 0 : lift[d], mine = d >= 0 && (d === one || monthOf[d] === month);
         // a square flashes as its day arrives, then settles into its shade
         const on = d >= 0 && t > 0 && shades[d] > 0 && calm > 0.5, full = (strung && on ? BULB : SHADES)[t > 0 ? shades[d] : 0], flash = t > 0 && t < 1 && shades[d] ? (1 - t) * 0.5 : 0, clear = calm > 0.9, k = Math.min(1, full * Math.max(calm, mine ? (clear ? 1.25 : 0.55) : up * 0.4) + flash * calm);
         // the day itself is marked, but never so bright that words over it can't be read
         const bulb = on ? bulbs[d % LIGHTS] : heat, to = mine && d === one ? accent : bulb, by = to === accent ? (clear ? 1 : 0.38) : k * (strung && on ? 0.86 + 0.2 * Math.sin(now / 900 + d * 2.4) : 1), ink = bg.map((v, i) => v + (to[i] - v) * by), side = s * (0.84 + (d === one ? 0.14 : up * 0.08));
-        if (strung && on && shades[d] > 1) {
-          // the light each bulb throws
-          b2.fillStyle = css(bulb);
-          for (const [far, much] of [[1.5, 0.05], [1.05, 0.09], [0.78, 0.1]]) { b2.globalAlpha = much * (0.4 + by) * t; b2.beginPath(); b2.arc(x + s / 2, y + s / 2, s * far, 0, 7); b2.fill(); }
-          b2.globalAlpha = 1;
-        }
-        b2.fillStyle = css(ink);
-        b2.beginPath();
-        b2.roundRect(x + (s - side) / 2, y + (s - side) / 2, side, side, side * 0.2);
-        b2.fill();
+        if (strung && on) lamps.push({ x: x + s / 2, y: y + s / 2, side, ink, far: s * (0.8 + shades[d] * 0.12), much: Math.min(1, by) * calm * t * (shades[d] / 4), which: d % LIGHTS });
+        else square(x + s / 2, y + s / 2, side, ink);
       }
+      if (!lamps.length) return;
+      // the light the bulbs throw, and then the bulbs over it, so they stay sharp
+      const light = bulbs.map((c) => { const g = b2.createRadialGradient(0, 0, 0.3, 0, 0, 1); g.addColorStop(0, `rgb(${c.map(Math.round).join(" ")} / 0.42)`); g.addColorStop(1, `rgb(${c.map(Math.round).join(" ")} / 0)`); return g; });
+      for (const { x, y, far, much, which } of lamps) {
+        b2.save();
+        b2.translate(x, y);
+        b2.scale(far, far);
+        b2.globalAlpha = much;
+        b2.fillStyle = light[which];
+        b2.fillRect(-1, -1, 2, 2);
+        b2.restore();
+      }
+      for (const { x, y, side, ink } of lamps) square(x, y, side, ink);
     };
 
     const finish = () => {
