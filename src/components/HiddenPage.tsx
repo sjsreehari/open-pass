@@ -1,13 +1,14 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- drawn by our own route */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { BRAND } from "@/lib/config";
 import type { Member } from "@/lib/crew";
 import { FLIGHTS, GLOW, MAP, mapDots, SECRET, STOPS } from "@/lib/hidden";
 import { REPO_URL } from "@/lib/seo";
 import { PLANE } from "@/lib/travel/world";
 import { markFound } from "./found";
+import { useFestive } from "./season";
 import { ShareSheet } from "./ShareSheet";
 import { play } from "./sound";
 import { SoundButton } from "./SoundButton";
@@ -34,6 +35,8 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
   const [crew, setCrew] = useState<Member[]>([]);
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set()), [met, setMet] = useState<ReadonlySet<number>>(new Set());
   const [hint, setHint] = useState(-1);
+  // at Christmas something faster crosses too, and drops this where the lamp caught it
+  const festive = useFestive(), [gift, setGift] = useState<{ x: number; y: number } | null>(null), sleigh = useRef<HTMLDivElement>(null);
   const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   // only ever drawn in a browser, so its width is known
   const [most] = useState(() => (window.innerWidth < 640 ? 5 : 11));
@@ -82,6 +85,29 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
       if (seen.length) setMet(add(seen));
     };
 
+    /** The sleigh: over in seconds, then gone for a while. It gives off a little light, so a quick eye sees it go. */
+    let ride = -2600, rang = false, caught = false;
+    const sled = (dt: number) => {
+      const s = sleigh.current;
+      if (!s) return;
+      const w = s.offsetWidth, cross = innerWidth < 640 ? 4600 : 6400, span = innerWidth + w * 1.6, near = reach();
+      ride += dt;
+      if (ride > cross + 6000) { ride = 0; rang = false; }
+      const p = calm ? 0.6 : ride / cross, out = p < 0 || p > 1;
+      s.style.visibility = out ? "hidden" : "";
+      if (out) return;
+      if (!rang) { rang = true; play("bells"); }
+      const x = p * span - w * 1.3, y = innerHeight * (0.26 - 0.1 * Math.sin(p * Math.PI)), climb = -Math.atan((innerHeight * 0.1 * Math.PI * Math.cos(p * Math.PI)) / span);
+      s.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${climb.toFixed(3)}rad)`;
+      const far = Math.hypot(x + w / 2 - lamp.x, y - lamp.y);
+      s.style.setProperty("--light", Math.max(caught ? 0.9 : 0.2, bright * 0.8, Math.min(1, (near - far) / (near * 0.4))).toFixed(2));
+      if (held && !caught && far < near * 0.55) {
+        caught = true;
+        play("bells");
+        setGift({ x: x + w * 0.2 - innerWidth, y: y - innerHeight });
+      }
+    };
+
     const frame = (now: number) => {
       const dt = Math.min(50, now - (before || now));
       before = now;
@@ -100,6 +126,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         if (near.length) setLit(add(near));
       }
       fly(dt, now);
+      sled(dt);
       raf = requestAnimationFrame(frame);
     };
     const aim = (x: number, y: number) => {
@@ -206,6 +233,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
       <div className="hid-sky">
         {flying.map((m, i) => <Plane key={m.name} member={m} index={i} met={met.has(i)} />)}
         {crew.length > 0 && <Plane index={flying.length} />}
+        {festive && <div className="hid-sleigh" ref={sleigh} style={{ visibility: "hidden" }} aria-hidden><i /><Sleigh /></div>}
       </div>
 
       {/* each word stays lit once the lamp has found it */}
@@ -226,6 +254,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
+      <div className="hid-low">
       {crew.length > 0 && (
         <div className="hid-crew">
           <p>{met.size >= flying.length ? "The whole crew. They made this." : `Crew spotted: ${met.size} of ${flying.length}`}</p>
@@ -235,6 +264,20 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
           </ul>
         </div>
       )}
+      {festive && (
+        <div className="hid-gift" role="status">
+          {gift && (
+            <>
+              <p><b>Merry Christmas</b>Thank you for fixing things for free.</p>
+              <svg viewBox="0 0 48 50" style={{ "--x": `${gift.x}px`, "--y": `${gift.y}px` } as CSSProperties} aria-hidden>
+                <path d="M5 21H43V47H5Z" fill="#ff4a40" /><path d="M2 14H46V23H2Z" fill="#ff7468" />
+                <path d="M20 14H28V47H20Z" fill="#ffd05c" /><path d="M24 14C10 14 9 2 16 3C21 4 24 9 24 14C24 9 27 4 32 3C39 2 38 14 24 14Z" fill="none" stroke="#ffd05c" strokeWidth="3" strokeLinejoin="round" />
+              </svg>
+            </>
+          )}
+        </div>
+      )}
+      </div>
 
       <div className="hid-prize" role="status">
         {found && (
@@ -248,6 +291,26 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </dialog>
+  );
+}
+
+/** Two reindeer and a full sleigh, in the same glowing ink as everything down here. */
+function Sleigh() {
+  const deer = (x: number, y: number, first?: boolean) => (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M8 27C2 25 3 17 11 17C18 16 23 18 27 15L33 6L41 7L36 13L33 25C31 29 24 28 18 27.500Z M32 7C34 2 39 2 42 4L48 7.500C49 10 46 11.500 43 11L36 12Z" fill="currentColor" />
+      <path d="M30 24L38 28L45 24M27 26L34 33L41 32M9 24L2 29L-5 27M12 26L6 34L-1 36M4 19L1 16M35 4C34 -1 30 -3 26 -4M34 0L35 -5M37 3C38 -2 42 -3 45 -5M39 -1L38 -6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      {first && <circle cx="48" cy="8.500" r="2.800" fill="#ff4a40" />}
+    </g>
+  );
+  return (
+    <svg viewBox="-4 -14 220 62">
+      <path d="M58 20C80 26 96 24 112 18M112 18C130 24 146 20 164 14" fill="none" stroke="currentColor" strokeWidth="1.3" opacity=".75" />
+      <path d="M12 9H25V21H12Z" fill="#ff4a40" /><path d="M27 3H40V20H27Z" fill="#58cf8b" /><path d="M18.500 9V20M33.500 3V20" stroke="#fff1cd" strokeWidth="2.400" />
+      <path d="M0 6C-3 22 5 33 19 33H45C56 33 61 25 58 14C52 20 44 21 36 20C26 18 20 22 13 19C6 17 6 9 0 6Z" fill="currentColor" />
+      <path d="M4 42H54C63 42 67 36 65 30M18 33V42M43 33V42" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" />
+      {deer(100, 3)}{deer(156, -1, true)}
+    </svg>
   );
 }
 

@@ -6,7 +6,7 @@ export type Member = { name: string; login?: string };
 
 export const TEAM: Member[] = [
   { name: "sjsreehari", login: "sjsreehari" },
-  { name: "Deva Nandan" },
+  { name: "Deva Nandan", login: "Xer0oo7" },
 ];
 
 /** The team first, then whoever GitHub knows of who isn't in it. */

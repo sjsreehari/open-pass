@@ -27,6 +27,7 @@ describe("the souvenir", () => {
 
 describe("the whole crew", () => {
   it("is the team, even when GitHub names nobody", () => expect(wholeCrew([])).toEqual(TEAM));
+  it("shows the team once when GitHub names them too", () => expect(wholeCrew(TEAM.flatMap((m) => (m.login ? [m.login.toLowerCase()] : [])))).toEqual(TEAM));
   it("counts nobody twice, however their name is written", () => {
     expect(wholeCrew(["SJSreehari", "ana"])).toEqual([...TEAM, { name: "ana", login: "ana" }]);
   });

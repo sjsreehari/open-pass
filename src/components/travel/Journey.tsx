@@ -8,6 +8,7 @@ import { PLANE } from "@/lib/travel/world";
 import { SUN } from "@/lib/travel/looks";
 import { PICK, SCENES, TripShare } from "./scenes";
 import { sunVars, useSun } from "./YearSun";
+import { useFestive } from "@/components/season";
 import { SoundButton } from "@/components/SoundButton";
 import { play, setMusic } from "@/components/sound";
 import "./travel.css";
@@ -19,7 +20,7 @@ export function Journey({ trip }: { trip: Trip }) {
   const [{ at, from, back }, setAt] = useState<{ at: number; from: number | null; back: boolean }>({ at: 0, from: null, back: false });
   const busy = useRef(0);
   const live = useRef<HTMLElement>(null);
-  const sun = useSun();
+  const sun = useSun(), festive = useFestive();
   const scene = scenes[at], last = at === scenes.length - 1;
 
   const go = useCallback((to: number) => {
@@ -109,7 +110,7 @@ export function Journey({ trip }: { trip: Trip }) {
       )}
 
       <header className="tb-top">
-        <nav aria-label="Stops" className="tb-line" style={{ "--p": at / (scenes.length - 1) } as CSSProperties}>
+        <nav aria-label="Stops" className={`tb-line ${festive ? "is-strung" : ""}`} style={{ "--p": at / (scenes.length - 1) } as CSSProperties}>
           <span className="tb-line-done" />
           {scenes.map((s, i) => (
             <button key={s.id} type="button" title={s.label} aria-label={s.label} aria-current={i === at ? "step" : undefined} onClick={() => go(i)} className={`tb-dot ${i <= at ? "is-past" : ""}`} />

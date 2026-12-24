@@ -10,6 +10,7 @@ import { useFound } from "./found";
 import { openIntro } from "./Intro";
 import { remember, useVisitor } from "./mine";
 import { usePull } from "./pull";
+import { useFestive } from "./season";
 import "./footer.css";
 
 // Every page ends the way a passport page does: with the code a border machine
@@ -17,6 +18,7 @@ import "./footer.css";
 
 const under = () => import("./HiddenPage");
 const HiddenPage = lazy(under);
+const Snow = lazy(() => import("./Snow"));
 const FILL = "<".repeat(90);
 
 const LINES: [href: string, label: string][][] = [
@@ -34,7 +36,7 @@ export function CodeFooter() {
   const holder = decodeURIComponent(login), friend = !useVisitor(holder) && !!holder;
   const foot = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  const found = useFound();
+  const found = useFound(), snowing = useFestive();
   const { lift, peek } = usePull(foot, open, found, under, () => setOpen(true));
 
   // the reader's light crosses the code the first time it comes into view
@@ -74,6 +76,7 @@ export function CodeFooter() {
           <p>GitHub README badges and a passport from the pull requests other projects merged. Reads public GitHub data only.</p>
           <ul>{SMALL.map(([href, label]) => <li key={href}><Go href={href}>{label}</Go></li>)}</ul>
         </div>
+        {snowing && <Suspense fallback={null}><Snow /></Suspense>}
         <div className="code-light" aria-hidden />
       </div>
       <div className="code-fold" aria-hidden />

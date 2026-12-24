@@ -43,6 +43,18 @@ html:has(.tb) { overscroll-behavior: none; }
 .tb-dot::after { content: ""; width: 9px; height: 9px; border-radius: 9px; background: currentColor; opacity: 0.6; transition: scale 0.2s, opacity 0.4s; }
 .tb-dot.is-past::after { opacity: 1; }
 .tb-dot:hover::after { scale: 1.6; }
+/* at Christmas the stops are bulbs on a wire, and each comes on as you reach it */
+.is-strung .tb-dot { --bulb: #ffc02e; }
+.is-strung .tb-dot:nth-of-type(4n + 2) { --bulb: #ff3b30; }
+.is-strung .tb-dot:nth-of-type(4n + 3) { --bulb: #2fc46b; }
+.is-strung .tb-dot:nth-of-type(4n + 4) { --bulb: #2f9bff; }
+.is-strung .tb-dot::after { width: 11px; height: 11px; background: color-mix(in srgb, var(--bulb) 46%, currentColor); transition: scale 0.2s, opacity 0.4s, background-color 0.5s 0.3s, box-shadow 0.5s 0.3s; }
+.is-strung .is-past::after { background: radial-gradient(circle at 40% 36%, color-mix(in srgb, var(--bulb) 40%, #fff) 12%, var(--bulb) 62%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--bulb) 55%, #fff), 0 0 13px 3px var(--bulb); }
+/* snow past the windows: a sheet of it as tall as the window, over and over */
+.tb-snow { animation: tb-snow 9s linear infinite; }
+.tb-snow.is-near { animation-duration: 5.2s; }
+@keyframes tb-snow { to { transform: translate(-60px, 430px); } }
+@media (prefers-reduced-motion: reduce) { .tb-snow { animation: none; } }
 .tb-line-plane { position: absolute; top: 50%; left: calc(12px + (100% - 24px) * var(--p)); width: 30px; translate: -50% -50%; pointer-events: none; transition: left 0.9s cubic-bezier(0.6, 0.05, 0.25, 1); overflow: visible; }
 .tb-line-plane path { stroke: var(--on); stroke-width: 5; paint-order: stroke; stroke-linejoin: round; }
 .tb-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 44px; cursor: pointer; transition: background-color 0.2s, opacity 0.2s; }

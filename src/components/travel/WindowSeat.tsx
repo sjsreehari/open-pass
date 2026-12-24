@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mix } from "@/lib/design/schema";
 import { hash, rng } from "@/lib/rand";
 import { many, MONTHS, type Trip } from "@/lib/travel/trip";
+import { useFestive } from "@/components/season";
 import { play } from "@/components/sound";
 import { still } from "./still";
 
@@ -27,10 +28,22 @@ const line = (from: number, to: number, y: (x: number) => number, step = 12) => 
   return d;
 };
 
+/** One windowful of snow, near or far. Printed twice, a window apart, so it can fall for ever. */
+const flurry = (seed: string, many: number, size: number) => {
+  const r = rng(hash(seed));
+  let d = "";
+  for (let i = 0; i < many; i++) {
+    const x = -160 + r() * 390, y = r() * 430, s = size * (0.6 + r() * 0.8);
+    for (const [px, py] of [[x, y], [x + 60, y - 430]]) d += `M${px.toFixed(1)} ${py.toFixed(1)}m${-s.toFixed(1)} 0a${s.toFixed(1)} ${s.toFixed(1)} 0 1 0 ${(2 * s).toFixed(1)} 0a${s.toFixed(1)} ${s.toFixed(1)} 0 1 0 ${(-2 * s).toFixed(1)} 0Z`;
+  }
+  return d;
+};
+const FAR = flurry("far", 34, 2), NEAR = flurry("near", 15, 4);
+
 export function WindowSeat({ trip }: { trip: Trip }) {
   const root = useRef<HTMLDivElement>(null);
   const range = useRef<HTMLInputElement>(null);
-  const [month, setMonth] = useState(0);
+  const [month, setMonth] = useState(0), snowing = useFestive();
   const jump = useRef<((v: number) => void) | null>(null);
   const last = new Date(trip.until).getUTCMonth();
 
@@ -144,6 +157,13 @@ export function WindowSeat({ trip }: { trip: Trip }) {
                 <g style={{ transform: `translateX(calc(${-k * 360}px + var(--pos) * ${-U}px))` }}><use href="#wflags" /></g>
                 <g style={{ transform: `translateX(calc(${-k * 360 * 1.5}px + var(--pos) * ${-U * 1.5}px))` }}><use href="#wnear" /></g>
                 {k === 1 && <g><path d="M-170 436L150 330V372L-60 450Z" fill="#eef1f7" /><path d="M-170 436L150 330V338L-150 440Z" fill="#b9c0d3" /></g>}
+                {snowing && (
+                  <g fill="#fff">
+                    <path className="tb-snow" d={FAR} opacity=".8" style={{ animationDelay: `${k * 2.7 - 5}s` }} />
+                    <path className="tb-snow is-near" d={NEAR} opacity=".95" style={{ animationDelay: `${k * 1.9 - 4}s` }} />
+                    <path d={`M-150 430V${k > 0 ? 340 : 372}Q-104 ${388 + k * 6} -46 ${398 - k * 4}T62 ${396 + k * 5}T150 ${k < 0 ? 338 : 368}V430Z`} />
+                  </g>
+                )}
                 <rect className="tb-shade" style={{ animationDelay: `${0.25 + (k + 1) * 0.16}s` }} x="-150" y="-2" width="300" height="434" fill="#d9d5cc" />
               </g>
               <rect x="-146" y="4" width="292" height="422" rx="124" fill="none" stroke="#000" strokeOpacity=".16" strokeWidth="9" />

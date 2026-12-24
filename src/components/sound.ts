@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
 // silent until it has been touched once: then the first tap or key wakes it, and
 // the speaker button says so until that happens.
 
-export type Sound = "flap" | "thud" | "stamp" | "page" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop" | "print" | "cut";
+export type Sound = "flap" | "thud" | "stamp" | "page" | "ding" | "whoosh" | "tear" | "tick" | "land" | "shuffle" | "pop" | "print" | "cut" | "bells";
 
 const KEY = "upstream-sound";
 let ctx: AudioContext | null = null;
@@ -223,6 +223,7 @@ export function play(s: Sound, patience = 700) {
   }
   else if (s === "page") { noise(t, 0.2, 900, 0.5, 0.13, 4200, "bandpass"); noise(t + 0.12, 0.08, 3000, 0.7, 0.07, 1500); }
   else if (s === "ding") { tone(t, 1.1, 659, 0.13); tone(t + 0.28, 1.5, 523, 0.13); }
+  else if (s === "bells") for (let i = 0; i < 9; i++) { const at = t + i * 0.13 + (i % 2) * 0.02, l = 0.018 + 0.014 * Math.sin((i / 8) * Math.PI); tone(at, 0.16, 3520, l); tone(at, 0.12, 4699, l * 0.8); tone(at, 0.1, 6272, l * 0.5); }
   else if (s === "whoosh") noise(t, 0.9, 260, 0.7, 0.2, 1500);
   else if (s === "shuffle") { noise(t, 0.16, 1800, 0.6, 0.16, 3600, "highpass"); noise(t + 0.07, 0.12, 2400, 0.8, 0.1, 1200); }
   else if (s === "pop") { tone(t, 0.12, 880, 0.12, 1320); tone(t + 0.05, 0.18, 1320, 0.05, 1760, "triangle"); }

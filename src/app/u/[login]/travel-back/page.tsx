@@ -12,7 +12,7 @@ import { coverStyle } from "@/lib/cover";
 import { GitHubError } from "@/lib/github";
 import { passportNumber } from "@/lib/mrz";
 import { loadTrip } from "@/lib/travel/load";
-import { SUNS } from "@/lib/travel/looks";
+import { firstSun } from "@/lib/travel/looks";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { pageMeta } from "@/lib/seo";
 import { isDemo } from "@/lib/demo";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `@${login}'s Travel Back ${TRAVEL_YEAR}`,
     description: own && !flew ? `@${login}'s ${TRAVEL_YEAR} on GitHub, every day of it in one picture.` : `@${login}'s year in open source as a trip: every project that merged their pull requests in ${TRAVEL_YEAR}, stop by stop.`,
     path: `/@${login}/travel-back`,
-    image: own ? `/travel-back/${login}/card/year-${SUNS[0]}/linkedin.png` : flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
+    image: own ? `/travel-back/${login}/card/year-${firstSun()}/linkedin.png` : flew ? `/share/${login}/travel-back/ticket/linkedin.png` : `/og/passport/${login}`,
     index: flew && !isDemo(login),
   });
 }

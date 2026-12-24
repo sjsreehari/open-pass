@@ -67,7 +67,7 @@ describe("year cards people have shared", () => {
     expect(await sharp(Buffer.from(await res.arrayBuffer())).metadata()).toMatchObject({ width, height });
   });
 
-  it.each(["lagoon", "sky", "poster", "blush", "eclipse", "tangerine", "night", "violet"])("year-%s opens, old colours too", async (colour) => {
+  it.each(["lagoon", "sky", "poster", "blush", "eclipse", "tangerine", "yule", "night", "violet"])("year-%s opens, old colours too", async (colour) => {
     expect((await open(`travel-back/demo/card/year-${colour}/x.png`)).status).toBe(200);
   });
 

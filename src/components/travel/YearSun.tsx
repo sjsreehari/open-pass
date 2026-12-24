@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { play, pluck } from "@/components/sound";
-import { SUN, SUNS, type Sun, type SunInk } from "@/lib/travel/looks";
+import { useFestive } from "@/components/season";
+import { firstSun, LIGHTS, SUN, SUNS, type Sun, type SunInk } from "@/lib/travel/looks";
 import { angle, clearing, dateOf, dayOf, daysIn, DIAL, heatMap, months, rays, shade, SHADES, weight, type Activity } from "@/lib/travel/ring";
 import { dayMonth, many, MONTHS, num, type Trip } from "@/lib/travel/trip";
 import { PLANE } from "@/lib/travel/world";
@@ -14,7 +15,7 @@ import { still } from "./still";
 // month, tap the sun to fly again.
 
 // ── The colours picked, shared by the scene, its share button and the card picker ──
-let sun: Sun = SUNS[0];
+let sun: Sun = typeof window === "undefined" ? SUNS[0] : firstSun();
 const heard = new Set<() => void>();
 export function setSun(to: Sun) {
   sun = to;
@@ -25,10 +26,12 @@ export const useSun = () => useSyncExternalStore((f) => { heard.add(f); return (
 export const sunVars = (s: Sun) => ({ "--fg": SUN[s].ink, "--on": SUN[s].bg, "--soft": SUN[s].soft, "--accent": SUN[s].accent, color: SUN[s].ink }) as CSSProperties;
 
 export function SunSwatches({ off }: { off?: boolean }) {
-  const now = useSun();
+  const now = useSun(), festive = useFestive();
+  // Christmas comes first, and only for Christmas, or for someone sent here with it
+  const list = [...SUNS.filter((s) => s === "yule" && (festive || now === s)), ...SUNS.filter((s) => s !== "yule")];
   return (
     <div role="radiogroup" aria-label="Colour" className={`tb-swatches ${off ? "is-off" : ""}`} inert={off} data-hold>
-      {SUNS.map((s) => (
+      {list.map((s) => (
         <button key={s} type="button" role="radio" aria-checked={s === now} aria-label={SUN[s].name} title={SUN[s].name} className={`tb-swatch ${s === now ? "is-on" : ""}`} style={{ background: SUN[s].bg, color: SUN[s].glow ? SUN[s].accent : SUN[s].disc }} onClick={() => { if (s !== now) { setSun(s); play("pop"); } }}><span /></button>
       ))}
     </div>
@@ -45,7 +48,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 type RGB = number[];
 const rgb = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const css = (c: RGB) => `rgb(${c.map(Math.round).join(" ")})`;
-const inks = (s: SunInk) => [s.ink, s.bg, s.soft, s.accent, s.disc, s.heat, ...s.bands].map(rgb);
+const inks = (s: SunInk) => [s.ink, s.bg, s.soft, s.accent, s.disc, s.heat, ...(s.lights ?? Array<string>(LIGHTS).fill(s.heat)), ...s.bands].map(rgb);
 
 /** What the dial points at: one day, one month, or (null) the whole year. */
 type Spot = { day: number } | { month: number } | null;
@@ -72,7 +75,7 @@ export function YearSun({ year, until, activity, landed, field, onLand }: { fiel
 
     const day = () => (here && "day" in here ? here.day : null);
     const paint = (now: number) => {
-      const [ink, bg, soft, accent, disc, , ...bands] = paints, m = size / 2, R = m * 0.93, base = DIAL.base * R, orbit = DIAL.orbit * R, half = (Math.PI / n) * 0.78 * weight(activity.active, n), one = day(), month = here && "month" in here ? here.month : -1;
+      const [ink, bg, soft, accent, disc] = paints, bands = paints.slice(6 + LIGHTS), m = size / 2, R = m * 0.93, base = DIAL.base * R, orbit = DIAL.orbit * R, half = (Math.PI / n) * 0.78 * weight(activity.active, n), one = day(), month = here && "month" in here ? here.month : -1;
       c.clearRect(0, 0, size, size);
       const g = c.createRadialGradient(m, m, base, m, m, R);
       bands.forEach((b, i) => { g.addColorStop(i / bands.length, css(b)); g.addColorStop((i + 1) / bands.length, css(b)); });
@@ -167,14 +170,20 @@ export function YearSun({ year, until, activity, landed, field, onLand }: { fiel
     };
     const paintBack = (now: number) => {
       if (!b2) return;
-      const [, bg, , accent, , heat] = paints, one = day(), month = here && "month" in here ? here.month : -1;
+      const [, bg, , accent, , heat] = paints, bulbs = paints.slice(6, 6 + LIGHTS), strung = !!SUN[sun].lights, one = day(), month = here && "month" in here ? here.month : -1;
       b2.clearRect(0, 0, wide, tall);
       for (const { x, y, s, day: d, calm } of map) {
         const t = d < 0 ? 0 : Math.min(1, Math.max(0, (now - born[d]) / SPRING)), up = d < 0 ? 0 : lift[d], mine = d >= 0 && (d === one || monthOf[d] === month);
         // a square flashes as its day arrives, then settles into its shade
         const full = SHADES[t > 0 ? shades[d] : 0], flash = t > 0 && t < 1 && shades[d] ? (1 - t) * 0.5 : 0, clear = calm > 0.9, k = Math.min(1, full * Math.max(calm, mine ? (clear ? 1.25 : 0.55) : up * 0.4) + flash * calm);
         // the day itself is marked, but never so bright that words over it can't be read
-        const to = mine && d === one ? accent : heat, by = to === accent ? (clear ? 1 : 0.38) : k, ink = bg.map((v, i) => v + (to[i] - v) * by), side = s * (0.84 + (d === one ? 0.14 : up * 0.08));
+        const bulb = d >= 0 && t > 0 && shades[d] ? bulbs[d % LIGHTS] : heat, to = mine && d === one ? accent : bulb, by = to === accent ? (clear ? 1 : 0.38) : k * (strung && bulb !== heat ? 0.86 + 0.2 * Math.sin(now / 900 + d * 2.4) : 1), ink = bg.map((v, i) => v + (to[i] - v) * by), side = s * (0.84 + (d === one ? 0.14 : up * 0.08));
+        if (strung && clear && bulb !== heat && shades[d] > 1) {
+          // the light each bulb throws
+          b2.fillStyle = css(bulb);
+          for (const [far, much] of [[1.5, 0.05], [1.05, 0.09], [0.78, 0.1]]) { b2.globalAlpha = much * (0.4 + by) * t; b2.beginPath(); b2.arc(x + s / 2, y + s / 2, s * far, 0, 7); b2.fill(); }
+          b2.globalAlpha = 1;
+        }
         b2.fillStyle = css(ink);
         b2.beginPath();
         b2.roundRect(x + (s - side) / 2, y + (s - side) / 2, side, side, side * 0.2);
@@ -264,11 +273,12 @@ export function YearSun({ year, until, activity, landed, field, onLand }: { fiel
       at = done && !calm ? (at + turn * (1 - Math.exp(-dt / 70)) + Math.PI * 2) % (Math.PI * 2) : goal;
       paint(now);
       // the graph only needs painting while something in it changes
-      const busy = moving || !done || now - ended < SPRING + 100;
-      if (busy || stale) { paintBack(now); stale = busy; }
+      const busy = moving || !done || now - ended < SPRING + 100, twinkle = !calm && !!SUN[sun].lights && now - lit > 80;
+      if (busy || stale || twinkle) { lit = now; paintBack(now); stale = busy; }
       // with less motion it is drawn once, and again when something changes
       raf = calm && done && !moving ? 0 : requestAnimationFrame(frame);
     };
+    let lit = 0; // when the lights last twinkled
     let wait = 700; // the scene is still being wiped in; flying again needn't wait
     const wake = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(frame); } };
 

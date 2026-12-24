@@ -12,11 +12,27 @@
 .hid-map { position: absolute; left: 50%; top: 43%; width: max(96vw, 118vh); translate: -50% -50%; filter: drop-shadow(0 0 5px rgb(90 255 140 / 0.55)); }
 
 /* who made this: a list that fills in as each plane is spotted */
-.hid-crew { position: absolute; inset: auto 0 0; padding: 0 clamp(18px, 2.4vw, 38px) calc(20px + env(safe-area-inset-bottom)); font-size: 15px; pointer-events: none; }
+.hid-low { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 30px; padding: 0 clamp(18px, 2.4vw, 38px) calc(20px + env(safe-area-inset-bottom)); font-size: 15px; pointer-events: none; }
 .hid-crew p { margin-bottom: 6px; font-weight: 700; }
 .hid-crew ul { display: flex; flex-wrap: wrap; gap: 4px 20px; font-family: var(--font-mono); }
 .hid-crew li { opacity: 0.6; transition: opacity 0.4s; }
 .hid-crew .is-met { opacity: 1; text-shadow: 0 0 12px currentColor; }
+
+/* Christmas: a sleigh in a hurry, and what it leaves behind */
+.hid-sleigh { --light: 0; position: absolute; left: 0; top: -28px; width: clamp(150px, 15vw, 210px); color: #ffd05c; opacity: var(--light); will-change: transform; }
+.hid-sleigh svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 7px rgb(255 190 70 / 0.8)); }
+.hid-sleigh i { position: absolute; right: 97%; top: 62%; width: 120%; height: 5px; background: radial-gradient(circle, #ffe7a8 1.6px, transparent 2.2px) 0 0 / 15px 5px; mask-image: linear-gradient(90deg, transparent, #000); }
+.hid-gift { display: flex; align-items: flex-end; gap: 14px; margin-left: auto; text-align: right; line-height: 1.35; }
+.hid-gift p { animation: hid-rise 0.5s 1.5s both; }
+.hid-gift b { display: block; font-size: 18px; letter-spacing: -0.01em; color: #ffd05c; }
+.hid-gift svg { flex: none; width: 46px; overflow: visible; filter: drop-shadow(0 0 10px rgb(255 90 70 / 0.6)); transform-origin: 50% -60px; animation: hid-drop 1.5s both; }
+@keyframes hid-drop {
+  0% { translate: var(--x) var(--y); rotate: 0deg; animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6); }
+  25% { rotate: 13deg; } 50% { rotate: -11deg; }
+  80% { translate: 0 0; rotate: 5deg; animation-timing-function: ease-out; }
+  88% { translate: 0 -13px; rotate: 0deg; animation-timing-function: ease-in; }
+  100% { translate: 0 0; }
+}
 
 /* planes with banners. --light is how much of the lamp falls on one */
 .hid-sky { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -71,6 +87,7 @@ a.hid-plane:hover b { background: #eafff0; color: #06110b; }
 .hid-go:hover { background: #a6ffbb; }
 .hid-do > p { font-size: 15px; color: #d9ffe4; text-shadow: 0 0 6px #050907, 0 0 3px #050907; }
 
+@media (max-width: 639px) { .hid-low { flex-direction: column-reverse; align-items: stretch; } }
 @media (max-width: 639px) and (min-height: 561px) {
   .is-found .hid-words { top: 23%; }
   .hid-prize { top: 34%; gap: 10px; }
@@ -82,4 +99,4 @@ a.hid-plane:hover b { background: #eafff0; color: #06110b; }
   .hid-prize { top: 38%; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 22px; }
   .hid-prize > img { width: 36vh; }
 }
-@media (prefers-reduced-motion: reduce) { .hid[open], .hid-dark i, .hid-prize > img, .hid-do, .hid-words span { animation: none !important; } .hid-dark, .is-found .hid-words { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hid[open], .hid-dark i, .hid-prize > img, .hid-do, .hid-gift *, .hid-words span { animation: none !important; } .hid-dark, .is-found .hid-words { transition: none; } }

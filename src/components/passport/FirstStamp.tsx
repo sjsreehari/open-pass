@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- drawn by our own route */
 import Link from "next/link";
 import { ART } from "@/lib/config";
-import { SUNS } from "@/lib/travel/looks";
+import { firstSun } from "@/lib/travel/looks";
 import { many, TRAVEL_YEAR } from "@/lib/travel/trip";
 
 /** How a passport gets its first visa. Also printed inside the book. */
@@ -23,7 +23,7 @@ export function FirstStamp({ login, contributions }: { login: string; contributi
       </div>
       {contributions > 0 && (
         <Link href={`/@${login}/travel-back`} className="group mx-auto block w-[min(250px,64vw)] text-center">
-          <img src={`/travel-back/${login}/card/year-${SUNS[0]}/story.webp?${ART}`} alt={`${many(contributions, "contribution")} in ${TRAVEL_YEAR}, drawn as a sun with a ray for every day`} width={720} height={1280} loading="lazy" className="h-auto w-full rounded-[18px] shadow-[0_26px_50px_-20px_rgba(13,17,23,.55)] transition group-hover:-translate-y-1" />
+          <img src={`/travel-back/${login}/card/year-${firstSun()}/story.webp?${ART}`} alt={`${many(contributions, "contribution")} in ${TRAVEL_YEAR}, drawn as a sun with a ray for every day`} width={720} height={1280} loading="lazy" className="h-auto w-full rounded-[18px] shadow-[0_26px_50px_-20px_rgba(13,17,23,.55)] transition group-hover:-translate-y-1" />
           <span className="mt-4 inline-block font-semibold underline underline-offset-4">{`Play with @${login}'s ${TRAVEL_YEAR}`}</span>
         </Link>
       )}
