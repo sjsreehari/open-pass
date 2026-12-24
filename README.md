@@ -99,6 +99,8 @@ The rule is one function, `rejection()` in [`src/lib/passport.ts`](src/lib/passp
 
 Only public GitHub data is read. There are no accounts, and nobody gives any access. The username and merge count of an opened passport are kept for the total on the home page.
 
+The live site counts page views with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy), which uses no cookies. A copy you run yourself outside Vercel doesn't.
+
 ## Run it yourself
 
 You need Node 22.18 or newer and a GitHub token with public read-only access. The sample passport works without the token.

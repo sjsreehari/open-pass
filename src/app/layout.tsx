@@ -1,4 +1,5 @@
 import { IntroHost } from "@/components/Intro";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { appUrl, BRAND } from "@/lib/config";
@@ -53,7 +54,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${sans.variable} ${sansExt.variable} ${mono.variable} ${foil.variable} ${print.variable}`}>
-      <body className="min-h-dvh"><IntroHost />{children}</body>
+      <body className="min-h-dvh">
+        <IntroHost />{children}
+        {/* page views, without cookies. Only Vercel serves the script, so copies running elsewhere leave it out */}
+        {process.env.VERCEL && <Analytics />}
+      </body>
     </html>
   );
 }
