@@ -130,4 +130,4 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## Licence
 
-[MIT](LICENSE). The fonts keep their own licence, the [SIL Open Font License](assets/fonts/OFL.txt). Open Pass isn't affiliated with GitHub.
+[MIT](LICENSE). The fonts keep their own licence, the [SIL Open Font License](assets/fonts/OFL.txt). Open Pass isn't affiliated with GitHub
