@@ -50,6 +50,7 @@ export default async function BadgesPage({ params, searchParams }: Props) {
     );
   }
   const { login } = p.profile;
+  const any = projects.length > 0 || career.some((b) => b.earned);
 
   const wall: WallBadge[] = [
     ...projects.map((b): WallBadge => ({
@@ -88,9 +89,9 @@ export default async function BadgesPage({ params, searchParams }: Props) {
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-8">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
           <div className="max-w-2xl">
-            <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03]">{projects.length ? `@${login}'s badges` : "No badges yet"}</h1>
+            <h1 className="text-[clamp(2rem,4.4vw,3.2rem)] leading-[1.03]">{any ? `@${login}'s badges` : "No badges yet"}</h1>
             <p className="mt-3 text-lg leading-relaxed text-ink-soft">
-              {projects.length
+              {any
                 ? "Your totals across open source come first, then a badge from each project. Put them in a README, or share them anywhere."
                 : "The first one appears when a project you don't own merges your pull request."}
               {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-ink">Sample badges, made-up projects</span>}

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { GET } from "@/app/api/badges/[login]/route";
+import { achievements } from "@/lib/badge/achievements";
 import { tally, type Passport } from "@/lib/passport";
+import { pull } from "./people";
 
 // People open this before anybody has merged their work. It must never greet them with a row of zeros.
 const passport = (over: Partial<Passport>) => ({ visas: [], total: 0, ...over }) as Passport;
@@ -21,4 +24,22 @@ describe("the big numbers on the first page of a passport", () => {
     const visas = [{ work: [{}, {}] }, { work: [{}] }] as unknown as Passport["visas"];
     expect(tally(passport({ visas, total: 1 }), year)).toEqual([[1, "merge"], [2, "visas"], [3, "stamps"]]);
   });
+});
+
+describe("the badges someone is offered", () => {
+  const none = { topRank: null, issuesResolved: 0, reviews: 0 };
+  const earned = (pulls: Parameters<typeof achievements>[0], stats = none) => achievements(pulls, stats, undefined, new Date("2026-06-01T00:00:00Z")).filter((b) => b.earned).map((b) => b.kind);
+
+  it("are none at all before the first merge", () => expect(earned([])).toEqual([]));
+  it("leave out years until the first one is over", () => expect(earned([pull()])).toEqual(["merged", "projects"]));
+  it("can start with a review", () => expect(earned([], { ...none, reviews: 1 })).toEqual(["reviews"]));
+
+  const ask = (login: string) => GET(new Request("http://localhost/"), { params: Promise.resolve({ login }) });
+  it("are listed for the badge maker", async () => {
+    const res = await ask("demo"), body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.stamps).toBeGreaterThan(0);
+    expect(body.earned).toContain("merged");
+  });
+  it("are not looked up for something that isn't a username", async () => expect((await ask("not--valid")).status).toBe(400));
 });

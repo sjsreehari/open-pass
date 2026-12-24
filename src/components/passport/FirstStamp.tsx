@@ -1,12 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- drawn by our own route */
 import Link from "next/link";
 import { ART } from "@/lib/config";
+import { FIRST_ISSUES } from "@/lib/guide";
 import { firstSun } from "@/lib/travel/looks";
 import { many, TRAVEL_YEAR } from "@/lib/travel/trip";
 
 /** How a passport gets its first visa. Also printed inside the book. */
 export const FIRST_STEPS = ["Pick an open source project you already use.", "Fix something small that bothers you and open a pull request.", "When a maintainer merges it, the visa appears here by itself."];
-const ISSUES = "https://github.com/search?q=label%3A%22good+first+issue%22+state%3Aopen&type=issues";
 
 /** For a passport nobody has stamped yet: the year they did have, and the way to a first stamp. */
 export function FirstStamp({ login, contributions }: { login: string; contributions: number }) {
@@ -19,7 +19,7 @@ export function FirstStamp({ login, contributions }: { login: string; contributi
             <li key={t} className="flex gap-4 text-[17px] leading-relaxed"><span className="display w-6 shrink-0 text-[1.7rem] leading-none" aria-hidden>{i + 1}</span>{t}</li>
           ))}
         </ol>
-        <a href={ISSUES} target="_blank" rel="noopener noreferrer" className="btn-quiet mt-8 bg-white">Find a good first issue</a>
+        <a href={FIRST_ISSUES} target="_blank" rel="noopener noreferrer" className="btn-quiet mt-8 bg-white">Find a good first issue</a>
       </div>
       {contributions > 0 && (
         <Link href={`/@${login}/travel-back`} className="group mx-auto block w-[min(250px,64vw)] text-center">

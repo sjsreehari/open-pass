@@ -25,6 +25,9 @@ export const rowCode = (base: string, login: string) => `[![@${login}'s open sou
 export const badgeCode = (base: string, login: string, kind: string, alt: string) =>
   `<a href="${base}/@${login}/badges?badge=${kind}">${img(`${base}/badge/${login}/${kind}.svg`, alt, 160)}</a>`;
 
+/** Where to start, for someone without a badge yet. */
+export const FIRST_ISSUES = "https://github.com/search?q=label%3A%22good+first+issue%22+state%3Aopen&type=issues";
+
 /** Something to hand to an AI assistant that is editing a README. */
 export const assistantPrompt = (base: string, login = "YOUR_USERNAME") =>
   `Improve my GitHub profile README. My username is ${login}.
