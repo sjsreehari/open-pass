@@ -130,6 +130,10 @@ Built with Next.js, React and Tailwind CSS. The passports are modelled and rende
 
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the short version.
 
+## Thanks
+
+A big shoutout to our friend [@vcvk2006](https://github.com/vcvk2006) for his designs.
+
 ## Licence
 
 [MIT](LICENSE). The fonts keep their own licence, the [SIL Open Font License](assets/fonts/OFL.txt). Open Pass isn't affiliated with GitHub
