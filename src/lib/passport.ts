@@ -38,7 +38,7 @@ const same = (a: string | null, b: string) => a?.toLowerCase() === b.toLowerCase
  * counts your own repos, or merges you approved yourself in a small project.
  * Returns why a merge doesn't count, or null when it does.
  */
-export function rejection(p: MergedPull): string | null {
+export function rejection(p: Pick<MergedPull, "repo" | "owner" | "author" | "mergedBy" | "stars" | "additions" | "deletions" | "title">): string | null {
   if (same(p.owner, p.author)) return `@${p.author} owns ${p.repo}, and nobody can stamp their own passport.`;
   if (same(p.mergedBy, p.author) && p.stars < 50) return `@${p.author} merged this themselves, in a project with fewer than 50 stars.`;
   const changed = p.additions + p.deletions;

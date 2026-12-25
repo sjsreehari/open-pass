@@ -20,6 +20,8 @@ export type WallBadge = {
   title: string;
   about: string;
   rank: Rank;
+  /** said under the picture instead of the metal: "Captain" */
+  tag?: string;
   earned: boolean;
   next: { rank: Rank; need: string; progress: number } | null;
   text: string;
@@ -88,7 +90,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
                 <li key={x.id}>
                   <button type="button" aria-pressed={x.id === b.id} onClick={() => pick(x.id)} className={`badge-pick block w-full cursor-pointer rounded-2xl p-2 transition ${x.id === b.id ? "bg-white shadow-[0_0_0_2px_var(--cover)]" : "hover:bg-white/70"}`}>
                     <img src={`${x.src}.svg?still=1&size=300&${ART}`} alt={x.title} loading="lazy" className={`w-full ${x.earned ? "" : "opacity-35 grayscale"}`} />
-                    <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? RANKS[x.rank].name : "Not yet"}</span>
+                    <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? x.tag ?? RANKS[x.rank].name : "Not yet"}</span>
                   </button>
                 </li>
               ))}

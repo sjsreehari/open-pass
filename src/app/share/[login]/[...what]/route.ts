@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { careerBadges, findProjectBadge } from "@/lib/badge/badges";
+import { careerBadge, findProjectBadge } from "@/lib/badge/badges";
 import { isValidLogin, REPO_PART_RE } from "@/lib/config";
 import { drawn, findStamp, loadPassport, loadVisa, stampInput, visaInput } from "@/lib/documents";
 import { isFormat } from "@/lib/formats";
@@ -20,8 +20,8 @@ async function subject(login: string, what: string[]): Promise<Poster | Night | 
     return trip && tripPoster(trip, a);
   }
   if (type === "career" && what.length === 2) {
-    const [badge, p] = await Promise.all([careerBadges(login).then((l) => l.find((x) => x.kind === a && x.earned)), loadPassport(login)]);
-    return badge ? careerPoster(p.profile.login, badge) : null;
+    const [badge, p] = await Promise.all([careerBadge(login, a), loadPassport(login)]);
+    return badge?.earned ? careerPoster(p.profile.login, badge) : null;
   }
   if (!a || !b || !REPO_PART_RE.test(a) || !REPO_PART_RE.test(b)) return null;
   if (type === "visa" && what.length === 3) {

@@ -1,5 +1,6 @@
 import "server-only";
 import { isValidLogin, REPO_PART_RE } from "./config";
+import { crewRoll, type CrewChange, type CrewEntry } from "./crew";
 import { demoActivity, demoProfile, demoPulls, isDemo } from "./demo";
 import { askGitHub } from "./github-ask";
 import { githubToken } from "./github-auth";
@@ -465,6 +466,28 @@ export const getCrew = () =>
     if ((await ask<{ private?: boolean }>(""))?.private !== false) return [];
     const list = await ask<{ login?: string; type?: string }[]>("/contributors?per_page=100");
     return (list ?? []).flatMap((c) => (c.login && c.type === "User" && !c.login.endsWith("[bot]") ? [c.login] : []));
+  }, HOUR);
+
+/** Everyone who earned crew wings, with their number. Empty while the project is private. */
+export const getCrewRoll = () =>
+  cached("crew-roll", async (): Promise<CrewEntry[]> => {
+    type Page = { repository: { isPrivate: boolean; stargazerCount: number; pullRequests: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (Omit<CrewChange, "repo" | "owner" | "author" | "mergedBy" | "stars"> & { author: { login: string; __typename: string } | null; mergedBy: { login: string } | null })[] } } | null };
+    const [owner, name] = REPO.split("/");
+    const changes: CrewChange[] = [];
+    for (let after: string | null = null; ; ) {
+      const { repository: r }: Page = await gql<Page>(
+        `query($owner:String!,$name:String!,$after:String){ repository(owner:$owner,name:$name){ isPrivate stargazerCount
+          pullRequests(states:MERGED, first:100, after:$after, orderBy:{field:CREATED_AT,direction:ASC}){ pageInfo{ hasNextPage endCursor } nodes{ number title additions deletions mergedAt author{ login __typename } mergedBy{ login } } } } }`,
+        { owner, name, after },
+      );
+      if (!r || r.isPrivate) return [];
+      for (const p of r.pullRequests.nodes) {
+        if (p.author?.__typename === "Bot") continue;
+        changes.push({ ...p, repo: REPO, owner, stars: r.stargazerCount, author: p.author?.login ?? "ghost", mergedBy: p.mergedBy?.login ?? null });
+      }
+      if (!r.pullRequests.pageInfo.hasNextPage) return crewRoll(changes);
+      after = r.pullRequests.pageInfo.endCursor;
+    }
   }, HOUR);
 
 /** Public facts the studio needs. Null when the repo is missing or private. */

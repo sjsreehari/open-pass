@@ -1,5 +1,6 @@
 import { appUrl, BRAND } from "./config";
 import { assistantPrompt, BADGE_GUIDE, badgeCode, bannerCode, CLASS_LIST, FAQ, KIND_LIST, METAL_NAMES, rowCode, RULES } from "./guide";
+import { CREW_RANKS } from "./crew";
 import { REPO_URL } from "./seo";
 
 // llms.txt (https://llmstxt.org) and its longer version: plain Markdown for
@@ -26,6 +27,7 @@ Images, all SVG and all updating on their own:
 - ${b}/passport/${YOU}.svg : wide banner
 - ${b}/badge/${YOU}.svg : best project badges in one row
 - ${b}/badge/${YOU}/{kind}.svg : one total. Kinds: ${BADGE_GUIDE.map((x) => x.kind).join(", ")}
+- ${b}/badge/${YOU}/crew.svg : crew wings, only for people whose pull request was merged into ${BRAND} itself. Everyone else gets a 404
 - ${b}/badge/${YOU}/{owner}/{repo}/{work}.svg : work for one project. Work: feature, fix, performance, security, docs, tests, refactor, build
 - ${b}/stamp/${YOU}/{owner}/{repo}/{work}.svg : the same as a passport stamp (.gif moves)
 
@@ -64,6 +66,8 @@ export function llmsFullTxt(): string {
 ${BADGE_GUIDE.map((x) => `| ${x.name} (\`${x.kind}\`) | ${x.shows} | ${x.steps.map(x.step).join(" | ")} |`).join("\n")}
 
 A badge that isn't earned yet still draws, in grey, so check readme.md before adding one.
+
+Crew wings (\`crew\`) count pull requests merged into ${BRAND} itself, and carry a crew number that never changes: ${CREW_RANKS.map((r) => `${r.name} (${r.min})`).join(", ")}.
 
 Optional query settings for a single badge: \`?size=60\` to \`800\` sets its width, \`?still=1\` turns off the moving shine.
 

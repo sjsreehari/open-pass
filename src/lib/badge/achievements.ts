@@ -6,10 +6,12 @@ import { buildVisas, countsTowardPassport } from "../passport";
 
 export const METALS = ["copper", "silver", "gold", "platinum", "aurora"] as const;
 export type Level = (typeof METALS)[number];
-export type BadgeKind = "merged" | "projects" | "top" | "issues" | "reviews" | "landmark" | "years";
+export type TotalKind = "merged" | "projects" | "top" | "issues" | "reviews" | "landmark" | "years";
+/** The seven totals, and the wings only people who worked on Open Pass itself can have. */
+export type BadgeKind = TotalKind | "crew";
 
 /** What each metal takes, copper first. For the top badge it is a rank, so lower is better. */
-export const STEPS: Record<BadgeKind, number[]> = {
+export const STEPS: Record<TotalKind, number[]> = {
   merged: [1, 10, 25, 100, 250],
   projects: [1, 3, 5, 10, 25],
   top: [50, 25, 10, 3, 1],
@@ -37,6 +39,8 @@ export type Badge = {
   level: Level;
   /** what the next metal needs, if there is one */
   next: { level: Level; need: string; progress: number } | null;
+  /** only on crew wings. `number` is null for the founding crew */
+  crew?: { login: string; rank: string; step: number; number: number | null };
 };
 
 const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
@@ -52,7 +56,7 @@ function levelFor(value: number, thresholds: number[], lowerIsBetter = false) {
 }
 
 function make(
-  kind: BadgeKind,
+  kind: TotalKind,
   title: string,
   how: string,
   value: number,
@@ -83,7 +87,7 @@ function make(
   };
 }
 
-const SHORT: Record<BadgeKind, string> = { merged: "Merged", projects: "Projects", top: "Top rank", issues: "Resolved", reviews: "Reviewer", landmark: "Landmark", years: "Years" };
+const SHORT: Record<TotalKind, string> = { merged: "Merged", projects: "Projects", top: "Top rank", issues: "Resolved", reviews: "Reviewer", landmark: "Landmark", years: "Years" };
 
 export function achievements(pulls: MergedPull[], stats: AchievementStats, whole?: { total: number; since: string | null }, now = new Date()): Badge[] {
   const counted = pulls.filter(countsTowardPassport);

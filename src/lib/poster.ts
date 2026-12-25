@@ -1,9 +1,10 @@
 import "server-only";
 import sharp from "sharp";
-import type { Badge } from "./badge/achievements";
-import { careerSeal } from "./badge/badges";
+import type { Badge, TotalKind } from "./badge/achievements";
+import { careerSeal, isWings, wingsInput } from "./badge/badges";
 import { FOR } from "./badge/ranks";
 import type { Glyph, SealInput } from "./badge/seal";
+import { wingsBody, type WingsInput } from "./badge/wings";
 import { engraving, frame, head, host, path, right, say, shout, type Frame } from "./canvas";
 import { isDemo } from "./demo";
 import { hexToRgb, toInk } from "./design/schema";
@@ -74,12 +75,13 @@ export function place(hero: Hero, x: number, y: number, w: number, h: number) {
 export const svgDoc = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 
 type Medal = { is: "medal"; seal: SealInput; n: string; words: string[] };
+type Wings = { is: "wings"; wings: WingsInput; words: string[] };
 type Case = { is: "case"; n: string; words: string[]; stickers: Sticker[] };
 type Stamp = { is: "stamp"; stamp: StampInput; n: string; words: string[] };
 type Visa = { is: "visa"; visa: VisaInput; stamps: StampInput[]; words: string[] };
 type Sticker = { repo: string; owner: string; avatar: string; ink: string } | { glyph: Glyph; ink: string };
 /** What to draw. Plain data, so a finished picture can be kept under it. */
-export type Poster = { login: string; sample?: boolean } & (Medal | Case | Stamp | Visa);
+export type Poster = { login: string; sample?: boolean } & (Medal | Wings | Case | Stamp | Visa);
 
 // ── colour: every ink gets a ground it stands out on ──
 const MORE = {
@@ -141,6 +143,18 @@ async function medal(o: Poster & Medal, F: Frame): Promise<Drawing> {
   return { c, svg: (await medalPhoto(o.seal, F.w / 2, cy, F.story ? 2.7 : 2.4, cloth, stripe, -3)) + count(o.n, o.words, c, F.pad, y, F.w - F.pad * 2, F.story ? 390 : 330).svg + foot(o, c, F) };
 }
 
+/** Crew wings, up in the sky, with the rank as the big word. */
+function wings(o: Poster & Wings, F: Frame): Drawing {
+  const c = MORE.sky, [first, ...more] = o.words, body = wingsBody({ ...o.wings, uid: "p", shine: false });
+  if (F.wide) {
+    const w = F.w - F.pad * 2 - 520, a = say([first], c.accent, 0, 0, w, 100), b = say(more, c.ink, 0, 0, w, 44), y = (F.h - a.y - 18 - b.y) / 2;
+    return { c, svg: head(o.login, o.sample, c, F).svg + nested(F.w - F.pad - 510, F.h / 2 - 270, 530, 546, 400, 412, body) + say([first], c.accent, F.pad, y, w, 100).svg + say(more, c.ink, F.pad, y + a.y + 18, w, 44).svg };
+  }
+  const size = F.story ? 1040 : 880, top = F.story ? 180 : 40, y = F.story ? 1210 : 960;
+  const a = shout(first, c.accent, F.pad, y, F.w - F.pad * 2, F.story ? 230 : 200);
+  return { c, svg: nested((F.w - size) / 2, top, size, size * 1.03, 400, 412, body) + a.svg + say(more, c.ink, F.pad, a.y + 34, F.w - F.pad * 2, F.story ? 66 : 58).svg + foot(o, c, F) };
+}
+
 /** Where stickers go on a shell 1000 wide and 1344 tall: x, y of the middle, size, turn. */
 const SPOTS = [[262, 270, 330, -9], [700, 240, 310, 8], [745, 640, 330, -7], [700, 1060, 330, 9], [420, 590, 230, 9], [500, 890, 170, -14], [905, 850, 150, 16], [925, 425, 130, -10]];
 
@@ -195,7 +209,7 @@ async function visa(o: Poster & Visa, F: Frame): Promise<Drawing> {
   return { c, svg: top.svg + a.svg + b.svg + (await openPhoto(o.login, F.story ? 880 : 740, y, w, -5, vis, inked)) };
 }
 
-const draw = (o: Poster, F: Frame) => (o.is === "medal" ? medal(o, F) : o.is === "case" ? luggage(o, F) : o.is === "stamp" ? pressed(o, F) : visa(o, F));
+const draw = (o: Poster, F: Frame) => (o.is === "medal" ? medal(o, F) : o.is === "wings" ? wings(o, F) : o.is === "case" ? luggage(o, F) : o.is === "stamp" ? pressed(o, F) : visa(o, F));
 
 export async function posterSvg(o: Poster | Night, format: Format): Promise<string> {
   if ("night" in o) return nightSvg(o, format);
@@ -214,7 +228,7 @@ function split(line: string, ...more: string[]) {
 
 export const badgePoster = (login: string, repo: string, seal: SealInput): Poster => ({ is: "medal", login, seal, ...split(seal.line, `in ${repo.split("/")[1]}`), sample: isDemo(login) });
 
-const CAREER: Record<Badge["kind"], (b: Badge, one: boolean) => string[]> = {
+const CAREER: Record<TotalKind, (b: Badge, one: boolean) => string[]> = {
   merged: (_, one) => [one ? "pull request" : "pull requests", "merged"],
   projects: (_, one) => [one ? "project uses" : "projects use", "my code"],
   top: (b) => ["contributor", b.label],
@@ -224,8 +238,9 @@ const CAREER: Record<Badge["kind"], (b: Badge, one: boolean) => string[]> = {
   years: (b, one) => [one ? "year in" : "years in", "open source"],
 };
 export const careerPoster = (login: string, b: Badge): Poster => {
-  const n = b.value.split(" ")[0];
-  return { is: "medal", login, seal: careerSeal(login, b), n, words: CAREER[b.kind](b, n === "1"), sample: isDemo(login) };
+  if (isWings(b)) return { is: "wings", login, wings: wingsInput(login, b.crew), words: [b.crew.rank, "of Open Pass,", ...(b.crew.number ? [b.line] : ["the open source passport"])] };
+  const total = b as Badge & { kind: TotalKind }, n = b.value.split(" ")[0];
+  return { is: "medal", login, seal: careerSeal(login, total), n, words: CAREER[total.kind](b, n === "1"), sample: isDemo(login) };
 };
 
 export const stampPoster = (s: StampInput & { login: string }): Poster => ({ is: "stamp", login: s.login, stamp: s, ...split(FOR[s.kind](s.count), `in ${s.repo.split("/")[1]}`), sample: s.sample });

@@ -71,17 +71,18 @@ export default async function BadgesPage({ params, searchParams }: Props) {
       src: `/badge/${login}/${b.kind}`,
       share: `/share/${login}/career/${b.kind}`,
       page: `/@${login}/badges?badge=${b.kind}`,
-      group: "Across every project",
-      title: b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title,
+      group: b.crew ? "Open Pass crew" : "Across every project",
+      tag: b.crew?.rank,
+      title: b.crew ? b.sentence : b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title,
       about: b.how,
       rank: (METALS.indexOf(b.level) + 2) as Rank,
       earned: b.earned,
       next: b.next && { rank: (METALS.indexOf(b.next.level) + 2) as Rank, progress: b.next.progress, need: `at ${b.next.need}` },
-      text: `${upper(b.sentence)}. Checked against GitHub on my open source passport.`,
+      text: b.crew && !b.crew.number ? `${b.sentence}. My open source passport:` : `${upper(b.sentence)}. Checked against GitHub on my open source passport.`,
     })),
   ];
   // the totals come first, then each project in passport order, so the page reads like the book
-  const order = new Map<string, number>([["Across every project", -1], ...p.visas.map((v, i) => [v.repo, i] as [string, number])]);
+  const order = new Map<string, number>([["Open Pass crew", -2], ["Across every project", -1], ...p.visas.map((v, i) => [v.repo, i] as [string, number])]);
   wall.sort((a, b) => (order.get(a.group) ?? 1e6) - (order.get(b.group) ?? 1e6) || Number(b.earned) - Number(a.earned));
 
   return (

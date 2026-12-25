@@ -1,12 +1,14 @@
 import { METALS, STEPS, type BadgeKind } from "./badge/achievements";
 import { BRAND } from "./config";
+import { CREW_RANKS } from "./crew";
 import { CLASS_INFO, CLASSES, KIND_INFO, KINDS } from "./work";
 
 // Everything the written pages, llms.txt and the ready-made README say about
 // the product, once, so they can't disagree. Pure.
 
 /** The seven career badges, with the numbers each metal needs. */
-export const BADGE_GUIDE: { kind: BadgeKind; name: string; shows: string; steps: number[]; step: (n: number) => string }[] = [
+type Guide = { kind: BadgeKind; name: string; shows: string; steps: number[]; step: (n: number) => string };
+export const BADGE_GUIDE: Guide[] = [
   { kind: "merged", name: "Merged", shows: "Pull requests merged into projects you don't own", steps: STEPS.merged, step: String },
   { kind: "projects", name: "Projects", shows: "Different projects that merged your work", steps: STEPS.projects, step: String },
   { kind: "top", name: "Top contributor", shows: "Your best contributor rank in a project with 50 or more stars", steps: STEPS.top, step: (n) => (n === 1 ? "#1" : `top ${n}`) },
@@ -15,6 +17,8 @@ export const BADGE_GUIDE: { kind: BadgeKind; name: string; shows: string; steps:
   { kind: "landmark", name: "Landmark", shows: "The most starred project your code is in", steps: STEPS.landmark, step: (n) => `${n / 1000}k stars` },
   { kind: "years", name: "Years", shows: "Years since your first merge", steps: STEPS.years, step: String },
 ];
+/** Only for people who worked on Open Pass itself, so it is offered to nobody else. */
+export const CREW_GUIDE: Guide = { kind: "crew", name: "Crew wings", shows: `Pull requests merged into ${BRAND} itself`, steps: CREW_RANKS.map((r) => r.min), step: String };
 export const METAL_NAMES = METALS.map((m) => m[0].toUpperCase() + m.slice(1));
 
 // ── Ready to paste ──────────────────────────────────────────────────────

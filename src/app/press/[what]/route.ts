@@ -1,5 +1,7 @@
-import { mergedSeal, projectSeal } from "@/lib/badge/badges";
+import { mergedSeal, projectSeal, wingsSample } from "@/lib/badge/badges";
 import { sealSvg } from "@/lib/badge/seal";
+import { wingsSvg } from "@/lib/badge/wings";
+import { crewRank } from "@/lib/crew";
 import { parseDesign, resolveDesign, type DesignFile } from "@/lib/design/schema";
 import { DEMO_DESIGNS } from "@/lib/demo";
 import { REPO_PART_RE } from "@/lib/config";
@@ -16,6 +18,7 @@ type Ctx = { params: Promise<{ what: string }> };
 //   /press/stamp.svg?repo=o/r&kind=fix&count=4&design={json}
 //   /press/badge.svg?repo=o/r&kind=fix&count=24&design={json}
 //   /press/merged.svg?count=25
+//   /press/crew.svg?count=5
 //   /press/visa.svg?repo=o/r&class=resident&design={json}
 export async function GET(req: Request, { params }: Ctx) {
   if (!(await within("press", 1200))) return new Response("Too many previews. Try again in a minute.", { status: 429, headers: { "Cache-Control": "no-store" } });
@@ -47,6 +50,10 @@ export async function GET(req: Request, { params }: Ctx) {
   }
   if (what === "merged") {
     return new Response(sealSvg({ ...mergedSeal(count), shine: false }, `Badge preview for ${count} merged pull requests`, 400), { headers });
+  }
+  if (what === "crew") {
+    const wings = wingsSample(crewRank(count));
+    return new Response(wingsSvg({ ...wings, shine: q.get("still") !== "1" }, `Crew wings preview: ${wings.name}`, 400), { headers });
   }
   if (what === "badge") {
     const kind = q.get("kind") ?? "feature";

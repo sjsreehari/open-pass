@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { ART, LOGIN_RE } from "@/lib/config";
-import { assistantPrompt, badgeCode, BADGE_GUIDE, bannerCode, FIRST_ISSUES, rowCode } from "@/lib/guide";
+import { assistantPrompt, badgeCode, BADGE_GUIDE, bannerCode, CREW_GUIDE, FIRST_ISSUES, rowCode } from "@/lib/guide";
 import { cleanLogin } from "@/lib/lookup";
 
 type Pick = "banner" | "row" | "one";
 /** What someone has earned. "unknown" when GitHub won't say: then every badge is offered. */
 type Found = { stamps: number; earned: string[] } | "missing" | "unknown";
 const PICKS: [Pick, string][] = [["one", "One badge"], ["row", "Project badges"], ["banner", "Banner"]];
+const ALL = [...BADGE_GUIDE, CREW_GUIDE];
 const seg = (on: boolean) => `cursor-pointer rounded-lg px-4 py-2 text-[15px] font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-paper"}`;
 
 /** Type a username, see the badge as GitHub will show it, copy the code. */
@@ -44,18 +45,18 @@ export function BadgeMaker({ base }: { base: string }) {
     if (typeof f === "string") return;
     const { stamps, earned } = f;
     if (!stamps) setPick("one");
-    if (earned.length) setKind((k) => (earned.includes(k) ? k : BADGE_GUIDE.find((b) => earned.includes(b.kind))!.kind));
+    if (earned.length) setKind((k) => (earned.includes(k) ? k : ALL.find((b) => earned.includes(b.kind))!.kind));
   }
 
   const has = found && typeof found === "object" ? found : null;
   const reading = !!login && !found;
   const nothing = found === "missing" || (!!has && !has.stamps && !has.earned.length);
   // nobody wants a badge that says 0, so only the earned ones are offered
-  const kinds = has ? BADGE_GUIDE.filter((b) => has.earned.includes(b.kind)) : BADGE_GUIDE;
+  const kinds = has ? ALL.filter((b) => has.earned.includes(b.kind)) : BADGE_GUIDE;
   const picks = has && !has.stamps ? PICKS.filter(([p]) => p === "one") : PICKS;
 
   const shown = login || "demo", written = login || "YOUR_USERNAME";
-  const badge = BADGE_GUIDE.find((b) => b.kind === kind)!;
+  const badge = ALL.find((b) => b.kind === kind)!;
   const src = pick === "banner" ? `/passport/${shown}.svg` : pick === "row" ? `/badge/${shown}.svg` : `/badge/${shown}/${kind}.svg`;
   const code = pick === "banner" ? bannerCode(base, written) : pick === "row" ? rowCode(base, written) : badgeCode(base, written, kind, badge.shows);
 

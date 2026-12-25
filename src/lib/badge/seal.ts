@@ -41,7 +41,7 @@ export type SealInput = {
   shine?: boolean;
 };
 
-const METAL: Record<Rank, string[]> = {
+export const METAL: Record<Rank, string[]> = {
   1: ["#8a919d", "#c3c9d2", "#6b727e", "#aab1bc", "#5a616d", "#878e9a"],
   2: ["#8d4a25", "#f3b78d", "#a85c31", "#f9d2b4", "#96502a", "#c67f52"],
   3: ["#838b99", "#ffffff", "#9aa3b1", "#eef2f7", "#7c8593", "#c9d0da"],
@@ -49,7 +49,7 @@ const METAL: Record<Rank, string[]> = {
   5: ["#7f93ad", "#ffffff", "#a9bfd6", "#f4fbff", "#7288a6", "#cfe0f0"],
   6: ["#ff9ccf", "#a5dcff", "#b6ffd8", "#fff3a6", "#d3b0ff", "#8fe9ff"],
 };
-const DEEP: Record<Rank, string> = { 1: "#2d323c", 2: "#4c210c", 3: "#343b48", 4: "#4d3203", 5: "#26364c", 6: "#2a1a55" };
+export const DEEP: Record<Rank, string> = { 1: "#2d323c", 2: "#4c210c", 3: "#343b48", 4: "#4d3203", 5: "#26364c", 6: "#2a1a55" };
 
 export type Field = "burst" | "mesh" | "speed" | "scales" | "lines" | "grid" | "weave" | "blocks";
 
@@ -92,7 +92,7 @@ function field(kind: Field, cx: number, cy: number): string {
 }
 
 /** Two laurel branches meeting at the bottom. More pairs reach further round; `size` is the length of a leaf. */
-function laurel(cx: number, cy: number, R: number, pairs = 11, size = 25, berries = false) {
+export function laurel(cx: number, cy: number, R: number, pairs = 11, size = 25, berries = false) {
   let d = "", stem = "", dots = "";
   for (const s of [-1, 1]) {
     for (let i = 0; i < pairs; i++) {
@@ -111,7 +111,7 @@ function laurel(cx: number, cy: number, R: number, pairs = 11, size = 25, berrie
   return { leaves: d, stem, dots };
 }
 
-const star = (cx: number, cy: number, r: number) => {
+export const star = (cx: number, cy: number, r: number) => {
   let d = "";
   for (let i = 0; i < 10; i++) { const a = (i / 10) * 2 * Math.PI, q = i % 2 ? r * 0.44 : r; d += `${i ? "L" : "M"}${r2(cx + q * Math.sin(a))} ${r2(cy - q * Math.cos(a))}`; }
   return `${d}Z`;
@@ -248,7 +248,7 @@ export function sealBody(o: SealInput, mounted = false): string {
   </g>`;
 }
 
-const GLINT = `<style>.gl{animation:gl 7s cubic-bezier(.45,.05,.35,1) 1s infinite}@keyframes gl{0%{translate:0 0}20%,100%{translate:660px 0}}@media (prefers-reduced-motion:reduce){.gl{animation:none}}</style>`;
+export const GLINT = `<style>.gl{animation:gl 7s cubic-bezier(.45,.05,.35,1) 1s infinite}@keyframes gl{0%{translate:0 0}20%,100%{translate:660px 0}}@media (prefers-reduced-motion:reduce){.gl{animation:none}}</style>`;
 
 export function sealSvg(o: SealInput, title: string, width = 180): string {
   const t = esc(title), shine = o.shine !== false && o.rank >= 2;

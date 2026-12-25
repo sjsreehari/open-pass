@@ -5,8 +5,9 @@ import { Faq } from "@/components/guide/Faq";
 import { JsonLd } from "@/components/JsonLd";
 import { Shell } from "@/components/SiteChrome";
 import { appUrl, ART } from "@/lib/config";
+import { CREW_RANKS } from "@/lib/crew";
 import { BADGE_GUIDE, FAQ, METAL_NAMES } from "@/lib/guide";
-import { article, crumbs, faqGraph, pageMeta } from "@/lib/seo";
+import { article, crumbs, faqGraph, pageMeta, REPO_URL } from "@/lib/seo";
 
 const path = "/readme-badges";
 const title = "GitHub README badges for merged pull requests";
@@ -54,6 +55,21 @@ export default function ReadmeBadges() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section id="crew" className="mt-24 scroll-mt-6">
+          <h2 className={h2}>Join the crew, get your wings</h2>
+          <p className={lead}>Open Pass is open source too. Get a pull request merged into it and you earn crew wings, with a crew number that is yours for life. They grow as you do.</p>
+          <ol className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+            {CREW_RANKS.map((r) => (
+              <li key={r.name} className="text-center">
+                <img src={`/press/crew.svg?count=${r.min}&still=1&${ART}`} alt={`${r.name} wings`} width={400} height={412} loading="lazy" className="h-auto w-full" />
+                <p className="mt-1 font-bold">{r.name}</p>
+                <p className="text-[15px] text-ink-soft">{r.min === 1 ? "First merge" : `${r.min} merges`}</p>
+              </li>
+            ))}
+          </ol>
+          <a href={`${REPO_URL}/issues`} className="btn mt-8">Find something to fix</a>
         </section>
 
         <section className="mt-24 grid grid-cols-[minmax(0,1fr)] items-start gap-x-16 gap-y-6 lg:grid-cols-2">

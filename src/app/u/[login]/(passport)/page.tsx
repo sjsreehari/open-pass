@@ -134,10 +134,10 @@ export default async function PassportPage({ params }: Props) {
                     <img src={`/badge/${login}/${b.kind}.svg?size=360&${ART}`} alt={upper(b.sentence)} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)]" />
                   </Link>
                   <p className="mt-2 font-bold">{b.title}</p>
-                  <p className="text-sm text-ink-soft capitalize">{b.level}</p>
+                  <p className={`text-sm text-ink-soft ${b.crew ? "" : "capitalize"}`}>{b.crew?.rank ?? b.level}</p>
                   <div className="mt-3">
                     <ShareSheet label="Share" className="cursor-pointer rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover"
-                      item={{ image: `/share/${login}/career/${b.kind}`, url: `${appUrl()}/@${login}/badges?badge=${b.kind}`, text: `${upper(b.sentence)}. Checked against GitHub:`, name: `${login}-${b.kind}-badge` }} />
+                      item={{ image: `/share/${login}/career/${b.kind}`, url: `${appUrl()}/@${login}/badges?badge=${b.kind}`, text: b.crew && !b.crew.number ? `${b.sentence}:` : `${upper(b.sentence)}. Checked against GitHub:`, name: `${login}-${b.kind}-badge` }} />
                   </div>
                 </li>
               ))}

@@ -32,7 +32,7 @@ Open Pass (https://getopenpass.dev) draws badges from pull requests that were me
 | --- | --- |
 | Banner | `/passport/USERNAME.svg` |
 | Best project badges in a row | `/badge/USERNAME.svg` |
-| One total | `/badge/USERNAME/KIND.svg`, where KIND is merged, projects, top, issues, reviews, landmark or years |
+| One total | `/badge/USERNAME/KIND.svg`, where KIND is merged, projects, top, issues, reviews, landmark or years (or crew, only for people whose pull request was merged into Open Pass itself) |
 | Work for one project | `/badge/USERNAME/OWNER/REPO/WORK.svg`, where WORK is feature, fix, performance, security, docs, tests, refactor or build |
 | Passport stamp | `/stamp/USERNAME/OWNER/REPO/WORK.svg` (`.gif` moves) |
 

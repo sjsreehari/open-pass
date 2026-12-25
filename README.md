@@ -130,6 +130,16 @@ Built with Next.js, React and Tailwind CSS. The passports are modelled and rende
 
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the short version.
 
+Get one merged and you earn **crew wings** for your README, with a crew number that is yours for life. They grow from ground crew to commander.
+
+<p>
+  <img src="https://getopenpass.dev/press/crew.svg?count=1&still=1" alt="Ground crew wings, 1 merge" width="150">
+  <img src="https://getopenpass.dev/press/crew.svg?count=3&still=1" alt="Cabin crew wings, 3 merges" width="150">
+  <img src="https://getopenpass.dev/press/crew.svg?count=5&still=1" alt="First officer wings, 5 merges" width="150">
+  <img src="https://getopenpass.dev/press/crew.svg?count=10&still=1" alt="Captain wings, 10 merges" width="150">
+  <img src="https://getopenpass.dev/press/crew.svg?count=25&still=1" alt="Commander wings, 25 merges" width="150">
+</p>
+
 ## Thanks
 
 A big shoutout to our friend [@vcvk2006](https://github.com/vcvk2006) for his designs.

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "inks": [
+    "#14205c",
+    "#9a5f00"
+  ],
+  "crestPath": "M60.4 8.9L42 2.4L3.2 30.9L11.2 80.7L58.3 98L96.8 65.5L93.4 43.7A7.4 7.4 0 0 0 78.7 46.1L80.9 59.5L55.3 81.1L24.5 69.8L19.3 37.5L44.4 19L55.4 22.9A7.4 7.4 0 0 0 60.4 8.9ZM30.7 52.1L51.4 73.2L94.2 24A7.4 7.4 0 0 0 83 14.3L50.8 51.4L41.3 41.8A7.4 7.4 0 0 0 30.7 52.1Z",
+  "motif": "orbits",
+  "motto": "Welcome aboard",
+  "stamps": {
+    "feature": {
+      "name": "New route"
+    },
+    "fix": {
+      "name": "Bug fixed"
+    },
+    "docs": {
+      "name": "Flight manual"
+    },
+    "tests": {
+      "name": "Safety check"
+    },
+    "build": {
+      "name": "Ground works"
+    }
+  }
+}
