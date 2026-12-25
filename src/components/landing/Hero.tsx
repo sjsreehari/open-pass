@@ -13,8 +13,8 @@ import { play } from "@/components/sound";
 import { LOGIN_RE } from "@/lib/config";
 import { clothKey, CLOTHS, coverStyle } from "@/lib/cover";
 import { cleanLogin } from "@/lib/lookup";
-import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import spec from "@/lib/photo-hero.json";
+import { TripTicket } from "./TripTicket";
 
 /** When the hand stamp touches the page in hero.mp4, in seconds. */
 const HITS = [2.44, 2.9];
@@ -116,9 +116,9 @@ export function Hero() {
           </div>
           <p id="hero-error" role="alert" className="mt-2 min-h-6 text-[15px] text-[#b42318]">{error}</p>
         </form>
+        <TripTicket login={LOGIN_RE.test(login) ? login : ""} />
         <p className="hero-links">
           <Link href="/@demo" className="link">See a sample</Link>
-          <Link href="/travel-back" className="link">{`Travel Back ${TRAVEL_YEAR}`}</Link>
           <a href={REPO_URL} className="link">GitHub</a>
         </p>
       </div>

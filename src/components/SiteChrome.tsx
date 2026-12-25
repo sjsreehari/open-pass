@@ -28,7 +28,7 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
       <nav className={`flex items-center gap-3 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold sm:gap-7 ${light ? "text-white/80" : "text-ink-soft"}`}>
         <Link href="/how-it-works" className={`hidden lg:inline ${hover}`}>How it works</Link>
         <Link href="/readme-badges" className={hover}><span className="hidden sm:inline">README badges</span><span className="sm:hidden">Badges</span></Link>
-        <Link href="/travel-back" className={`max-[350px]:hidden ${hover}`}>Travel Back</Link>
+        <Link href="/travel-back" className={`nav-tagged max-[350px]:hidden ${hover}`}>Travel Back<span className="nav-tag">Wrapped</span></Link>
         <Link href="/studio" className={`hidden lg:inline ${hover}`}>For maintainers</Link>
         <Link href="/verify" className={`hidden sm:inline ${hover}`}>Verify</Link>
         <a href={REPO_URL} aria-label={`${BRAND} on GitHub`} title="Source code on GitHub" className={`-mx-1 grid size-8 place-items-center ${sound ? "max-sm:hidden" : "max-[375px]:hidden"} ${hover}`}>

@@ -335,6 +335,22 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .field.is-light > span { color: #7a3fe0; }
 .field.is-light input { color: var(--ink); }
 .field.is-light input::placeholder { color: #66707b; }
+/* a boarding pass under the username box: the way to someone's year */
+.ticket { display: flex; max-width: 30rem; margin: 4px 0 26px; filter: drop-shadow(0 12px 14px rgba(17, 19, 74, 0.24)); }
+.ticket-main, .ticket-stub { --hole: 8px; min-height: 76px; }
+.ticket-main { flex: 1; min-width: 0; display: grid; align-content: center; gap: 3px; padding: 12px 18px; border-radius: 14px 0 0 14px; background: #11134a; color: #fff; --cut: radial-gradient(circle var(--hole) at 100% 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--hole) at 100% 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat; -webkit-mask: var(--cut); mask: var(--cut); }
+.ticket-main strong { font-size: 18px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+.ticket-main > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; color: #cfd3f5; }
+.ticket-stub { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 20px 12px 22px; border-radius: 0 14px 14px 0; background: #ffc21a; color: #1d1300; font-weight: 800; transform-origin: 0 100%; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.3); animation: ticket-nudge 5s ease-in-out 2.5s infinite; --cut: radial-gradient(circle var(--hole) at 0 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--hole) at 0 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat; -webkit-mask: var(--cut); mask: var(--cut); }
+.ticket-stub::before { content: ""; position: absolute; inset: 14px auto 14px 0; border-left: 3px dotted rgba(29, 19, 0, 0.42); }
+.ticket-stub svg { width: 22px; height: 18px; }
+.ticket:hover .ticket-stub, .ticket:focus-visible .ticket-stub { transform: translateX(6px) rotate(3deg); animation-play-state: paused; }
+.ticket.is-torn .ticket-stub { animation: ticket-tear 0.6s cubic-bezier(0.5, 0, 0.8, 0.5) forwards; }
+@keyframes ticket-nudge { 0%, 88%, 100% { translate: 0 0; rotate: 0deg; } 92% { translate: 5px 0; rotate: 2.4deg; } 96% { translate: 1px 0; } }
+@keyframes ticket-tear { 25% { translate: 14px 2px; rotate: 8deg; } to { translate: 90px 150px; rotate: 40deg; opacity: 0; } }
+/* the tag sits above its link, so the menu stays as wide as it was */
+.nav-tagged { position: relative; }
+.nav-tag { position: absolute; right: -10px; bottom: 100%; margin-bottom: -3px; padding: 2px 6px; border-radius: 6px; background: #ffc21a; color: #1d1300; font-size: 11px; font-weight: 800; line-height: 1.2; rotate: 3deg; }
 .hero-links { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 4px; font-family: var(--font-mono); font-size: 14px; color: var(--ink); }
 .hero-photo .photo > img, .shelf-book .photo { animation: arrive 0.6s ease-out; }
 @keyframes arrive { from { opacity: 0; } }

@@ -58,7 +58,7 @@ export default function Home() {
             </div>
             <div>
               <h2 className={h2}>{`Travel Back ${TRAVEL_YEAR}`}</h2>
-              <p className={`${lead} mb-8`}>Your year in open source as a trip, with every project a stop and pictures to post all the way.</p>
+              <p className={`${lead} mb-8`}>Your GitHub Wrapped, as a trip. Every project that merged your code is a stop, with pictures to post all the way.</p>
               <div className="story-row">
                 {STORIES.map(([piece, name]) => <img key={piece} src={`/art/story-${piece}.webp`} alt={`Travel Back story with ${name}`} width={480} height={853} loading="lazy" />)}
               </div>
