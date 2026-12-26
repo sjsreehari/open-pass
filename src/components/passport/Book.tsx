@@ -5,6 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { play } from "@/components/sound";
 
 const Go = createContext<(page: number) => void>(() => {});
+const At = createContext(0);
+/** The page the book is open at. */
+export const useOpenPage = () => useContext(At);
 
 /** A line in the contents that opens the book at a page. */
 export function OpenAt({ page, className, children }: { page: number; className?: string; children: ReactNode }) {
@@ -26,8 +29,8 @@ export type BookPage = { label: string; cover?: boolean; node: ReactNode };
 // Where each book was left open, so coming back from a stamp's page doesn't lose your place
 const places = new Map<string, number>();
 
-/** `art`: stamps and visas for the pages that fly past in the opening. */
-export function Book({ id, pages, start = 0, art }: { id: string; pages: BookPage[]; start?: number; art?: string[] }) {
+/** `art`: stamps and visas for the pages that fly past in the opening. `tray`: sits under the book and can turn its pages with `OpenAt`. */
+export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: BookPage[]; start?: number; art?: string[]; tray?: ReactNode }) {
   const last = pages.length - 1;
   // `from` is the page we are turning away from; it stays mounted while it moves.
   // `seen` pages have already played their ink, so turning back to them is quiet.
@@ -206,6 +209,7 @@ export function Book({ id, pages, start = 0, art }: { id: string; pages: BookPag
             )}
           </div>
         </div>
+        <At value={page}>{tray}</At>
         <div className="mt-6 flex items-center justify-center gap-4">
           <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label="Previous page">
             <Arrow d="M14.5 5.5L8 12l6.5 6.5" />

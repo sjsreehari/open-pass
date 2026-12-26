@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 /* eslint-disable @next/next/no-img-element -- generated badge SVGs */
 import { KindGlyph } from "@/components/KindGlyph";
+import { BadgeTray } from "@/components/passport/BadgePage";
 import { Book } from "@/components/passport/Book";
 import { FirstStamp } from "@/components/passport/FirstStamp";
 import { MakeYoursLink } from "@/components/passport/MakeYours";
@@ -16,6 +17,7 @@ import { Notice, Shell } from "@/components/SiteChrome";
 import { UsernameForm } from "@/components/UsernameForm";
 import type { Badge } from "@/lib/badge/achievements";
 import { careerBadges } from "@/lib/badge/badges";
+import { badgeSrc } from "@/lib/badge/shelf";
 import { appUrl, ART, isValidLogin } from "@/lib/config";
 import { isDemo } from "@/lib/demo";
 import { opened } from "@/lib/community";
@@ -97,7 +99,7 @@ export default async function PassportPage({ params }: Props) {
         {/* the passport itself comes first, on the same desk as the home page */}
         <div className="tabletop">
           <div className="overflow-x-clip px-4 pb-4">
-            <Book id={login} pages={buildPages(p, designs, year)} start={2} art={art} />
+            <Book id={login} pages={buildPages(p, designs, earned, year)} start={2} art={art} tray={earned.length > 0 && <BadgeTray login={login} badges={earned} />} />
           </div>
           <div className="mx-auto max-w-3xl px-4 text-center sm:px-8">
             <p className="display text-[clamp(1.9rem,3.4vw,2.7rem)] leading-tight">{name ?? `@${login}`}</p>
@@ -131,7 +133,7 @@ export default async function PassportPage({ params }: Props) {
               {earned.map((b) => (
                 <li key={b.kind} className="flex flex-col items-center text-center">
                   <Link href={`/@${login}/badges?badge=${b.kind}`} className="block transition hover:-translate-y-1" aria-label={`${upper(b.sentence)}. Open this badge`}>
-                    <img src={`/badge/${login}/${b.kind}.svg?size=360&${ART}`} alt={upper(b.sentence)} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)]" />
+                    <img src={badgeSrc(login, b)} alt={upper(b.sentence)} width={180} height={180} loading="lazy" className="h-auto w-[min(180px,40vw)]" />
                   </Link>
                   <p className="mt-2 font-bold">{b.title}</p>
                   <p className={`text-sm text-ink-soft ${b.crew ? "" : "capitalize"}`}>{b.crew?.rank ?? b.level}</p>

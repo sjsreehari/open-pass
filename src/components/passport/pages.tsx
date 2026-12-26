@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { KindGlyph } from "@/components/KindGlyph";
 import { Shared } from "@/components/Shared";
+import type { Badge } from "@/lib/badge/achievements";
+import { appUrl } from "@/lib/config";
 import { coverStyle } from "@/lib/cover";
 import type { Design } from "@/lib/design/schema";
 import { mrzLines, passportNumber } from "@/lib/mrz";
@@ -11,6 +13,7 @@ import { rosette } from "@/lib/stamp/crest";
 import type { Activity } from "@/lib/travel/ring";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { KIND_INFO, LEVELS } from "@/lib/work";
+import { BadgePage } from "./BadgePage";
 import { OpenAt, type BookPage } from "./Book";
 import { FIRST_STEPS } from "./FirstStamp";
 
@@ -30,13 +33,14 @@ const wait = (s: number) => ({ "--d": `${s.toFixed(2)}s` }) as CSSProperties;
 
 type Entry = { visa: Visa; design: Design };
 
-function Endpaper({ login, children }: { login: string; children?: ReactNode }) {
+function Endpaper({ login, badges, children }: { login: string; badges?: ReactNode; children?: ReactNode }) {
   const { cloth, deep, foil } = coverStyle(login);
   return (
     <div className="absolute inset-0" style={{ background: `linear-gradient(150deg, ${cloth}, ${deep})` }}>
       <svg viewBox="0 0 710 1000" className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
         <path d={rosette(`${login}-end`, 355, 500, 640, 13)} fill="none" stroke={foil[3]} strokeWidth="1" opacity=".16" />
       </svg>
+      {badges}
       {children && (
         <div className="absolute inset-0 grid place-items-center p-[13cqw] text-center text-[4.4cqw] leading-[1.4] text-balance" style={{ color: foil[3] }}>
           {children}
@@ -253,16 +257,19 @@ function FurtherEntries({ login, entries }: { login: string; entries: Entry[] })
   );
 }
 
-/** `year` is only needed for a passport without visas. */
-export function buildPages(p: Passport, designs: Map<string, Design>, year: Activity | null = null): BookPage[] {
-  const { login } = p.profile;
-  const { cloth, deep } = coverStyle(login);
+/** `badges` are the earned ones. `year` is only needed for a passport without visas. */
+export function buildPages(p: Passport, designs: Map<string, Design>, badges: Badge[] = [], year: Activity | null = null): BookPage[] {
+  const { login, name } = p.profile;
+  const { cloth, deep, foil } = coverStyle(login);
   const all = p.visas.map((visa) => ({ visa, design: designs.get(visa.repo)! }));
   const full = all.slice(0, FULL_SPREADS), rest = all.slice(FULL_SPREADS);
   const firstVisa = 5;
+  const pledge = all.length ? "The projects named in this book read the holder's work, accepted it, and stamped it themselves." : "This book fills itself. Every project that accepts the holder's work adds a page.";
   const pages: BookPage[] = [
     { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" style={{ background: cloth }} /> },
-    { label: "Holder", node: <Endpaper login={login}>{all.length ? "The projects named in this book read the holder's work, accepted it, and stamped it themselves." : "This book fills itself. Every project that accepts the holder's work adds a page."}</Endpaper> },
+    badges.length
+      ? { label: "Badges", node: <Endpaper login={login} badges={<BadgePage login={login} first={name ? name.split(" ")[0] : `@${login}`} base={appUrl()} badges={badges} foil={foil} />} /> }
+      : { label: "Holder", node: <Endpaper login={login}>{pledge}</Endpaper> },
     { label: "Holder", node: <Identity p={p} year={year} /> },
     { label: "Visas", node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },
     { label: "Record of work", node: <RecordOfWork p={p} ink={cloth} /> },
@@ -297,7 +304,8 @@ export function buildPages(p: Passport, designs: Map<string, Design>, year: Acti
     });
   }
   pages.push(
-    { label: "Last page", node: <Endpaper login={login} /> },
+    // with badges inside the front cover, the words that were there close the book
+    { label: "Last page", node: <Endpaper login={login}>{badges.length > 0 && pledge}</Endpaper> },
     { label: "Back cover", cover: true, node: <div className="size-full" style={{ background: `linear-gradient(200deg, ${cloth}, ${deep})` }} /> },
   );
   return pages;

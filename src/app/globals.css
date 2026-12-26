@@ -233,6 +233,11 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
   .face[data-fresh="page"] .sheen::after { animation: sheen 1.15s cubic-bezier(0.45, 0.05, 0.35, 1) var(--d, 0s) both; }
 }
 
+/* Badges pinned inside the front cover */
+.medal { filter: drop-shadow(0 1cqw 1.6cqw rgba(0, 0, 0, 0.45)); transition: translate 0.2s; }
+@media (hover: hover) { .medal:hover { translate: 0 -1.2cqw; } }
+.intro ~ * .book[data-opening] .strike { animation-play-state: paused; }
+
 /* A page darkens as it bends away from the light */
 @keyframes bend-on { 50% { opacity: 1; } }
 @keyframes bend-back { 50% { opacity: 1; } }
