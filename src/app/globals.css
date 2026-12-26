@@ -287,6 +287,14 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
 .page-btn:hover:not(:disabled) { box-shadow: 0 0 0 1.5px var(--cover); }
 .page-btn:active:not(:disabled) { transform: scale(0.95); }
 .page-btn:disabled { opacity: 0.35; cursor: default; }
+/* Until the first page is turned, the way on asks to be used: the arrow leans forward and the corner lifts */
+.page-btn.is-next { background: #ffc21a; box-shadow: none; }
+@keyframes nudge { 0%, 24%, 100% { translate: 0; } 8% { translate: 7px 0; } 16% { translate: -1px 0; } }
+@keyframes corner-peek { 0%, 62%, 100% { opacity: 0; width: 5%; } 18%, 44% { opacity: 1; width: 11%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .page-btn[data-nudge] { animation: nudge 3.4s ease-in-out 3s 4; }
+  .intro ~ * .page-btn[data-nudge] { animation-play-state: paused; }
+}
 
 /* Turning pages by hand: grab anywhere on an open spread, or tap a page's outer edge */
 @media (min-width: 768px) {
@@ -301,6 +309,7 @@ span.sheen { position: absolute; pointer-events: none; opacity: 0.55; }
   .book-corner.is-right { right: 0; border-radius: 0 0 14px 0; background: linear-gradient(315deg, #e9ebf4 0 46%, rgba(14, 16, 48, 0.28) 49.5%, #fdfdff 50.5%, #dfe2ee 100%); }
   .book-corner.is-left { left: 0; border-radius: 0 0 0 14px; background: linear-gradient(45deg, #e9ebf4 0 46%, rgba(14, 16, 48, 0.28) 49.5%, #fdfdff 50.5%, #dfe2ee 100%); }
   .book[data-open]:hover > .book-corner { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) { .book[data-opening]:not(:hover) > .book-corner.is-right { animation: corner-peek 3.4s ease-in-out 3s 4; } }
   .book[data-dragging] > .book-corner { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .book-corner { transition: none; } }

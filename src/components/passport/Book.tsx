@@ -24,7 +24,8 @@ const onePage = () => window.matchMedia("(max-width: 767px)").matches;
 const spreadOf = (p: number) => (p + 1) >> 1;
 const facing = (p: number) => [spreadOf(p) * 2 - 1, spreadOf(p) * 2];
 
-export type BookPage = { label: string; cover?: boolean; node: ReactNode };
+/** `lead` is said between the arrows instead of the label, and opens the book at the page it talks about. */
+export type BookPage = { label: string; cover?: boolean; node: ReactNode; lead?: { page: number; text: string } };
 
 // Where each book was left open, so coming back from a stamp's page doesn't lose your place
 const places = new Map<string, number>();
@@ -159,6 +160,7 @@ export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: B
   const fresh = (p: number) => (!visible(p) || seen.includes(p) ? undefined : p === page ? "page" : "spread");
   const was = spreadOf(from);
   const turning = (i: number) => (i >= Math.min(was, spread) && i < Math.max(was, spread) ? (spread > was ? "on" : "back") : undefined);
+  const lead = closed ? undefined : pages[page].lead;
   const labels = closed ? [pages[page].label] : [pages[spread * 2 - 1].label, pages[spread * 2].label];
 
   return (
@@ -214,11 +216,14 @@ export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: B
           <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label="Previous page">
             <Arrow d="M14.5 5.5L8 12l6.5 6.5" />
           </button>
-          <p className="w-56 truncate text-center text-[15px] font-semibold" aria-live="polite">
-            <span className="md:hidden">{pages[page].label}</span>
-            <span className="hidden md:inline">{[...new Set(labels)].join(" and ").toString()}</span>
-          </p>
-          <button type="button" className="page-btn" onClick={() => step(1)} disabled={spread === total} aria-label="Next page">
+          <div className="w-56 text-center text-[15px] font-semibold">
+            <p className={lead ? "sr-only" : "truncate"} aria-live="polite">
+              <span className="md:hidden">{pages[page].label}</span>
+              <span className="hidden md:inline">{[...new Set(labels)].join(" and ").toString()}</span>
+            </p>
+            {lead && <button type="button" onClick={() => go(lead.page)} className="w-full cursor-pointer py-2 leading-tight underline decoration-[#ffc21a] decoration-2 underline-offset-[6px]">{lead.text}</button>}
+          </div>
+          <button type="button" className={`page-btn ${lead ? "is-next" : ""}`} data-nudge={(lead && opening) || undefined} onClick={() => step(1)} disabled={spread === total} aria-label="Next page">
             <Arrow d="M9.5 5.5L16 12l-6.5 6.5" />
           </button>
         </div>

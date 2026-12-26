@@ -265,14 +265,18 @@ export function buildPages(p: Passport, designs: Map<string, Design>, badges: Ba
   const full = all.slice(0, FULL_SPREADS), rest = all.slice(FULL_SPREADS);
   const firstVisa = 5;
   const pledge = all.length ? "The projects named in this book read the holder's work, accepted it, and stamped it themselves." : "This book fills itself. Every project that accepts the holder's work adds a page.";
+  // most people stop at the first pages, so those say what comes after them
+  const inside = tally(p, null).slice(1).map(([n, l]) => `${compact(n)} ${l}`).join(" and ");
+  const lead = { page: 3, text: inside ? `See ${inside}` : "How to get a first visa" };
+  const next = full.length ? { page: firstVisa, text: "Open the first visa" } : undefined;
   const pages: BookPage[] = [
     { label: "Cover", cover: true, node: <img src={`/cover/${login}.svg`} alt={`Passport cover of @${login}`} className="size-full object-cover" style={{ background: cloth }} /> },
     badges.length
-      ? { label: "Badges", node: <Endpaper login={login} badges={<BadgePage login={login} first={name ? name.split(" ")[0] : `@${login}`} base={appUrl()} badges={badges} foil={foil} />} /> }
-      : { label: "Holder", node: <Endpaper login={login}>{pledge}</Endpaper> },
-    { label: "Holder", node: <Identity p={p} year={year} /> },
-    { label: "Visas", node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },
-    { label: "Record of work", node: <RecordOfWork p={p} ink={cloth} /> },
+      ? { label: "Badges", lead, node: <Endpaper login={login} badges={<BadgePage login={login} first={name ? name.split(" ")[0] : `@${login}`} base={appUrl()} badges={badges} foil={foil} />} /> }
+      : { label: "Holder", lead, node: <Endpaper login={login}>{pledge}</Endpaper> },
+    { label: "Holder", lead, node: <Identity p={p} year={year} /> },
+    { label: "Visas", lead: next, node: <Contents total={all.length} entries={full} firstVisa={firstVisa} restPage={firstVisa + full.length * 2} /> },
+    { label: "Record of work", lead: next, node: <RecordOfWork p={p} ink={cloth} /> },
   ];
   for (const e of full) {
     pages.push(
