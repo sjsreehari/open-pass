@@ -7,6 +7,7 @@ import { Notice, Shell } from "@/components/SiteChrome";
 import { METALS } from "@/lib/badge/achievements";
 import { careerBadges, projectBadges } from "@/lib/badge/badges";
 import { FOR, RANKS, type Rank } from "@/lib/badge/ranks";
+import { badgeTitle, careerPage } from "@/lib/badge/shelf";
 import { appUrl, isValidLogin } from "@/lib/config";
 import { isDemo } from "@/lib/demo";
 import { loadPassport } from "@/lib/documents";
@@ -70,10 +71,10 @@ export default async function BadgesPage({ params, searchParams }: Props) {
       id: b.kind,
       src: `/badge/${login}/${b.kind}`,
       share: `/share/${login}/career/${b.kind}`,
-      page: `/@${login}/badges?badge=${b.kind}`,
+      page: careerPage(login, b.kind),
       group: b.crew ? "Open Pass crew" : "Across every project",
       tag: b.crew?.rank,
-      title: b.crew ? b.sentence : b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title,
+      title: badgeTitle(b),
       about: b.how,
       rank: (METALS.indexOf(b.level) + 2) as Rank,
       earned: b.earned,

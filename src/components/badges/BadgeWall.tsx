@@ -7,6 +7,7 @@ import { Lean } from "@/components/motion";
 import { ShareSheet } from "@/components/ShareSheet";
 import { ART } from "@/lib/config";
 import { RANK_LIST, RANKS, type Rank } from "@/lib/badge/ranks";
+import { readmeTag } from "@/lib/badge/shelf";
 
 export type WallBadge = {
   id: string;
@@ -32,7 +33,6 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
   const [readme, setReadme] = useState<string[]>([]);
   const b = badges.find((x) => x.id === id) ?? badges[0];
   const groups = [...new Set(badges.map((x) => x.group))];
-  const code = (x: WallBadge) => `<a href="${base}${x.page}"><img src="${base}${x.src}.svg" alt="${x.title}" width="180"></a>`;
   const row = readme.map((k) => badges.find((x) => x.id === k)!);
   const inRow = readme.includes(b.id);
 
@@ -73,7 +73,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
                 <div className="mt-3 flex flex-wrap gap-1">{row.map((x) => <img key={x.id} src={`${x.src}.svg?${ART}`} alt={x.title} className="w-[104px]" />)}</div>
               </div>
             )}
-            <CopyField value={(row.length ? row : [b]).map(code).join("\n")} label="Copy" />
+            <CopyField value={(row.length ? row : [b]).map((x) => readmeTag(base, x)).join("\n")} label="Copy" />
             <p className="text-sm leading-relaxed text-ink-soft">Paste this in any README. A click takes the reader to the proof, and the metal upgrades itself.</p>
           </div>
         ) : (
