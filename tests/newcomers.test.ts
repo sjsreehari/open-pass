@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { GET } from "@/app/api/badges/[login]/route";
 import { achievements } from "@/lib/badge/achievements";
+import { badgeTitle } from "@/lib/badge/shelf";
+import { careerPoster } from "@/lib/poster";
 import { tally, type Passport } from "@/lib/passport";
 import { pull } from "./people";
 
@@ -33,6 +35,34 @@ describe("the badges someone is offered", () => {
   it("are none at all before the first merge", () => expect(earned([])).toEqual([]));
   it("leave out years until the first one is over", () => expect(earned([pull()])).toEqual(["merged", "projects"]));
   it("can start with a review", () => expect(earned([], { ...none, reviews: 1 })).toEqual(["reviews"]));
+
+  it("labels project and landmark badges when the merge history is partial", () => {
+    const recent = [
+      pull({ repo: "acme/rocket", stars: 1200 }),
+      pull({ repo: "tools/planet", owner: "tools", stars: 900, number: 2 }),
+    ];
+    const badges = achievements(recent, none, { total: 850, since: "2018-01-01T00:00:00Z", partial: true });
+    const projects = badges.find((b) => b.kind === "projects")!;
+    const landmark = badges.find((b) => b.kind === "landmark")!;
+
+    expect(projects.title).toBe("Projects (latest 2)");
+    expect(projects.short).toBe("Latest 2");
+    expect(projects.how).toContain("newest 2 merged pull requests");
+    expect(badgeTitle(projects)).toContain("latest 2");
+    expect(careerPoster("sam", projects).words).toContain("among latest 2 merged PRs");
+    expect(landmark.title).toBe("Landmark (latest 2)");
+    expect(landmark.short).toBe("Latest 2");
+    expect(landmark.how).toContain("newest 2 merged pull requests");
+    expect(badgeTitle(landmark)).toContain("latest 2");
+    expect(careerPoster("sam", landmark).words).toContain("among latest 2 merged PRs");
+  });
+
+  it("keeps complete project badges unqualified", () => {
+    const projects = achievements([pull()], none, { total: 1, since: null, partial: false })
+      .find((b) => b.kind === "projects")!;
+    expect(projects.title).toBe("Projects");
+    expect(projects.short).toBe("Projects");
+  });
 
   const ask = (login: string) => GET(new Request("http://localhost/"), { params: Promise.resolve({ login }) });
   it("are listed for the badge maker", async () => {

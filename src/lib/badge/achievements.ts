@@ -89,12 +89,15 @@ function make(
 
 const SHORT: Record<TotalKind, string> = { merged: "Merged", projects: "Projects", top: "Top rank", issues: "Resolved", reviews: "Reviewer", landmark: "Landmark", years: "Years" };
 
-export function achievements(pulls: MergedPull[], stats: AchievementStats, whole?: { total: number; since: string | null }, now = new Date()): Badge[] {
+export function achievements(pulls: MergedPull[], stats: AchievementStats, whole?: { total: number; since: string | null; partial?: boolean }, now = new Date()): Badge[] {
   const counted = pulls.filter(countsTowardPassport);
   const stamps = buildVisas(pulls);
   // for prolific people the list is only the newest part, so their totals come from GitHub's own count
   const merged = whole?.total ?? counted.length;
   const projects = stamps.length;
+  const partial = whole?.partial === true;
+  const recent = pulls.length ? `newest ${pulls.length} merged pull requests` : "recent merged pull requests available";
+  const recentRibbon = pulls.length ? `Latest ${pulls.length}` : "Recent only";
   const biggest = stamps.reduce<{ stars: number; repo: string } | null>((m, s) => (!m || s.stars > m.stars ? { stars: s.stars, repo: s.repo } : m), null);
   const first = whole?.since ?? counted.reduce<string | null>((m, p) => (!m || p.mergedAt < m ? p.mergedAt : m), null);
   const years = first ? Math.floor((now.getTime() - new Date(first).getTime()) / (365.25 * 864e5)) : 0;
@@ -106,11 +109,21 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
       (n) => ({ value: k(n), label: plural(n, "PR merged", "PRs merged"), sentence: `${n} ${plural(n, "pull request", "pull requests")} merged into open source` }),
       (t) => `${t} ${plural(t, "merged PR", "merged PRs")}`,
     ),
-    make(
-      "projects", "Projects", "Get merged into different open source projects.", projects, STEPS.projects,
-      (n) => ({ value: k(n), label: plural(n, "project", "projects"), sentence: `contributed to ${n} open source ${plural(n, "project", "projects")}` }),
-      (t) => `${t} ${plural(t, "project", "projects")}`,
-    ),
+    (() => {
+      const badge = make(
+        "projects", partial ? `Projects (${recentRibbon.toLowerCase()})` : "Projects",
+        partial ? `This count covers the ${recent} only. Older merges may include additional projects.` : "Get merged into different open source projects.",
+        projects, STEPS.projects,
+        (n) => ({
+          value: k(n),
+          label: plural(n, "project", "projects"),
+          sentence: `contributed to ${n} open source ${plural(n, "project", "projects")}${partial ? ` among the ${recent}` : ""}`,
+        }),
+        (t) => `${t} ${plural(t, "project", "projects")}`,
+      );
+      if (partial) badge.short = recentRibbon;
+      return badge;
+    })(),
     make(
       "top", "Top contributor", "Rank among a project's top contributors (projects with 50+ stars).", stats.topRank?.rank ?? 0, STEPS.top,
       (n) => ({
@@ -131,15 +144,25 @@ export function achievements(pulls: MergedPull[], stats: AchievementStats, whole
       (n) => ({ value: k(n), label: plural(n, "PR reviewed", "PRs reviewed"), sentence: `reviewed ${n} open source ${plural(n, "pull request", "pull requests")}` }),
       (t) => `${t} ${plural(t, "review", "reviews")}`,
     ),
-    make(
-      "landmark", "Landmark", "Get merged into a well-known project. The bigger it is, the better the metal.", biggest?.stars ?? 0, STEPS.landmark,
-      (n) => ({
-        value: `${k(n)} stars`,
-        label: biggest ? repoName(biggest.repo) : "project",
-        sentence: biggest ? `my code is in ${biggest.repo} (${k(n)} stars)` : "landmark project",
-      }),
-      (t) => `a ${k(t)}-star project`,
-    ),
+    (() => {
+      const badge = make(
+        "landmark", partial ? `Landmark (${recentRibbon.toLowerCase()})` : "Landmark",
+        partial
+          ? `This badge compares only projects in the ${recent}. An older merge may reveal a larger project.`
+          : "Get merged into a well-known project. The bigger it is, the better the metal.",
+        biggest?.stars ?? 0, STEPS.landmark,
+        (n) => ({
+          value: `${k(n)} stars`,
+          label: biggest ? repoName(biggest.repo) : "project",
+          sentence: biggest
+            ? `my code is in ${biggest.repo} (${k(n)} stars)${partial ? ` among the ${recent}` : ""}`
+            : "landmark project",
+        }),
+        (t) => `a ${k(t)}-star project`,
+      );
+      if (partial) badge.short = recentRibbon;
+      return badge;
+    })(),
     make(
       "years", "Years in open source", "Keep contributing over the years, counted from your first merge.", years, STEPS.years,
       (n) => ({

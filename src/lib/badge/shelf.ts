@@ -25,7 +25,10 @@ export function shelf<T>(badges: T[]): { rows: T[][]; width: number } {
 export const badgeSrc = (login: string, b: Badge) => `/badge/${login}/${b.kind}.svg?size=360&${ART}`;
 
 /** The badge said in a few words: "60 PRs merged". */
-export const badgeTitle = (b: Badge) => (b.crew ? b.sentence : b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title);
+export const badgeTitle = (b: Badge) => {
+  const title = b.crew ? b.sentence : b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title;
+  return b.earned && (b.short.startsWith("Latest ") || b.short === "Recent only") ? `${title} (${b.short.toLowerCase()})` : title;
+};
 
 /** One badge in a README. `page` is where a click lands. */
 export const readmeTag = (base: string, { page, src, title }: { page: string; src: string; title: string }) => `<a href="${base}${page}"><img src="${base}${src}.svg" alt="${title}" width="180"></a>`;

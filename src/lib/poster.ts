@@ -240,7 +240,10 @@ const CAREER: Record<TotalKind, (b: Badge, one: boolean) => string[]> = {
 export const careerPoster = (login: string, b: Badge): Poster => {
   if (isWings(b)) return { is: "wings", login, wings: wingsInput(login, b.crew), words: [b.crew.rank, "of Open Pass,", ...(b.crew.number ? [b.line] : ["the open source passport"])] };
   const total = b as Badge & { kind: TotalKind }, n = b.value.split(" ")[0];
-  return { is: "medal", login, seal: careerSeal(login, total), n, words: CAREER[total.kind](b, n === "1"), sample: isDemo(login) };
+  const words = CAREER[total.kind](b, n === "1");
+  if (b.short.startsWith("Latest ")) words.push(`among ${b.short.toLowerCase()} merged PRs`);
+  else if (b.short === "Recent only") words.push("among recent merged PRs");
+  return { is: "medal", login, seal: careerSeal(login, total), n, words, sample: isDemo(login) };
 };
 
 export const stampPoster = (s: StampInput & { login: string }): Poster => ({ is: "stamp", login: s.login, stamp: s, ...split(FOR[s.kind](s.count), `in ${s.repo.split("/")[1]}`), sample: s.sample });
