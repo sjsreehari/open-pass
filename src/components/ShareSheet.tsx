@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ART } from "@/lib/config";
 import { FORMATS, type Format } from "@/lib/formats";
+import { useT } from "@/components/Words";
+import { msg } from "@/lib/lang";
 
 export type Shareable = {
   /** image route without the format: /share/ada/passport */
@@ -20,18 +22,19 @@ export type Shareable = {
 };
 
 const TABS: Format[] = ["story", "post", "linkedin", "x"];
-const FULL: Record<Format, string> = { story: "Instagram story", post: "Instagram post", linkedin: "LinkedIn", x: "X" };
+const FULL: Record<Format, string> = { story: msg("Instagram story"), post: msg("Instagram post"), linkedin: "LinkedIn", x: "X" };
 const btn = "flex w-full cursor-pointer items-center justify-center rounded-xl px-4 py-3 text-center font-semibold transition active:scale-[.99] disabled:opacity-60";
 const solid = `${btn} bg-cover text-white hover:bg-[#6930cd]`;
 const quiet = `${btn} bg-white text-ink ring-1 ring-[#ccd0e0] hover:ring-cover`;
 
 /** A button that opens every way to share one thing. */
-export function ShareSheet({ item, label = "Share", className, first }: { item: Shareable; label?: string; className?: string; first?: Format }) {
+export function ShareSheet({ item, label, className, first }: { item: Shareable; label?: string; className?: string; first?: Format }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className ?? "cursor-pointer rounded-xl bg-white px-5 py-3 font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover"}>
-        {label}
+        {label ?? t("Share")}
       </button>
       {open && <Sheet item={item} first={first} onClose={() => setOpen(false)} />}
     </>
@@ -58,6 +61,7 @@ async function toInstagram(files: File[], caption: string): Promise<"sent" | "cl
 
 /** One tap from picture to Instagram on a phone. Anywhere else it opens the sheet, which has a code to scan. */
 export function InstaButton({ item, shape, className }: { item: Shareable; shape: "story" | "post"; className: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [got, setGot] = useState<{ src: string; file: File } | null>(null);
   const src = `${item.image}/${shape}.png?${ART}`, name = `${item.name}-${shape}.png`;
@@ -75,13 +79,14 @@ export function InstaButton({ item, shape, className }: { item: Shareable; shape
   }
   return (
     <>
-      <button type="button" onClick={press} className={className}>Share to Instagram</button>
+      <button type="button" onClick={press} className={className}>{t("Share to Instagram")}</button>
       {open && <Sheet item={item} first={shape} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onClose: () => void; first?: Format }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<Format>(first);
   const [files, setFiles] = useState<Partial<Record<Format, File>>>({});
@@ -120,8 +125,8 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
   const save = useCallback(() => {
     if (!file) return;
     download(file);
-    setNote(format === "story" || format === "post" ? "Saved. Add it in Instagram from your photos." : "Saved. Attach it to your post.");
-  }, [file, format, download]);
+    setNote(format === "story" || format === "post" ? t("Saved. Add it in Instagram from your photos.") : t("Saved. Attach it to your post."));
+  }, [file, format, download, t]);
 
   // The whole set: drawn on the first press, and on phones handed over on the second,
   // because a browser only opens the share menu straight from a tap.
@@ -136,19 +141,19 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
         set = await Promise.all(item.set.map((image, i) => grab(`${image}/${format}.png?${ART}`, `${item.name.replace(/-[a-z]+$/, "")}-${format}-${i + 1}.png`)));
       } catch {
         setAll(null);
-        return setNote("Couldn't draw all of them. Try again.");
+        return setNote(t("Couldn't draw all of them. Try again."));
       }
       setAll(set);
-      if (canSend(set)) return setNote("Ready. Tap again to share them.");
+      if (canSend(set)) return setNote(t("Ready. Tap again to share them."));
     } else if (canSend(set)) {
       const end = await toInstagram(set, caption);
-      if (end !== "failed") return setNote(end === "sent" ? "Caption copied, paste it in." : "");
+      if (end !== "failed") return setNote(end === "sent" ? t("Caption copied, paste it in.") : "");
     }
     for (const f of set) {
       download(f);
       await new Promise((r) => setTimeout(r, 350)); // browsers drop downloads that start together
     }
-    setNote(`Saved. In Instagram, pick them in order${format === "post" ? " as one post" : ""}.`);
+    setNote(t(format === "post" ? "Saved. In Instagram, pick them in order as one post." : "Saved. In Instagram, pick them in order."));
   }
 
   async function send() {
@@ -156,7 +161,7 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
     if (instagram) {
       const end = await toInstagram([file], caption);
       if (end === "failed") save();
-      return setNote(end === "sent" ? "Caption copied, paste it in." : "");
+      return setNote(end === "sent" ? t("Caption copied, paste it in.") : "");
     }
     try {
       await navigator.share({ files: [file], text: caption });
@@ -166,7 +171,7 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
   }
   async function copy(value: string, what: string) {
     await navigator.clipboard.writeText(value);
-    setNote(`${what} copied.`);
+    setNote(t("{what} copied.", { what }));
   }
 
   // A computer can't hand a picture to Instagram, but it can hand it to a phone
@@ -191,64 +196,64 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
       onClose={onClose}
       onKeyDown={(e) => e.stopPropagation()}
       onClick={(e) => e.target === dialog.current && onClose()}
-      aria-label="Share"
+      aria-label={t("Share")}
       className="share-sheet m-auto w-[min(880px,calc(100vw-24px))] rounded-[22px] bg-paper p-0 text-ink"
     >
       <div className="grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="h-[min(42dvh,560px)] bg-[#0d1030] p-5 md:h-[min(78dvh,600px)]">
           <div className="grid size-full place-items-center [container-type:size]">
           {failed ? (
-            <p className="max-w-60 text-center text-white/80">We couldn&apos;t draw this picture. Close this and try again.</p>
+            <p className="max-w-60 text-center text-white/80">{t("We couldn't draw this picture. Close this and try again.")}</p>
           ) : (
             <div className="relative" style={{ aspectRatio: `${w}/${h}`, width: `min(100cqw, ${(100 * w) / h}cqh)` }}>
               <div className={`absolute inset-0 rounded-lg bg-white/8 ${file ? "" : "animate-pulse"}`} />
-              <img key={src} src={src} alt={`${FULL[format]} picture`} className="relative size-full rounded-lg object-contain shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]" />
+              <img key={src} src={src} alt={t("{where} picture", { where: t(FULL[format]) })} className="relative size-full rounded-lg object-contain shadow-[0_20px_50px_-15px_rgba(0,0,0,.7)]" />
             </div>
           )}
           </div>
         </div>
         <div className="flex flex-col p-5 sm:p-7">
           <div className="flex items-center justify-between">
-            <h2 className="text-3xl">Share it</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white">
+            <h2 className="text-3xl">{t("Share it")}</h2>
+            <button type="button" onClick={onClose} aria-label={t("Close")} className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white">
               <svg viewBox="0 0 24 24" className="size-5" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
             </button>
           </div>
-          <div role="group" aria-label="Where" className="mt-4 grid grid-cols-2 gap-1.5">
-            {TABS.map((t) => (
-              <button key={t} type="button" aria-pressed={t === format} onClick={() => { setFormat(t); setNote(""); setFailed(false); setAll(null); }} className={`cursor-pointer rounded-xl px-3 py-2.5 text-[15px] font-semibold transition ${t === format ? "bg-cover text-white" : "bg-white ring-1 ring-line hover:ring-cover"}`}>
-                {FULL[t]}
+          <div role="group" aria-label={t("Where")} className="mt-4 grid grid-cols-2 gap-1.5">
+            {TABS.map((tab) => (
+              <button key={tab} type="button" aria-pressed={tab === format} onClick={() => { setFormat(tab); setNote(""); setFailed(false); setAll(null); }} className={`cursor-pointer rounded-xl px-3 py-2.5 text-[15px] font-semibold transition ${tab === format ? "bg-cover text-white" : "bg-white ring-1 ring-line hover:ring-cover"}`}>
+                {t(FULL[tab])}
               </button>
             ))}
           </div>
           <div className="mt-5 space-y-2.5">
-            {sendable && <button type="button" onClick={send} className={solid}>{instagram ? "Share to Instagram" : "Share picture"}</button>}
-            <button type="button" onClick={save} disabled={!file} className={sendable ? quiet : solid}>{file ? "Download picture" : failed ? "Not available" : "Drawing it…"}</button>
+            {sendable && <button type="button" onClick={send} className={solid}>{instagram ? t("Share to Instagram") : t("Share picture")}</button>}
+            <button type="button" onClick={save} disabled={!file} className={sendable ? quiet : solid}>{file ? t("Download picture") : failed ? t("Not available") : t("Drawing it…")}</button>
             {instagram && item.set && (
               <button type="button" onClick={everything} disabled={all === "busy"} className={quiet}>
-                {all === "busy" ? "Drawing them…" : all && touch ? `Share all ${item.set.length}` : format === "post" ? `Get all ${item.set.length} as one post` : `Get all ${item.set.length} stories`}
+                {all === "busy" ? t("Drawing them…") : all && touch ? t("Share all {n}", { n: item.set.length }) : format === "post" ? t("Get all {n} as one post", { n: item.set.length }) : t("Get all {n} stories", { n: item.set.length })}
               </button>
             )}
-            {format === "x" && <a href={x} target="_blank" rel="noopener noreferrer" className={quiet}>Write the post on X</a>}
-            {format === "linkedin" && <a href={li} target="_blank" rel="noopener noreferrer" className={quiet}>Post the link on LinkedIn</a>}
+            {format === "x" && <a href={x} target="_blank" rel="noopener noreferrer" className={quiet}>{t("Write the post on X")}</a>}
+            {format === "linkedin" && <a href={li} target="_blank" rel="noopener noreferrer" className={quiet}>{t("Post the link on LinkedIn")}</a>}
           </div>
           {instagram && code ? (
             <div className="mt-4 flex items-center gap-4 rounded-xl bg-white p-3 ring-1 ring-line">
-              <img src={code} alt="Code that opens this on your phone" width={84} height={84} className="size-[84px] shrink-0" />
-              <p className="text-[15px] leading-snug"><b className="block font-semibold">Post it from your phone</b><span className="text-ink-soft">Scan this with the camera, then tap Share.</span></p>
+              <img src={code} alt={t("Code that opens this on your phone")} width={84} height={84} className="size-[84px] shrink-0" />
+              <p className="text-[15px] leading-snug"><b className="block font-semibold">{t("Post it from your phone")}</b><span className="text-ink-soft">{t("Scan this with the camera, then tap Share.")}</span></p>
             </div>
           ) : (
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">
               {instagram
-                ? sendable ? "Pick Instagram in the menu that opens. The caption is copied for you." : "Save the picture, then add it in Instagram from your photos."
-                : "The link shows a preview by itself. Attach the picture if you want it bigger."}
+                ? sendable ? t("Pick Instagram in the menu that opens. The caption is copied for you.") : t("Save the picture, then add it in Instagram from your photos.")
+                : t("The link shows a preview by itself. Attach the picture if you want it bigger.")}
             </p>
           )}
           <div className="mt-auto pt-5">
             <p className="rounded-xl bg-white px-4 py-3 text-[15px] leading-snug ring-1 ring-line">{item.text}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] font-semibold">
-              <button type="button" onClick={() => copy(caption, "Caption")} className="cursor-pointer underline underline-offset-4">Copy caption</button>
-              <button type="button" onClick={() => copy(item.url, "Link")} className="cursor-pointer underline underline-offset-4">Copy link</button>
+              <button type="button" onClick={() => copy(caption, t("Caption"))} className="cursor-pointer underline underline-offset-4">{t("Copy caption")}</button>
+              <button type="button" onClick={() => copy(item.url, t("Link"))} className="cursor-pointer underline underline-offset-4">{t("Copy link")}</button>
               <span role="status" className="font-medium text-[#1b6542]">{note}</span>
             </div>
           </div>

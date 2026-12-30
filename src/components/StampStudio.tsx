@@ -7,9 +7,12 @@ import { REPO_PART_RE } from "@/lib/config";
 import { CLASS_INFO, CLASSES, KIND_INFO, KINDS, LEVELS, type Kind, type Level, type VisaClass } from "@/lib/work";
 import { CopyField } from "./CopyField";
 import { KindGlyph } from "./KindGlyph";
+import { rich } from "@/components/Rich";
+import { useT } from "@/components/Words";
+import { msg } from "@/lib/lang";
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const MOTIF_LABEL: Record<Motif, string> = { ridges: "Ridges", tides: "Tides", orbits: "Orbits", contours: "Contours", skyline: "Skyline" };
+const MOTIF_LABEL: Record<Motif, string> = { ridges: msg("Ridges"), tides: msg("Tides"), orbits: msg("Orbits"), contours: msg("Contours"), skyline: msg("Skyline") };
 const field = "w-full min-w-0 rounded-lg bg-white px-3 py-2 text-[15px] ring-1 ring-[#ccd0e0] outline-none focus:ring-2 focus:ring-cover";
 const validRepo = (s: string) => s.split("/").length === 2 && s.split("/").every((p) => REPO_PART_RE.test(p));
 
@@ -30,6 +33,7 @@ function toFile(d: Design, repo: string): DesignFile {
 }
 
 export function StampStudio({ initialRepo }: { initialRepo: string }) {
+  const t = useT();
   const first = validRepo(initialRepo) ? initialRepo : "tidewater/tide";
   const [typed, setTyped] = useState(first);
   const [repo, setRepo] = useState(first);
@@ -41,18 +45,18 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
   const [open, setOpen] = useState<Kind>("fix");
 
   async function load(name: string) {
-    if (!validRepo(name)) return setStatus("Write the project as owner/name.");
-    setStatus("Loading…");
+    if (!validRepo(name)) return setStatus(t("Write the project as owner/name."));
+    setStatus(t("Loading…"));
     try {
       const res = await fetch(`/api/design?repo=${encodeURIComponent(name)}`);
       const data = (await res.json()) as { repo: string; branch: string | null; design: Design; error?: string };
-      if (!res.ok) return setStatus(data.error ?? "Couldn't load that project.");
+      if (!res.ok) return setStatus(data.error ?? t("Couldn't load that project."));
       setRepo(data.repo);
       setBranch(data.branch);
       setDesign(data.design);
-      setStatus(data.design.custom ? "Loaded this project's own design." : "This project hasn't designed its stamps yet. This is the automatic one.");
+      setStatus(data.design.custom ? t("Loaded this project's own design.") : t("This project hasn't designed its stamps yet. This is the automatic one."));
     } catch {
-      setStatus("Couldn't load that project. Check your connection.");
+      setStatus(t("Couldn't load that project. Check your connection."));
     }
   }
   useEffect(() => {
@@ -94,15 +98,15 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
             void load(typed.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\/$/, ""));
           }}
         >
-          <label htmlFor="repo" className="mb-1.5 block font-semibold">Project</label>
+          <label htmlFor="repo" className="mb-1.5 block font-semibold">{t("Project")}</label>
           <div className="flex gap-2">
             <input id="repo" value={typed} onChange={(e) => setTyped(e.target.value)} spellCheck={false} autoCapitalize="none" className={field} />
-            <button className="rounded-lg bg-cover px-4 text-sm font-semibold text-white hover:bg-[#6930cd]">Load</button>
+            <button className="rounded-lg bg-cover px-4 text-sm font-semibold text-white hover:bg-[#6930cd]">{t("Load")}</button>
           </div>
           <p role="status" className="mt-1.5 min-h-5 text-sm text-ink-soft">{status}</p>
         </form>
 
-        <Group title="Inks">
+        <Group title={t("Inks")}>
           <div className="grid grid-cols-2 gap-3">
             {([0, 1] as const).map((i) => (
               <label key={i} className="flex items-center gap-2.5 rounded-lg bg-white p-2 ring-1 ring-[#ccd0e0]">
@@ -112,40 +116,40 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
                   onChange={(e) => set({ inks: i ? [design.inks[0], e.target.value] : [e.target.value, design.inks[1]] })}
                   className="size-9 cursor-pointer rounded border-0 bg-transparent p-0"
                 />
-                <span className="text-sm font-semibold">{i ? "Second ink" : "Main ink"}</span>
+                <span className="text-sm font-semibold">{i ? t("Second ink") : t("Main ink")}</span>
               </label>
             ))}
           </div>
-          <p className="mt-2 text-sm text-ink-soft">Pale colours are deepened so they read on paper.</p>
+          <p className="mt-2 text-sm text-ink-soft">{t("Pale colours are deepened so they read on paper.")}</p>
         </Group>
 
-        <Group title="Crest">
+        <Group title={t("Crest")}>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => set({ crest: `${repo.split("/")[0].toLowerCase()}-${Math.floor(Math.random() * 9999)}`.slice(-32), crestPath: null })} className="rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[#ccd0e0] hover:ring-cover">
-              Draw another
+              {t("Draw another")}
             </button>
-            <span className="text-sm text-ink-soft">or use your own mark</span>
+            <span className="text-sm text-ink-soft">{t("or use your own mark")}</span>
           </div>
-          <label htmlFor="path" className="mt-3 mb-1 block text-sm">SVG path data in a 100 × 100 box</label>
+          <label htmlFor="path" className="mt-3 mb-1 block text-sm">{t("SVG path data in a 100 × 100 box")}</label>
           <textarea id="path" rows={2} value={design.crestPath ?? ""} onChange={(e) => set({ crestPath: e.target.value || null })} placeholder="M50 5L95 95H5Z" spellCheck={false} className={`${field} font-mono text-xs`} />
-          {design.crestPath && !file.crestPath && <p className="mt-1 text-sm text-[#b42318]">That isn&apos;t path data. Paste only what&apos;s inside d=&quot;…&quot;.</p>}
+          {design.crestPath && !file.crestPath && <p className="mt-1 text-sm text-[#b42318]">{t("That isn't path data. Paste only what's inside d=\"…\".")}</p>}
         </Group>
 
-        <Group title="Stamps">
+        <Group title={t("Stamps")}>
           <div className="divide-y divide-line rounded-xl bg-white ring-1 ring-[#ccd0e0]">
             {KINDS.map((k) => (
               <div key={k}>
                 <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left text-[15px]">
                   <KindGlyph kind={k} />
-                  <span className="font-semibold">{KIND_INFO[k].label}</span>
+                  <span className="font-semibold">{t(KIND_INFO[k].label)}</span>
                   <span className="ml-auto truncate text-sm text-ink-soft">{design.stamps[k].name}</span>
                 </button>
                 {open === k && (
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-                    <label className="text-sm">Words<input value={design.stamps[k].name} maxLength={16} onChange={(e) => setStamp(k, { name: e.target.value })} className={`${field} mt-1`} /></label>
-                    <label className="text-sm">Shape
+                    <label className="text-sm">{t("Words")}<input value={design.stamps[k].name} maxLength={16} onChange={(e) => setStamp(k, { name: e.target.value })} className={`${field} mt-1`} /></label>
+                    <label className="text-sm">{t("Shape")}
                       <select value={design.stamps[k].shape} onChange={(e) => setStamp(k, { shape: e.target.value as Shape })} className={`${field} mt-1`}>
-                        {SHAPES.map((s) => <option key={s} value={s}>{cap(s)}</option>)}
+                        {SHAPES.map((s) => <option key={s} value={s}>{t(cap(s))}</option>)}
                       </select>
                     </label>
                   </div>
@@ -155,16 +159,16 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
           </div>
         </Group>
 
-        <Group title="Visa">
-          <label className="block text-sm">Motto<input value={design.motto ?? ""} maxLength={40} placeholder="Optional" onChange={(e) => set({ motto: e.target.value || null })} className={`${field} mt-1`} /></label>
-          <label className="mt-3 block text-sm">Landscape
+        <Group title={t("Visa")}>
+          <label className="block text-sm">{t("Motto")}<input value={design.motto ?? ""} maxLength={40} placeholder={t("Optional")} onChange={(e) => set({ motto: e.target.value || null })} className={`${field} mt-1`} /></label>
+          <label className="mt-3 block text-sm">{t("Landscape")}
             <select value={design.motif} onChange={(e) => set({ motif: e.target.value as Motif })} className={`${field} mt-1`}>
-              {MOTIFS.map((m) => <option key={m} value={m}>{MOTIF_LABEL[m]}</option>)}
+              {MOTIFS.map((m) => <option key={m} value={m}>{t(MOTIF_LABEL[m])}</option>)}
             </select>
           </label>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {CLASSES.map((c) => (
-              <label key={c} className="text-sm">{CLASS_INFO[c].meaning}
+              <label key={c} className="text-sm">{t(CLASS_INFO[c].meaning)}
                 <input value={design.classes[c]} maxLength={18} onFocus={() => setTier(c)} onChange={(e) => set({ classes: { ...design.classes, [c]: e.target.value } })} className={`${field} mt-1`} />
               </label>
             ))}
@@ -175,38 +179,39 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
       <div className="min-w-0 lg:sticky lg:top-6">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_250px]">
           <div>
-            <Tabs label="Stamp level" options={([1, 2, 3, 4] as Level[]).map((l) => [l, `Level ${LEVELS[l].numeral}`])} value={level} onChange={setLevel} />
-            <p className="mt-2 text-sm text-ink-soft">{`${LEVELS[level].finish}, from ${LEVELS[level].min} ${LEVELS[level].min === 1 ? "merge" : "merges"} of one kind`}</p>
+            <Tabs label={t("Stamp level")} options={([1, 2, 3, 4] as Level[]).map((l) => [l, t("Level {numeral}", { numeral: LEVELS[l].numeral })])} value={level} onChange={setLevel} />
+            <p className="mt-2 text-sm text-ink-soft">{t.n(LEVELS[level].min, "{finish}, from {n} merge of one kind", "{finish}, from {n} merges of one kind", { finish: t(LEVELS[level].finish) })}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-3">
               {KINDS.map((k) => (
-                <button key={k} type="button" onClick={() => setOpen(k)} aria-label={`Edit the ${KIND_INFO[k].label} stamp`} className={`cursor-pointer rounded-xl p-1.5 transition ${open === k ? "bg-white ring-2 ring-cover" : "hover:bg-white/60"}`}>
+                <button key={k} type="button" onClick={() => setOpen(k)} aria-label={t("Edit the {label} stamp", { label: t(KIND_INFO[k].label) })} className={`cursor-pointer rounded-xl p-1.5 transition ${open === k ? "bg-white ring-2 ring-cover" : "hover:bg-white/60"}`}>
                   <img src={`/press/stamp.svg?${q}&kind=${k}&count=${LEVELS[level].min}`} alt="" className="aspect-square w-full" />
                 </button>
               ))}
             </div>
           </div>
           <div>
-            <Tabs label="Visa class" options={CLASSES.map((c) => [c, String(CLASS_INFO[c].min)])} value={tier} onChange={setTier} />
-            <p className="mt-2 text-sm text-ink-soft">{`Visa after ${CLASS_INFO[tier].min} ${CLASS_INFO[tier].min === 1 ? "merge" : "merges"}`}</p>
-            <img src={`/press/visa.svg?${q}&class=${tier}`} alt={`${design.classes[tier]} visa preview`} className="mt-3 aspect-[71/100] w-full max-w-[280px] rounded-xl shadow-[0_24px_40px_-24px_rgba(14,16,48,.6)]" />
+            <Tabs label={t("Visa class")} options={CLASSES.map((c) => [c, String(CLASS_INFO[c].min)])} value={tier} onChange={setTier} />
+            <p className="mt-2 text-sm text-ink-soft">{t.n(CLASS_INFO[tier].min, "Visa after {n} merge", "Visa after {n} merges")}</p>
+            <img src={`/press/visa.svg?${q}&class=${tier}`} alt={t("{name} visa preview", { name: t(design.classes[tier]) })} className="mt-3 aspect-[71/100] w-full max-w-[280px] rounded-xl shadow-[0_24px_40px_-24px_rgba(14,16,48,.6)]" />
           </div>
         </div>
 
         <div className="mt-10 rounded-2xl bg-white p-5 ring-1 ring-[#ccd0e0] sm:p-6">
-          <h2 className="text-xl font-bold">Make it official</h2>
+          <h2 className="text-xl font-bold">{t("Make it official")}</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">
-            Commit this as <code className="font-mono text-[13px] text-ink">.github/open-pass.json</code>. To cover every repository you own, put <code className="font-mono text-[13px] text-ink">open-pass.json</code> in your{" "}
-            <code className="font-mono text-[13px] text-ink">.github</code> repository instead. Passports pick it up within an hour.
+            {rich(t("Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within an hour."), { file: <Code>.github/open-pass.json</Code>, shared: <Code>open-pass.json</Code>, repo: <Code>.github</Code> })}
           </p>
           <div className="mt-4"><CopyField value={json} /></div>
           <a href={commit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#6930cd]">
-            Commit it on GitHub
+            {t("Commit it on GitHub")}
           </a>
         </div>
       </div>
     </div>
   );
 }
+
+const Code = ({ children }: { children: string }) => <code className="font-mono text-[13px] text-ink">{children}</code>;
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -219,7 +224,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function Tabs<T extends string | number>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-1 rounded-xl bg-white/70 p-1 ring-1 ring-line">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl bg-white/70 p-1 ring-1 ring-line">
       {options.map(([v, l]) => (
         <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold ${v === value ? "bg-cover text-white" : "hover:bg-white"}`}>
           {l}

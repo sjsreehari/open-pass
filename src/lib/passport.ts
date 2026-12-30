@@ -1,4 +1,5 @@
 import type { MergedPull, Profile } from "./github";
+import { EN, type T } from "./lang";
 import type { Activity } from "./travel/ring";
 import { classFor, KINDS, LEVELS, levelFor, type Kind, type Level, type VisaClass } from "./work";
 
@@ -38,13 +39,13 @@ const same = (a: string | null, b: string) => a?.toLowerCase() === b.toLowerCase
  * counts your own repos, or merges you approved yourself in a small project.
  * Returns why a merge doesn't count, or null when it does.
  */
-export function rejection(p: Pick<MergedPull, "repo" | "owner" | "author" | "mergedBy" | "stars" | "additions" | "deletions" | "title">): string | null {
-  if (same(p.owner, p.author)) return `@${p.author} owns ${p.repo}, and nobody can stamp their own passport.`;
-  if (same(p.mergedBy, p.author) && p.stars < 50) return `@${p.author} merged this themselves, in a project with fewer than 50 stars.`;
+export function rejection(p: Pick<MergedPull, "repo" | "owner" | "author" | "mergedBy" | "stars" | "additions" | "deletions" | "title">, t: T = EN): string | null {
+  if (same(p.owner, p.author)) return t("@{who} owns {repo}, and nobody can stamp their own passport.", { who: p.author, repo: p.repo });
+  if (same(p.mergedBy, p.author) && p.stars < 50) return t("@{who} merged this themselves, in a project with fewer than 50 stars.", { who: p.author });
   const changed = p.additions + p.deletions;
-  if (changed < 3) return "It changed fewer than 3 lines.";
-  const t = p.title.toLowerCase();
-  if (changed < 20 && (/^(fix(ed)?\s+)?(a\s+)?typo(s)?\b/.test(t) || /\bwhitespace\b/.test(t))) return "It only fixed a typo or whitespace.";
+  if (changed < 3) return t("It changed fewer than 3 lines.");
+  const title = p.title.toLowerCase();
+  if (changed < 20 && (/^(fix(ed)?\s+)?(a\s+)?typo(s)?\b/.test(title) || /\bwhitespace\b/.test(title))) return t("It only fixed a typo or whitespace.");
   return null;
 }
 export const countsTowardPassport = (p: MergedPull) => rejection(p) === null;
@@ -120,10 +121,10 @@ export function archetypeFor(pulls: MergedPull[]): Archetype {
 }
 
 /** The big numbers under the photo. Before the first merge they come from the year on GitHub, and nothing is shown as a zero. */
-export function tally(p: Passport, year: Pick<Activity, "total" | "commits" | "active"> | null): [n: number, label: string][] {
-  const say = (n: number, one: string, more = `${one}s`): [number, string] => [n, n === 1 ? one : more];
+export function tally(p: Passport, year: Pick<Activity, "total" | "commits" | "active"> | null, t: T = EN): [n: number, label: string][] {
+  const count = (n: number, one: string, more: string): [number, string] => [n, t.n(n, one, more)];
   const stamps = p.visas.reduce((s, v) => s + v.work.length, 0);
-  const all = p.visas.length ? [say(p.total, "merge"), say(p.visas.length, "visa"), say(stamps, "stamp")] : year ? [say(year.total, "contribution"), say(year.commits, "commit"), say(year.active, "active day")] : [];
+  const all = p.visas.length ? [count(p.total, "merge", "merges"), count(p.visas.length, "visa", "visas"), count(stamps, "stamp", "stamps")] : year ? [count(year.total, "contribution", "contributions"), count(year.commits, "commit", "commits"), count(year.active, "active day", "active days")] : [];
   return all.filter(([n]) => n > 0);
 }
 

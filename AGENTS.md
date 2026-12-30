@@ -25,6 +25,7 @@ Open Pass turns pull requests that other projects merged into passports, stamps 
 - Pictures are SVG strings built in `src/lib/{badge,stamp,visa,travel}`. Raise `ART` in `src/lib/config.ts` when a drawing changes.
 - What counts as a contribution is decided in one place: `rejection()` in `src/lib/passport.ts`.
 - Facts in the guide pages, `llms.txt` and `readme.md` come from `src/lib/guide.ts`. Change them there, and raise `WRITTEN` in `src/lib/seo.ts`.
+- Pages live in `src/app/[lang]` and come in several languages. Write English where it is used, inside `t("…")`: a server page gets `t` from `pageT(params)`, the browser from `useT()`. Then add the phrase to every file in `src/lib/words`; `npm test` says which are missing. Link with `@/components/Link`, which keeps the reader's language. Pictures, README code, proofs and Travel Back are only in English.
 - The badge addresses are in people's READMEs. Never change or remove one without keeping the old one working.
 - Never commit `.env*` or `*.pem`. The site must never show a made-up number as real; `demo` is the only sample user.
 - Write in plain words, short sentences and sentence case.

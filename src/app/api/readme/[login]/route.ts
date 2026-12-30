@@ -4,7 +4,7 @@ import { isDemo } from "@/lib/demo";
 import { loadPassport } from "@/lib/documents";
 import { GitHubError } from "@/lib/github";
 import { badgeCode, bannerCode, rowCode } from "@/lib/guide";
-import { listing } from "@/lib/work";
+import { listing } from "@/lib/lang";
 
 // /@<login>/readme.md : the badges someone has really earned, with the Markdown
 // to paste. Written for AI assistants that are editing a README, and readable by people.

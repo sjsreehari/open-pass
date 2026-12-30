@@ -2,7 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import type { Badge, TotalKind } from "./badge/achievements";
 import { careerSeal, isWings, wingsInput } from "./badge/badges";
-import { FOR } from "./badge/ranks";
+import { forWhat } from "./badge/ranks";
 import type { Glyph, SealInput } from "./badge/seal";
 import { wingsBody, type WingsInput } from "./badge/wings";
 import { engraving, frame, head, host, path, right, say, shout, type Frame } from "./canvas";
@@ -11,6 +11,7 @@ import { hexToRgb, toInk } from "./design/schema";
 import { getBrand, getDesign } from "./design/store";
 import { FORMATS, type Format } from "./formats";
 import { openPhoto, passportPhoto } from "./insta";
+import { EN } from "./lang";
 import type { Passport } from "./passport";
 import { nightSvg, type Night } from "./poster-night";
 import { r2 } from "./rand";
@@ -243,7 +244,7 @@ export const careerPoster = (login: string, b: Badge): Poster => {
   return { is: "medal", login, seal: careerSeal(login, total), n, words: CAREER[total.kind](b, n === "1"), sample: isDemo(login) };
 };
 
-export const stampPoster = (s: StampInput & { login: string }): Poster => ({ is: "stamp", login: s.login, stamp: s, ...split(FOR[s.kind](s.count), `in ${s.repo.split("/")[1]}`), sample: s.sample });
+export const stampPoster = (s: StampInput & { login: string }): Poster => ({ is: "stamp", login: s.login, stamp: s, ...split(forWhat(EN, s.kind, s.count), `in ${s.repo.split("/")[1]}`), sample: s.sample });
 
 export const visaPoster = (v: VisaInput, stamps: StampInput[] = []): Poster => {
   const n = v.activity.length;

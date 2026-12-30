@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/Words";
 
-export function CopyField({ value, label = "Copy" }: { value: string; label?: string }) {
+export function CopyField({ value, label }: { value: string; label?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-stretch overflow-hidden rounded-xl bg-white ring-1 ring-[#ccd0e0]">
@@ -19,7 +21,7 @@ export function CopyField({ value, label = "Copy" }: { value: string; label?: st
         className="shrink-0 border-l border-[#ccd0e0] px-4 text-sm font-semibold text-cover transition hover:bg-[#eef0f8]"
         aria-live="polite"
       >
-        {copied ? "Copied" : label}
+        {copied ? t("Copied") : label ?? t("Copy")}
       </button>
     </div>
   );

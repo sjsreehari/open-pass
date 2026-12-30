@@ -8,6 +8,7 @@ import { ShareSheet } from "@/components/ShareSheet";
 import { ART } from "@/lib/config";
 import { RANK_LIST, RANKS, type Rank } from "@/lib/badge/ranks";
 import { readmeTag } from "@/lib/badge/shelf";
+import { useT } from "@/components/Words";
 
 export type WallBadge = {
   id: string;
@@ -24,11 +25,13 @@ export type WallBadge = {
   /** said under the picture instead of the metal: "Captain" */
   tag?: string;
   earned: boolean;
-  next: { rank: Rank; need: string; progress: number } | null;
+  /** the next metal, and what it takes: "Turns gold after 3 more" */
+  next: { need: string; progress: number } | null;
   text: string;
 };
 
 export function BadgeWall({ login, base, badges, initial }: { login: string; base: string; badges: WallBadge[]; initial?: string }) {
+  const t = useT();
   const [id, setId] = useState(() => (badges.some((b) => b.id === initial) ? initial! : badges[0].id));
   const [readme, setReadme] = useState<string[]>([]);
   const b = badges.find((x) => x.id === id) ?? badges[0];
@@ -55,16 +58,16 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           {b.next && (
             <div className="mt-5 text-left">
               <div className="h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white" style={{ width: `${Math.max(4, b.next.progress * 100)}%` }} /></div>
-              <p className="mt-2 text-sm text-[#c3c7e2]">{`${b.earned ? "Turns" : "Earned in"} ${RANKS[b.next.rank].name.toLowerCase()} ${b.next.need}`}</p>
+              <p className="mt-2 text-sm text-[#c3c7e2]">{b.next.need}</p>
             </div>
           )}
         </Lean>
         {b.earned ? (
           <div className="mt-4 space-y-4">
             <div className="grid grid-cols-2 gap-2.5">
-              <ShareSheet key={b.id} label="Share" item={{ image: b.share, url: `${base}${b.page}`, text: b.text, name: `${login}-${b.id.replaceAll("/", "-")}` }} className="cursor-pointer rounded-xl bg-cover px-4 py-3 font-semibold text-white transition hover:bg-[#6930cd]" />
+              <ShareSheet key={b.id} label={t("Share")} item={{ image: b.share, url: `${base}${b.page}`, text: b.text, name: `${login}-${b.id.replaceAll("/", "-")}` }} className="cursor-pointer rounded-xl bg-cover px-4 py-3 font-semibold text-white transition hover:bg-[#6930cd]" />
               <button type="button" aria-pressed={inRow} onClick={() => setReadme(inRow ? readme.filter((k) => k !== b.id) : [...readme, b.id])} className="cursor-pointer rounded-xl bg-white px-4 py-3 font-semibold ring-1 ring-[#ccd0e0] transition hover:ring-cover">
-                {inRow ? "Remove from README" : "Add to README"}
+                {inRow ? t("Remove from README") : t("Add to README")}
               </button>
             </div>
             {row.length > 0 && (
@@ -73,11 +76,11 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
                 <div className="mt-3 flex flex-wrap gap-1">{row.map((x) => <img key={x.id} src={`${x.src}.svg?${ART}`} alt={x.title} className="w-[104px]" />)}</div>
               </div>
             )}
-            <CopyField value={(row.length ? row : [b]).map((x) => readmeTag(base, x)).join("\n")} label="Copy" />
-            <p className="text-sm leading-relaxed text-ink-soft">Paste this in any README. A click takes the reader to the proof, and the metal upgrades itself.</p>
+            <CopyField value={(row.length ? row : [b]).map((x) => readmeTag(base, x)).join("\n")} label={t("Copy")} />
+            <p className="text-sm leading-relaxed text-ink-soft">{t("Paste this in any README. A click takes the reader to the proof, and the metal upgrades itself.")}</p>
           </div>
         ) : (
-          <p className="mt-4 text-[15px] text-ink-soft">It appears by itself once GitHub shows you&apos;ve got there.</p>
+          <p className="mt-4 text-[15px] text-ink-soft">{t("It appears by itself once GitHub shows you've got there.")}</p>
         )}
       </aside>
 
@@ -90,7 +93,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
                 <li key={x.id}>
                   <button type="button" aria-pressed={x.id === b.id} onClick={() => pick(x.id)} className={`badge-pick block w-full cursor-pointer rounded-2xl p-2 transition ${x.id === b.id ? "bg-white shadow-[0_0_0_2px_var(--cover)]" : "hover:bg-white/70"}`}>
                     <img src={`${x.src}.svg?still=1&size=300&${ART}`} alt={x.title} loading="lazy" className={`w-full ${x.earned ? "" : "opacity-35 grayscale"}`} />
-                    <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? x.tag ?? RANKS[x.rank].name : "Not yet"}</span>
+                    <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? x.tag ?? t(RANKS[x.rank].name) : t("Not yet")}</span>
                   </button>
                 </li>
               ))}
@@ -98,13 +101,13 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           </section>
         ))}
         <section aria-labelledby="ladder">
-          <h2 id="ladder" className="border-b border-line pb-2.5 text-xl font-bold">More merges, better metal</h2>
+          <h2 id="ladder" className="border-b border-line pb-2.5 text-xl font-bold">{t("More merges, better metal")}</h2>
           <ol className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
             {RANK_LIST.map((r) => (
               <li key={r} className="text-center">
-                <img src={`/press/badge.svg?repo=your-org/project&kind=fix&count=${RANKS[r].min}&still=1&${ART}`} alt={`${RANKS[r].name} badge`} loading="lazy" className="w-full" />
-                <p className="mt-1 text-sm font-bold">{RANKS[r].name}</p>
-                <p className="text-[13px] text-ink-soft">{RANKS[r].min === 1 ? "First merge" : `${RANKS[r].min} merges`}</p>
+                <img src={`/press/badge.svg?repo=your-org/project&kind=fix&count=${RANKS[r].min}&still=1&${ART}`} alt={t("{name} badge", { name: t(RANKS[r].name) })} loading="lazy" className="w-full" />
+                <p className="mt-1 text-sm font-bold">{t(RANKS[r].name)}</p>
+                <p className="text-[13px] text-ink-soft">{RANKS[r].min === 1 ? t("First merge") : t("{n} merges", { n: RANKS[r].min })}</p>
               </li>
             ))}
           </ol>

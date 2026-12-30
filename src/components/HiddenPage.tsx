@@ -2,7 +2,6 @@
 
 /* eslint-disable @next/next/no-img-element -- drawn by our own route */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { BRAND } from "@/lib/config";
 import type { Member } from "@/lib/crew";
 import { FLIGHTS, GLOW, MAP, mapDots, SECRET, STOPS } from "@/lib/hidden";
 import { REPO_URL } from "@/lib/seo";
@@ -14,6 +13,7 @@ import { play } from "./sound";
 import { SoundButton } from "./SoundButton";
 import { still } from "./travel/still";
 import "./hidden.css";
+import { useT } from "@/components/Words";
 
 // Under every page is one more, printed in ink that only a lamp can see. The
 // lamp is a hole in a sheet of dark, so moving it repaints nothing. There is a
@@ -31,6 +31,7 @@ const SPEED = 34; // px a second
 const WAIT = 5200; // how long someone may search before a word gives itself away
 
 export default function HiddenPage({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const dialog = useRef<HTMLDialogElement>(null), dark = useRef<HTMLDivElement>(null), flash = useRef<HTMLSpanElement>(null), done = useRef(onClose);
   const [crew, setCrew] = useState<Member[]>([]);
   const [lit, setLit] = useState<ReadonlySet<number>>(new Set()), [met, setMet] = useState<ReadonlySet<number>>(new Set());
@@ -218,7 +219,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
   }, [found]);
 
   return (
-    <dialog ref={dialog} tabIndex={-1} className={`hid ${found ? "is-found" : ""}`} aria-label="The page under this one">
+    <dialog ref={dialog} tabIndex={-1} className={`hid ${found ? "is-found" : ""}`} aria-label={t("The page under this one")}>
       <div className="hid-ink">
         <svg viewBox={`0 0 ${MAP.w} ${MAP.h}`} className="hid-map" aria-hidden>
           <path d={DOTS} stroke={GLOW.green} strokeWidth="3.6" strokeLinecap="round" opacity=".62" />
@@ -243,24 +244,24 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
 
       <div className="hid-top">
         <div className="hid-task">
-          <p>{found ? "You found it" : lit.size ? `${lit.size} of ${WORDS.length} words` : "Find the words"}</p>
-          <p>{found ? (met.size < flying.length ? "Now spot the crew" : "And the whole crew") : touch ? "Drag the lamp, tap to flash" : "Move the lamp, click to flash"}</p>
+          <p>{found ? t("You found it") : lit.size ? t("{found} of {n} words", { found: lit.size, n: WORDS.length }) : t("Find the words")}</p>
+          <p>{found ? (met.size < flying.length ? t("Now spot the crew") : t("And the whole crew")) : touch ? t("Drag the lamp, tap to flash") : t("Move the lamp, click to flash")}</p>
           <i style={{ transform: `scaleX(${lit.size / WORDS.length})` }} aria-hidden />
         </div>
         <SoundButton className="hid-button" />
         <button type="button" className="hid-button is-wide" onClick={() => dialog.current?.close()}>
           <svg viewBox="0 0 24 24" aria-hidden><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          Back up
+          {t("Back up")}
         </button>
       </div>
 
       <div className="hid-low">
       {crew.length > 0 && (
         <div className="hid-crew">
-          <p>{met.size >= flying.length ? "The whole crew. They made this." : `Crew spotted: ${met.size} of ${flying.length}`}</p>
+          <p>{met.size >= flying.length ? t("The whole crew. They made this.") : t("Crew spotted: {found} of {n}", { found: met.size, n: flying.length })}</p>
           <ul>
-            {flying.map((m, i) => <li key={m.name} style={{ color: INKS[i % INKS.length] }} className={met.has(i) ? "is-met" : ""}>{met.has(i) ? m.name : <><span aria-hidden>? ? ?</span><span className="sr-only">Not spotted yet</span></>}</li>)}
-            {crew.length > most && <li>{`and ${crew.length - most} more`}</li>}
+            {flying.map((m, i) => <li key={m.name} style={{ color: INKS[i % INKS.length] }} className={met.has(i) ? "is-met" : ""}>{met.has(i) ? m.name : <><span aria-hidden>? ? ?</span><span className="sr-only">{t("Not spotted yet")}</span></>}</li>)}
+            {crew.length > most && <li>{t("and {n} more", { n: crew.length - most })}</li>}
           </ul>
         </div>
       )}
@@ -268,7 +269,7 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
         <div className="hid-gift" role="status">
           {gift && (
             <>
-              <p><b>Merry Christmas</b>{"You're on the nice list. Santa reads commits."}</p>
+              <p><b>{t("Merry Christmas")}</b>{t("You're on the nice list. Santa reads commits.")}</p>
               <svg viewBox="0 0 48 50" style={{ "--x": `${gift.x}px`, "--y": `${gift.y}px` } as CSSProperties} aria-hidden>
                 <path d="M5 21H43V47H5Z" fill="#ff4a40" /><path d="M2 14H46V23H2Z" fill="#ff7468" />
                 <path d="M20 14H28V47H20Z" fill="#ffd05c" /><path d="M24 14C10 14 9 2 16 3C21 4 24 9 24 14C24 9 27 4 32 3C39 2 38 14 24 14Z" fill="none" stroke="#ffd05c" strokeWidth="3" strokeLinejoin="round" />
@@ -282,10 +283,10 @@ export default function HiddenPage({ onClose }: { onClose: () => void }) {
       <div className="hid-prize" role="status">
         {found && (
           <>
-            <img src="/souvenir/stamp.svg" alt="A souvenir stamp: found the hidden page" width={400} height={400} />
+            <img src="/souvenir/stamp.svg" alt={t("A souvenir stamp: found the hidden page")} width={400} height={400} />
             <div className="hid-do">
-              <ShareSheet label="Keep the stamp" className="hid-go" item={{ image: "/souvenir", url: typeof window === "undefined" ? "" : window.location.origin, text: `I found the page hidden under ${BRAND}.`, name: "open-pass-hidden-page" }} />
-              <p>Just a souvenir. Passport stamps are earned.</p>
+              <ShareSheet label={t("Keep the stamp")} className="hid-go" item={{ image: "/souvenir", url: typeof window === "undefined" ? "" : window.location.origin, text: t("I found the page hidden under Open Pass."), name: "open-pass-hidden-page" }} />
+              <p>{t("Just a souvenir. Passport stamps are earned.")}</p>
             </div>
           </>
         )}
@@ -316,9 +317,10 @@ function Sleigh() {
 
 /** A plane with a banner. Without a member it carries the empty one, for whoever comes next. */
 function Plane({ member, index, met = false }: { member?: Member; index: number; met?: boolean }) {
+  const t = useT();
   const kind = `hid-plane ${index % 2 ? "is-back" : ""} ${met ? "is-met" : ""} ${member ? "" : "is-next"}`, style = { color: member ? INKS[index % INKS.length] : "#eafff0" };
-  const inside = <><svg viewBox="-13 -12 30 24" aria-hidden><path d={PLANE} fill="currentColor" /></svg><i aria-hidden /><b>{member?.name ?? "Your name here?"}</b></>;
+  const inside = <><svg viewBox="-13 -12 30 24" aria-hidden><path d={PLANE} fill="currentColor" /></svg><i aria-hidden /><b>{member?.name ?? t("Your name here?")}</b></>;
   const href = member ? member.login && `/@${member.login}` : REPO_URL;
   if (!href) return <span data-plane={index} className={kind} style={style}>{inside}</span>;
-  return <a data-plane={member ? index : ""} className={kind} style={style} href={href} target="_blank" rel="noopener noreferrer" title={member ? `Open ${member.name}'s passport` : "Help build this on GitHub"}>{inside}</a>;
+  return <a data-plane={member ? index : ""} className={kind} style={style} href={href} target="_blank" rel="noopener noreferrer" title={member ? t("Open {name}'s passport", { name: member.name }) : t("Help build this on GitHub")}>{inside}</a>;
 }

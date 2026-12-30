@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-const text = (n: number) => n.toLocaleString("en-US");
+import { useT } from "@/components/Words";
 
 /** A number that runs up to its value the first time it is seen. The page itself always holds the real number. */
 export function CountUp({ to, className }: { to: number; className?: string }) {
+  const t = useT();
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    const el = ref.current;
+    const el = ref.current, text = t.num;
     if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let done: ReturnType<typeof setTimeout>;
@@ -35,6 +35,6 @@ export function CountUp({ to, className }: { to: number; className?: string }) {
       clearTimeout(done);
       el.textContent = text(to);
     };
-  }, [to]);
-  return <p ref={ref} className={className} aria-label={text(to)}>{text(to)}</p>;
+  }, [to, t]);
+  return <p ref={ref} className={className} aria-label={t.num(to)}>{t.num(to)}</p>;
 }

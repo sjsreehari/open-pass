@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { LANG_LIST } from "./src/lib/lang";
 
 const dev = process.env.NODE_ENV === "development";
 
@@ -25,6 +26,11 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+// Pages live in app/[lang]. English ones are asked for without the /en, and people by their @name.
+const OTHERS = `/:lang(${LANG_LIST.filter((l) => l !== "en").join("|")})`;
+const PAGES = ["", "/readme-badges", "/travel-back", "/how-it-works", "/studio", "/verify", "/github-profile-readme", "/v/:owner/:repo/:pr"];
+const PEOPLE = ["", "/badges", "/travel-back", "/embed", "/:owner/:repo", "/:owner/:repo/:kind"];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
@@ -41,16 +47,19 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/@:login/readme.md", destination: "/api/readme/:login" },
-      { source: "/@:login", destination: "/u/:login" },
-      { source: "/@:login/badges", destination: "/u/:login/badges" },
-      { source: "/@:login/travel-back", destination: "/u/:login/travel-back" },
-      { source: "/@:login/embed", destination: "/u/:login/embed" },
-      { source: "/@:login/:owner/:repo", destination: "/u/:login/:owner/:repo" },
-      { source: "/@:login/:owner/:repo/:kind", destination: "/u/:login/:owner/:repo/:kind" },
+      ...PAGES.map((page) => ({ source: page || "/", destination: `/en${page}` })),
+      { source: "/u/:path*", destination: "/en/u/:path*" },
+      ...PEOPLE.flatMap((page) => [
+        { source: `/@:login${page}`, destination: `/en/u/:login${page}` },
+        { source: `${OTHERS}/@:login${page}`, destination: `/:lang/u/:login${page}` },
+      ]),
       { source: "/.well-known/open-pass-keys.json", destination: "/api/keys" },
       // the name before Open Pass, written into credentials people already downloaded
       { source: "/.well-known/upstream-keys.json", destination: "/api/keys" },
     ];
+  },
+  async redirects() {
+    return [{ source: "/en/:path*", destination: "/:path*", permanent: false }];
   },
   async headers() {
     return [

@@ -3,13 +3,15 @@
 import { useRouter } from "next/navigation";
 import { LiveCount } from "@/components/LiveCount";
 import { UsernameForm } from "@/components/UsernameForm";
+import { useT } from "@/components/Words";
+import { inLang } from "@/lib/lang";
 import { TRAVEL_YEAR, type Trip } from "@/lib/travel/trip";
 import { Runway } from "./Journey";
 import { BoardingPass } from "./scenes";
 
 /** The way in: type a name, or tear the sample pass to see what happens. */
 export function Invite({ pass, heading: H = "h2" }: { pass: Pick<Trip, "login" | "name" | "year" | "number" | "cloth" | "until">; heading?: "h1" | "h2" }) {
-  const router = useRouter();
+  const router = useRouter(), { at } = useT();
   return (
     <div className="tb-invite">
       <Runway />
@@ -21,7 +23,7 @@ export function Invite({ pass, heading: H = "h2" }: { pass: Pick<Trip, "login" |
           <div className="tb-invite-form"><UsernameForm to="travel-back" /></div>
         </div>
         <div className="grid min-w-0 place-items-center [container-type:inline-size]">
-          <BoardingPass trip={pass} onBoard={() => router.push(`/@${pass.login}/travel-back`)} />
+          <BoardingPass trip={pass} onBoard={() => router.push(inLang(at, `/@${pass.login}/travel-back`))} />
           <p className="mt-6 text-[15px] text-[#dcd9f5]">Tear this sample pass to try it.</p>
         </div>
       </div>

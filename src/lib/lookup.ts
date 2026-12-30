@@ -1,4 +1,5 @@
 import { LOGIN_RE, REPO_PART_RE } from "./config";
+import { plainPath } from "./lang";
 import { isKind } from "./work";
 
 /** The username in "@name", "github.com/name" or a full profile link. */
@@ -14,7 +15,8 @@ export function lookup(input: string): string | null {
 
   const onGitHub = /^(?:https?:\/\/)?(?:www\.)?github\.com(?:\/|$)/i.test(text);
   const path = text.replace(/^https?:\/\/[^/]+/i, "").replace(/^(www\.)?github\.com/i, "").split(/[?#]/)[0].replaceAll("%40", "@");
-  const parts = path.split("/").filter(Boolean);
+  // a page of ours may have its language in front: /es/@ada
+  const parts = (onGitHub ? path : plainPath(path)).split("/").filter(Boolean);
   // our picture addresses start with what they show; on GitHub those words are just names
   const picture = !onGitHub && parts.length > 1 && /^(badge|stamp|visa|passport)$/.test(parts[0]) ? parts.shift() : null;
   const [who, owner, repoRaw, kindRaw] = parts;

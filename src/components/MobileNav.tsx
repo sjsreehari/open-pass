@@ -1,21 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BRAND } from "@/lib/config";
+import Link from "@/components/Link";
+import { useT } from "@/components/Words";
+import { msg } from "@/lib/lang";
 import { REPO_URL } from "@/lib/seo";
 
 type MobileNavProps = { light?: boolean };
 
 const links = [
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/readme-badges", label: "README badges" },
+  { href: "/how-it-works", label: msg("How it works") },
+  { href: "/readme-badges", label: msg("README badges") },
   { href: "/travel-back", label: "Travel Back" },
-  { href: "/studio", label: "For maintainers" },
-  { href: "/verify", label: "Verify" },
+  { href: "/studio", label: msg("For maintainers") },
+  { href: "/verify", label: msg("Verify") },
 ] as const;
 
 export function MobileNav({ light = false }: MobileNavProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ink = light ? "text-white" : "text-ink";
   const panel = light
@@ -38,7 +40,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
       <button
         type="button"
         className={`grid size-9 place-items-center rounded-lg ${ink} hover:bg-black/5 focus-visible:outline-offset-2`}
-        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+        aria-label={open ? t("Close navigation menu") : t("Open navigation menu")}
         aria-expanded={open}
         aria-controls="mobile-site-navigation"
         onClick={() => setOpen((value) => !value)}
@@ -56,7 +58,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
 
       <nav
         id="mobile-site-navigation"
-        aria-label={`${BRAND} navigation`}
+        aria-label={t("Open Pass navigation")}
         className={`${open ? "grid" : "hidden"} absolute right-0 top-full z-50 mt-2 min-w-52 gap-1 rounded-xl border p-2 shadow-xl ${panel}`}
       >
           {links.map(({ href, label }) => (
@@ -66,7 +68,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
               onClick={() => setOpen(false)}
               className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-offset-[-2px]"
             >
-              {label}
+              {t(label)}
             </Link>
           ))}
           <a
@@ -74,7 +76,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
             onClick={() => setOpen(false)}
             className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-offset-[-2px]"
           >
-            Source code on GitHub
+            {t("Source code on GitHub")}
           </a>
       </nav>
     </div>

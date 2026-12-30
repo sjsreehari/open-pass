@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { appUrl, BRAND } from "./config";
+import { inLang, LANG_LIST, type T } from "./lang";
 
 // What search engines, link previews and AI assistants are told about a page.
 
@@ -8,15 +9,16 @@ export const SITE_PICTURE = "/brand/og.png";
 /** When the written pages last changed. Raise it when their words change. */
 export const WRITTEN = "2026-12-27";
 
-type Page = { title: string; description: string; path: string; image?: string; index?: boolean; whole?: boolean };
+type Page = { t?: T; title: string; description: string; path: string; image?: string; index?: boolean; whole?: boolean };
 
-/** `whole` keeps the title as it is, without the site's name after it. `index: false` keeps a page out of search. */
-export function pageMeta({ title, description, path, image = SITE_PICTURE, index = true, whole = false }: Page): Metadata {
+/** `whole` keeps the title as it is, without the site's name after it. `index: false` keeps a page out of search. `path` is the English one, and without `t` the page is only in English. */
+export function pageMeta({ t, title, description, path, image = SITE_PICTURE, index = true, whole = false }: Page): Metadata {
+  const here = t ? inLang(t.lang, path) : path;
   return {
     title: whole ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
-    openGraph: { title, description, url: path, siteName: BRAND, type: "website", images: [image] },
+    alternates: { canonical: here, languages: t && { ...Object.fromEntries(LANG_LIST.map((l) => [l, inLang(l, path)])), "x-default": path } },
+    openGraph: { title, description, url: here, siteName: BRAND, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
     ...(index ? {} : { robots: { index: false, follow: true } }),
   };

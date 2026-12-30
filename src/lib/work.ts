@@ -1,20 +1,24 @@
 // What kind of work a merged pull request was, and how far someone has taken it.
 // Pure: used by the server, the landing page's live press, and the studio.
 
+import type { T } from "./lang";
+
 export const KINDS = ["feature", "fix", "performance", "security", "docs", "tests", "refactor", "build"] as const;
 export type Kind = (typeof KINDS)[number];
 export const isKind = (s: string): s is Kind => (KINDS as readonly string[]).includes(s);
 
-export const KIND_INFO: Record<Kind, { label: string; stamp: string; did: (n: number) => string }> = {
-  feature: { label: "Features", stamp: "Feature", did: (n) => `shipped ${n} ${n === 1 ? "feature" : "features"}` },
-  fix: { label: "Bug fixes", stamp: "Bug fix", did: (n) => `fixed ${n} ${n === 1 ? "bug" : "bugs"}` },
-  performance: { label: "Performance", stamp: "Performance", did: (n) => `made it faster ${n === 1 ? "once" : `${n} times`}` },
-  security: { label: "Security", stamp: "Security", did: (n) => `hardened security ${n === 1 ? "once" : `${n} times`}` },
-  docs: { label: "Docs", stamp: "Docs", did: (n) => `improved the docs ${n === 1 ? "once" : `${n} times`}` },
-  tests: { label: "Tests", stamp: "Tests", did: (n) => `strengthened the tests ${n === 1 ? "once" : `${n} times`}` },
-  refactor: { label: "Refactoring", stamp: "Refactor", did: (n) => `cleaned up the code ${n === 1 ? "once" : `${n} times`}` },
-  build: { label: "Build and CI", stamp: "Build", did: (n) => `improved the build ${n === 1 ? "once" : `${n} times`}` },
+export const KIND_INFO: Record<Kind, { label: string; stamp: string; did: [once: string, more: string] }> = {
+  feature: { label: "Features", stamp: "Feature", did: ["shipped {n} feature", "shipped {n} features"] },
+  fix: { label: "Bug fixes", stamp: "Bug fix", did: ["fixed {n} bug", "fixed {n} bugs"] },
+  performance: { label: "Performance", stamp: "Performance", did: ["made it faster once", "made it faster {n} times"] },
+  security: { label: "Security", stamp: "Security", did: ["hardened security once", "hardened security {n} times"] },
+  docs: { label: "Docs", stamp: "Docs", did: ["improved the docs once", "improved the docs {n} times"] },
+  tests: { label: "Tests", stamp: "Tests", did: ["strengthened the tests once", "strengthened the tests {n} times"] },
+  refactor: { label: "Refactoring", stamp: "Refactor", did: ["cleaned up the code once", "cleaned up the code {n} times"] },
+  build: { label: "Build and CI", stamp: "Build", did: ["improved the build once", "improved the build {n} times"] },
 };
+/** "fixed 3 bugs" */
+export const did = (t: T, kind: Kind, n: number) => t.n(n, ...KIND_INFO[kind].did, { n });
 
 const PREFIX: Record<string, Kind> = {
   feat: "feature", feature: "feature", fix: "fix", bugfix: "fix", hotfix: "fix", perf: "performance", docs: "docs", doc: "docs",
@@ -90,6 +94,3 @@ export const CLASS_INFO: Record<VisaClass, { label: string; min: number; meaning
 export function classFor(count: number): VisaClass {
   return count >= 25 ? "citizen" : count >= 10 ? "resident" : count >= 3 ? "visa" : "entry";
 }
-
-/** "a, b and c" */
-export const listing = (items: string[]) => (items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);

@@ -59,6 +59,8 @@
 .code-under { position: absolute; inset: 0; background: radial-gradient(70% 120% at 100% 100%, #0d2a1c, #060a08 70%); }
 .code-under span { position: absolute; right: 56px; bottom: 56px; font-family: var(--font-mono); font-size: 16px; line-height: 1; white-space: nowrap; color: #7dff9b; text-shadow: 0 0 14px #2ee06a; transform: translate(50%, 50%) rotate(-45deg); }
 
+/* words in other languages are longer, so their letters are a little smaller */
+@container (min-width: 640px) { .code-line:not(:lang(en)) { --cols: 54; } }
 @container (max-width: 639px) {
   .code-line { --cols: 24.6; flex-wrap: wrap; line-height: 1.86; }
   .code-line li:not(.code-odd) { flex: 1 0 100%; width: 100%; }

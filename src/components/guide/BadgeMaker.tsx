@@ -1,22 +1,25 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- these are the exact images GitHub will load */
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRef, useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { ART, LOGIN_RE } from "@/lib/config";
 import { assistantPrompt, badgeCode, BADGE_GUIDE, bannerCode, CREW_GUIDE, FIRST_ISSUES, rowCode } from "@/lib/guide";
 import { cleanLogin } from "@/lib/lookup";
+import { useT } from "@/components/Words";
+import { msg } from "@/lib/lang";
 
 type Pick = "banner" | "row" | "one";
 /** What someone has earned. "unknown" when GitHub won't say: then every badge is offered. */
 type Found = { stamps: number; earned: string[] } | "missing" | "unknown";
-const PICKS: [Pick, string][] = [["one", "One badge"], ["row", "Project badges"], ["banner", "Banner"]];
+const PICKS: [Pick, string][] = [["one", msg("One badge")], ["row", msg("Project badges")], ["banner", msg("Banner")]];
 const ALL = [...BADGE_GUIDE, CREW_GUIDE];
 const seg = (on: boolean) => `cursor-pointer rounded-lg px-4 py-2 text-[15px] font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-paper"}`;
 
 /** Type a username, see the badge as GitHub will show it, copy the code. */
 export function BadgeMaker({ base }: { base: string }) {
+  const t = useT();
   const [value, setValue] = useState("");
   const [login, setLogin] = useState("");
   const [error, setError] = useState("");
@@ -67,27 +70,27 @@ export function BadgeMaker({ base }: { base: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           const next = cleanLogin(value);
-          if (!LOGIN_RE.test(next)) return setError("Enter a GitHub username, like torvalds.");
+          if (!LOGIN_RE.test(next)) return setError(t("Enter a GitHub username, like torvalds."));
           void look(next);
         }}
       >
-        <label htmlFor="maker-login" className="mb-2 block font-semibold">Your GitHub username</label>
+        <label htmlFor="maker-login" className="mb-2 block font-semibold">{t("Your GitHub username")}</label>
         <div className="field is-light">
           <span aria-hidden>@</span>
           <input id="maker-login" value={value} placeholder="username" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? "maker-error" : undefined} onChange={(e) => { setValue(e.target.value); setError(""); }} />
-          <button type="submit" className="btn">Show my badges</button>
+          <button type="submit" className="btn">{t("Show my badges")}</button>
         </div>
         <p id="maker-error" role="alert" className="mt-1 min-h-6 text-sm text-[#b42318]">{error}</p>
       </form>
 
       {nothing ? <NoBadges login={login} missing={found === "missing"} /> : <>
-      <div role="group" aria-label="What to add" className="flex flex-wrap gap-1">
-        {picks.map(([p, name]) => <button key={p} type="button" aria-pressed={pick === p} className={seg(pick === p)} onClick={() => { setPick(p); setBroken(""); }}>{name}</button>)}
+      <div role="group" aria-label={t("What to add")} className="flex flex-wrap gap-1">
+        {picks.map(([p, name]) => <button key={p} type="button" aria-pressed={pick === p} className={seg(pick === p)} onClick={() => { setPick(p); setBroken(""); }}>{t(name)}</button>)}
       </div>
       {pick === "one" && (
-        <div role="group" aria-label="Which badge" className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+        <div role="group" aria-label={t("Which badge")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {kinds.map((b) => (
-            <button key={b.kind} type="button" aria-pressed={kind === b.kind} onClick={() => { setKind(b.kind); setBroken(""); }} className={`cursor-pointer py-1.5 text-[15px] font-semibold ${kind === b.kind ? "text-ink underline decoration-cover decoration-2 underline-offset-4" : "text-ink-soft hover:text-ink"}`}>{b.name}</button>
+            <button key={b.kind} type="button" aria-pressed={kind === b.kind} onClick={() => { setKind(b.kind); setBroken(""); }} className={`cursor-pointer py-1.5 text-[15px] font-semibold ${kind === b.kind ? "text-ink underline decoration-cover decoration-2 underline-offset-4" : "text-ink-soft hover:text-ink"}`}>{t(b.name)}</button>
           ))}
         </div>
       )}
@@ -96,16 +99,16 @@ export function BadgeMaker({ base }: { base: string }) {
         <p className="font-mono text-[13px] text-ink-soft">{`${login || "you"} / README.md`}</p>
         <div className="grid min-h-[190px] place-items-center py-4">
           {reading ? null : broken === src
-            ? <p className="max-w-sm text-center text-ink-soft">{`Nothing to show for @${shown} yet. Check the spelling, or come back after a project merges your work.`}</p>
-            : <img key={src} src={`${src}?${ART}`} alt={pick === "one" ? `${badge.name} badge for @${shown}` : pick === "row" ? `Project badges for @${shown}` : `Passport banner for @${shown}`} ref={(el) => { if (el?.complete && el.naturalWidth) setReady(src); }} onLoad={() => setReady(src)} onError={() => setBroken(src)} className={`[grid-area:1/1] ${pick === "one" ? "w-40" : "max-h-44 w-full object-contain"}`} />}
-          {login && (reading || (broken !== src && ready !== src)) && <p role="status" className="text-center text-ink-soft [grid-area:1/1]">Reading GitHub. Big records take a little longer.</p>}
+            ? <p className="max-w-sm text-center text-ink-soft">{t("Nothing to show for @{login} yet. Check the spelling, or come back after a project merges your work.", { login: shown })}</p>
+            : <img key={src} src={`${src}?${ART}`} alt={pick === "one" ? t("{name} badge for @{login}", { name: t(badge.name), login: shown }) : pick === "row" ? t("Project badges for @{login}", { login: shown }) : t("Passport banner for @{login}", { login: shown })} ref={(el) => { if (el?.complete && el.naturalWidth) setReady(src); }} onLoad={() => setReady(src)} onError={() => setBroken(src)} className={`[grid-area:1/1] ${pick === "one" ? "w-40" : "max-h-44 w-full object-contain"}`} />}
+          {login && (reading || (broken !== src && ready !== src)) && <p role="status" className="text-center text-ink-soft [grid-area:1/1]">{t("Reading GitHub. Big records take a little longer.")}</p>}
         </div>
       </div>
-      <CopyField value={code} label="Copy code" />
+      <CopyField value={code} label={t("Copy code")} />
       <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
         {login
-          ? <>These are yours. {has && !has.stamps ? <Link href={`/@${login}/badges`} className="link font-semibold text-ink">Open the badge wall</Link> : <Link href={`/@${login}/embed`} className="link font-semibold text-ink">Pick single projects and stamps</Link>}</>
-          : "This is the sample person. Type your username to see your own."}
+          ? <>{t("These are yours.")} {has && !has.stamps ? <Link href={`/@${login}/badges`} className="link font-semibold text-ink">{t("Open the badge wall")}</Link> : <Link href={`/@${login}/embed`} className="link font-semibold text-ink">{t("Pick single projects and stamps")}</Link>}</>
+          : t("This is the sample person. Type your username to see your own.")}
       </p>
       </>}
     </div>
@@ -114,20 +117,21 @@ export function BadgeMaker({ base }: { base: string }) {
 
 /** Instead of a badge that says 0: the empty place where the first one goes. */
 function NoBadges({ login, missing }: { login: string; missing: boolean }) {
+  const t = useT();
   return (
     <div role="status" className="maker-readme !mb-0 grid justify-items-center !py-9 text-center">
       <svg viewBox="0 0 120 120" className="w-28 -rotate-6 text-ink-soft" fill="none" stroke="currentColor" aria-hidden>
         <circle cx="60" cy="60" r="54" strokeWidth="2.5" strokeDasharray="7 7" opacity=".55" />
         <path d={missing ? "M50 48a10.500 10.500 0 1116 9c-4 2.600-6 4.500-6 9M60 76v.5" : "M60 43v34M43 60h34"} strokeWidth="4" strokeLinecap="round" />
       </svg>
-      <p className="display mt-5 text-2xl leading-tight">{missing ? `There's no @${login} on GitHub` : "No badges to show yet"}</p>
+      <p className="display mt-5 text-2xl leading-tight">{missing ? t("There's no @{login} on GitHub", { login }) : t("No badges to show yet")}</p>
       <p className="mt-2 max-w-sm leading-relaxed text-ink-soft text-balance">
-        {missing ? "Check the spelling and try again." : "This spot is saved for the first one. It shows up once a project you don't own merges your pull request."}
+        {missing ? t("Check the spelling and try again.") : t("This spot is saved for the first one. It shows up once a project you don't own merges your pull request.")}
       </p>
       {!missing && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-          <a href={FIRST_ISSUES} target="_blank" rel="noopener noreferrer" className="btn">Find a first issue</a>
-          <Link href={`/@${login}`} className="link font-semibold text-ink">Open the passport</Link>
+          <a href={FIRST_ISSUES} target="_blank" rel="noopener noreferrer" className="btn">{t("Find a first issue")}</a>
+          <Link href={`/@${login}`} className="link font-semibold text-ink">{t("Open the passport")}</Link>
         </div>
       )}
     </div>
@@ -136,5 +140,6 @@ function NoBadges({ login, missing }: { login: string; missing: boolean }) {
 
 /** The words to hand to an AI assistant, with the reader's own name in them. */
 export function PromptField({ base }: { base: string }) {
-  return <CopyField value={assistantPrompt(base)} label="Copy prompt" />;
+  const t = useT();
+  return <CopyField value={assistantPrompt(base)} label={t("Copy prompt")} />;
 }

@@ -1,3 +1,4 @@
+import type { T } from "../lang";
 import type { Kind } from "../work";
 
 // A badge is a stamp struck in metal. The first four ranks follow the stamp's
@@ -25,13 +26,14 @@ export function nextRank(count: number): { rank: Rank; need: number; progress: n
 }
 
 /** What the badge is for, in the fewest words: "20 bugs fixed". */
-export const FOR: Record<Kind, (n: number) => string> = {
-  feature: (n) => `${n} ${n === 1 ? "feature" : "features"} shipped`,
-  fix: (n) => `${n} ${n === 1 ? "bug" : "bugs"} fixed`,
-  performance: (n) => `${n} ${n === 1 ? "speed-up" : "speed-ups"}`,
-  security: (n) => `${n} security ${n === 1 ? "fix" : "fixes"}`,
-  docs: (n) => `${n} docs ${n === 1 ? "update" : "updates"}`,
-  tests: (n) => `${n} test ${n === 1 ? "merge" : "merges"}`,
-  refactor: (n) => `${n} ${n === 1 ? "clean-up" : "clean-ups"}`,
-  build: (n) => `${n} build ${n === 1 ? "merge" : "merges"}`,
+export const FOR: Record<Kind, [one: string, more: string]> = {
+  feature: ["{n} feature shipped", "{n} features shipped"],
+  fix: ["{n} bug fixed", "{n} bugs fixed"],
+  performance: ["{n} speed-up", "{n} speed-ups"],
+  security: ["{n} security fix", "{n} security fixes"],
+  docs: ["{n} docs update", "{n} docs updates"],
+  tests: ["{n} test merge", "{n} test merges"],
+  refactor: ["{n} clean-up", "{n} clean-ups"],
+  build: ["{n} build merge", "{n} build merges"],
 };
+export const forWhat = (t: T, kind: Kind, n: number) => t.n(n, ...FOR[kind], { n });

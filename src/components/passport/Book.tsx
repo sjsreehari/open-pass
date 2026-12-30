@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 import { play } from "@/components/sound";
+import { useT } from "@/components/Words";
 
 const Go = createContext<(page: number) => void>(() => {});
 const At = createContext(0);
@@ -32,6 +33,7 @@ const places = new Map<string, number>();
 
 /** `art`: stamps and visas for the pages that fly past in the opening. `tray`: sits under the book and can turn its pages with `OpenAt`. */
 export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: BookPage[]; start?: number; art?: string[]; tray?: ReactNode }) {
+  const t = useT();
   const last = pages.length - 1;
   // `from` is the page we are turning away from; it stays mounted while it moves.
   // `seen` pages have already played their ink, so turning back to them is quiet.
@@ -165,7 +167,7 @@ export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: B
 
   return (
     <Go.Provider value={go}>
-      <section aria-label="Passport" data-art={art && JSON.stringify(art)}>
+      <section aria-label={t("Passport")} data-art={art && JSON.stringify(art)}>
         <div
           ref={box}
           className="stage"
@@ -205,7 +207,7 @@ export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: B
               <button
                 type="button"
                 onClick={() => step(closed === "right" ? 1 : -1)}
-                aria-label="Open the passport"
+                aria-label={t("Open the passport")}
                 className={`book-open absolute inset-y-0 z-[999] w-1/2 cursor-pointer rounded-[14px] ${closed === "right" ? "right-0" : "left-0"}`}
               />
             )}
@@ -213,17 +215,17 @@ export function Book({ id, pages, start = 0, art, tray }: { id: string; pages: B
         </div>
         <At value={page}>{tray}</At>
         <div className="mt-6 flex items-center justify-center gap-4">
-          <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label="Previous page">
+          <button type="button" className="page-btn" onClick={() => step(-1)} disabled={page === 0} aria-label={t("Previous page")}>
             <Arrow d="M14.5 5.5L8 12l6.5 6.5" />
           </button>
           <div className="w-56 text-center text-[15px] font-semibold">
             <p className={lead ? "sr-only" : "truncate"} aria-live="polite">
               <span className="md:hidden">{pages[page].label}</span>
-              <span className="hidden md:inline">{[...new Set(labels)].join(" and ").toString()}</span>
+              <span className="hidden md:inline">{t.list([...new Set(labels)])}</span>
             </p>
             {lead && <button type="button" onClick={() => go(lead.page)} className="w-full cursor-pointer py-2 leading-tight underline decoration-[#ffc21a] decoration-2 underline-offset-[6px]">{lead.text}</button>}
           </div>
-          <button type="button" className={`page-btn ${lead ? "is-next" : ""}`} data-nudge={(lead && opening) || undefined} onClick={() => step(1)} disabled={spread === total} aria-label="Next page">
+          <button type="button" className={`page-btn ${lead ? "is-next" : ""}`} data-nudge={(lead && opening) || undefined} onClick={() => step(1)} disabled={spread === total} aria-label={t("Next page")}>
             <Arrow d="M9.5 5.5L16 12l-6.5 6.5" />
           </button>
         </div>

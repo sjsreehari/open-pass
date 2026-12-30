@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LOGIN_RE } from "@/lib/config";
 import { coverStyle } from "@/lib/cover";
+import { plainPath } from "@/lib/lang";
 import { play } from "./sound";
+import { useT } from "@/components/Words";
 
 // The way in: the holder's passport opens, its pages fly past to the last one,
 // it closes, turns over and lands where the real one is. It sits in the layout,
@@ -46,6 +48,7 @@ export function Intro({ to }: { to: To }) {
 }
 
 function Opener({ who, to, onEnd }: Flight & { onEnd: () => void }) {
+  const t = useT();
   const id = idOf({ who, to });
   const done = useRef(onEnd);
   const [art, setArt] = useState<string[]>([]);
@@ -76,7 +79,7 @@ function Opener({ who, to, onEnd }: Flight & { onEnd: () => void }) {
       return a.finished.catch(() => {});
     };
     // the page is here once we are on it and its waiting screen has gone
-    const ready = () => decodeURIComponent(location.pathname).toLowerCase().startsWith(`/@${who.toLowerCase()}`) && !document.querySelector("[data-waiting]");
+    const ready = () => plainPath(decodeURIComponent(location.pathname)).toLowerCase().startsWith(`/@${who.toLowerCase()}`) && !document.querySelector("[data-waiting]");
     const load = () => {
       const from = document.querySelector<HTMLElement>("[data-art]")?.dataset.art;
       if (from) setArt(JSON.parse(from) as string[]);
@@ -162,7 +165,7 @@ function Opener({ who, to, onEnd }: Flight & { onEnd: () => void }) {
   }, [id, to, who]);
 
   return (
-    <div ref={root} className="intro" data-to={to} role="status" aria-label={to === "trip" ? "Packing the bags" : "Opening the passport"}>
+    <div ref={root} className="intro" data-to={to} role="status" aria-label={to === "trip" ? t("Packing the bags") : t("Opening the passport")}>
       <noscript><style>{".intro{display:none}"}</style></noscript>
       <div className="intro-ground" />
       <div className="intro-cam" aria-hidden>
@@ -182,7 +185,7 @@ function Opener({ who, to, onEnd }: Flight & { onEnd: () => void }) {
           })}
         </div>
       </div>
-      <p className="intro-words">{slow ? "Reading GitHub. Big passports take a little longer." : to === "trip" ? "Packing the bags" : `Opening @${who}'s passport`}</p>
+      <p className="intro-words">{slow ? t("Reading GitHub. Big passports take a little longer.") : to === "trip" ? t("Packing the bags") : t("Opening @{login}'s passport", { login: who })}</p>
     </div>
   );
 }

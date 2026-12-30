@@ -3,15 +3,14 @@ import { coverStyle } from "../cover";
 import { isDemo } from "../demo";
 import { getDesign } from "../design/store";
 import { countYearMerges, getActivity, getMerges, getProfile, getYearMerges, visitedBefore } from "../github";
+import { EN, listing, upper } from "../lang";
 import { passportNumber } from "../mrz";
 import { archetypeFor, buildPassport, buildVisas, countsTowardPassport, type Visa } from "../passport";
 import { hash, rng } from "../rand";
-import { KIND_INFO, KINDS, listing } from "../work";
+import { did, KIND_INFO, KINDS } from "../work";
 import { dayOf } from "./ring";
 import { TRAVEL_YEAR, type Stop, type Trip } from "./trip";
 import type { YearOf } from "./year-card";
-
-const upper = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
 /** `trip` is null when nothing was merged that year; `own` is what there is to show even then. */
 export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ login: string; trip: Trip | null; own: YearOf | null }> {
@@ -47,7 +46,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
     return {
       repo, owner: v.owner, name: repo.split("/")[1], count: list.length, date: list[0].mergedAt, inks: d.inks, avatar: v.ownerAvatar, stars: v.stars,
       isNew: isNew(v), standing: d.classes[v.tier], title: list[0].title,
-      did: `${upper(listing(kinds.slice(0, 3).map(([k, n]) => KIND_INFO[k].did(n))))}.`,
+      did: `${upper(listing(kinds.slice(0, 3).map(([k, n]) => did(EN, k, n))))}.`,
     };
   });
 
@@ -76,7 +75,7 @@ export async function loadTrip(asked: string, year = TRAVEL_YEAR): Promise<{ log
       landed,
       bags: KINDS.map((kind) => {
         const list = pulls.filter((p) => p.kind === kind);
-        return { kind, count: list.length, did: upper(KIND_INFO[kind].did(list.length)), titles: list.slice(-2).reverse().map((p) => p.title) };
+        return { kind, count: list.length, did: upper(did(EN, kind, list.length)), titles: list.slice(-2).reverse().map((p) => p.title) };
       }).filter((b) => b.count).sort((a, b) => b.count - a.count),
       months,
       busiest: months.indexOf(Math.max(...months)),

@@ -2,21 +2,22 @@ import "server-only";
 import { coverStyle, HOLDER } from "./cover";
 import { coverArt } from "./cover-art";
 import { isDemo } from "./demo";
+import { EN, type T } from "./lang";
 import { hash, rng } from "./rand";
 import { stampInput } from "./documents";
 import { compact, type Passport } from "./passport";
 import { fonts, lineText } from "./stamp/glyphs";
 import { esc, fit, stampBody, tileBody, type StampInput } from "./stamp/render";
 import { left } from "./visa/render";
-import { KIND_INFO, LEVELS } from "./work";
+import { did as didOf, LEVELS } from "./work";
 
 const year = (iso: string | null) => (iso ? new Date(iso).getUTCFullYear() : null);
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export function record(p: Passport) {
-  if (!p.merges) return "A new passport, ready for its first stamp.";
-  const n = `${p.total.toLocaleString("en-US")} ${p.total === 1 ? "pull request" : "pull requests"}`;
-  return `${n} merged by ${p.partial ? `${p.visas.length}+ projects` : plural(p.visas.length, "project")} since ${year(p.since)}`;
+export function record(p: Passport, t: T = EN) {
+  if (!p.merges) return t("A new passport, ready for its first stamp.");
+  const pulls = t.n(p.total, "{n} pull request", "{n} pull requests");
+  const projects = p.partial ? t("{n}+ projects", { n: p.visas.length }) : t.n(p.visas.length, "{n} project", "{n} projects");
+  return t("{pulls} merged by {projects} since {year}", { pulls, projects, year: year(p.since) ?? "" });
 }
 
 /** Cover with lettering, 710x1000. */
@@ -89,7 +90,7 @@ export async function passportOg(p: Passport): Promise<string> {
 export function stampOg(o: StampInput & { login: string }): string {
   const f = fonts;
   const [ink] = o.design.inks;
-  const did = KIND_INFO[o.kind].did(o.count);
+  const did = didOf(EN, o.kind, o.count);
   const a = fit(f.sansHeavy, `@${o.login}`, 610, 74, 30);
   const b = fit(f.sansBold, `${did} in`, 610, 40, 18);
   const c = fit(f.sansHeavy, o.repo, 610, 60, 22);

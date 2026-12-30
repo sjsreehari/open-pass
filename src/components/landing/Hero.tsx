@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 import { Holder } from "@/components/Cover";
@@ -11,8 +11,10 @@ import { remember } from "@/components/mine";
 import { play } from "@/components/sound";
 import { LOGIN_RE } from "@/lib/config";
 import { clothKey, CLOTHS, coverStyle } from "@/lib/cover";
+import { inLang } from "@/lib/lang";
 import { cleanLogin } from "@/lib/lookup";
 import spec from "@/lib/photo-hero.json";
+import { useT } from "@/components/Words";
 
 /** When the hand stamp touches the page in hero.mp4, in seconds. */
 const HITS = [2.44, 2.9];
@@ -21,6 +23,7 @@ const picture = (key: string) => `/art/hero-${key}.webp`;
 
 /** The passport opens and a hand stamp fills its page. Type a username and it becomes theirs. */
 export function Hero() {
+  const t = useT();
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -80,20 +83,20 @@ export function Hero() {
       </div>
       <div className="hero-words">
         <LiveCount className="mb-6" />
-        <h1>Your open source passport</h1>
-        <p className="hero-lead">Get a stamp on your passport and a README badge for every pull request merged into another project. Type your GitHub username and open yours.</p>
+        <h1>{t("Your open source passport")}</h1>
+        <p className="hero-lead">{t("Get a stamp on your passport and a README badge for every pull request merged into another project. Type your GitHub username and open yours.")}</p>
         <form
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (!LOGIN_RE.test(login)) return setError("Enter a GitHub username, like torvalds.");
+            if (!LOGIN_RE.test(login)) return setError(t("Enter a GitHub username, like torvalds."));
             setError("");
             remember(login);
             openIntro(login, "passport");
-            start(() => router.push(`/@${login}`));
+            start(() => router.push(inLang(t.at, `/@${login}`)));
           }}
         >
-          <label htmlFor="hero-login" className="sr-only">Your GitHub username</label>
+          <label htmlFor="hero-login" className="sr-only">{t("Your GitHub username")}</label>
           <div className="field is-light">
             <span aria-hidden>@</span>
             <input
@@ -110,13 +113,13 @@ export function Hero() {
               aria-invalid={!!error}
               aria-describedby="hero-error"
             />
-            <button className="btn" disabled={pending}>{pending ? "Opening…" : "Open passport"}</button>
+            <button className="btn" disabled={pending}>{pending ? t("Opening…") : t("Open passport")}</button>
           </div>
           <p id="hero-error" role="alert" className="mt-2 text-[15px] text-[#b42318]">{error}</p>
-          <p className="hero-note">No sign-up required. We only use publicly available GitHub data.</p>
+          <p className="hero-note">{t("No sign-up required. We only use publicly available GitHub data.")}</p>
         </form>
         <p className="hero-links">
-          <Link href="/@demo" className="link">See a sample</Link>
+          <Link href="/@demo" className="link">{t("See a sample")}</Link>
         </p>
       </div>
     </section>

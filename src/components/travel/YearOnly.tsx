@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRef } from "react";
 import { useVisitor } from "@/components/mine";
 import { ShareSheet } from "@/components/ShareSheet";
