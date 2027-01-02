@@ -1,6 +1,6 @@
 /* The code at the foot of every page, set like the one in a passport: one size
    of letter, one grid, edge to edge. A letter is 0.62em wide. */
-.code { --lift: 0px; --cols: 46; position: relative; container-type: inline-size; overflow: hidden; background: #060a08; color: #0d1117; }
+.code { --lift: 0px; --cols: 48; position: relative; container-type: inline-size; overflow: hidden; background: #060a08; color: #0d1117; }
 .code-sheet {
   position: relative; overflow: hidden; padding: 38px 0 calc(26px + env(safe-area-inset-bottom)); border-top: 1px solid #cfd8d0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='44' viewBox='0 0 220 44'%3E%3Cpath d='M0 12Q27.500 -4 55 12T110 12T165 12T220 12M0 19Q27.500 3 55 19T110 19T165 19T220 19M0 34Q27.500 50 55 34T110 34T165 34T220 34' fill='none' stroke='%234f8a72' stroke-opacity='.17' stroke-width='.8'/%3E%3C/svg%3E"), linear-gradient(100deg, #f1f4ee, #e9f0ea 55%, #f3f1e8);
@@ -11,8 +11,9 @@
 .code-line li.is-last { flex: 1 1 0; min-width: 0; }
 .code-line li.is-last .is-fill { flex: 1 1 0; }
 .code-line i { flex: none; font-style: normal; color: rgb(13 17 23 / 0.2); }
-.code-line .is-fill { flex: 1 1 0; min-width: 0; overflow: hidden; }
-.code-line .is-two { flex: 0 0 2ch; overflow: hidden; }
+/* contain: inline-size keeps the 90 "<" fill chars from inflating flex: none parents in WebKit */
+.code-line .is-fill { flex: 1 1 0; width: 0; min-width: 0; overflow: hidden; contain: inline-size; }
+.code-line .is-two { flex: 0 0 2ch; width: 2ch; overflow: hidden; contain: inline-size; }
 .code-line a { flex: none; border-radius: 4px; outline-offset: -3px; transition: background-color 0.15s; }
 .code-line a:hover { background: #ffc21a; }
 .code a:focus-visible, .code button:focus-visible { outline: 3px solid #0d1117; }
@@ -65,7 +66,7 @@
   .code-line { --cols: 24.6; flex-wrap: wrap; line-height: 1.86; }
   .code-line li:not(.code-odd) { flex: 1 0 100%; width: 100%; }
   .code-line li.is-last:not(:last-child) { flex-basis: 70%; }
-  .code-line .is-two { flex: 1 1 0; min-width: 0; }
+  .code-line .is-two { flex: 1 1 0; width: 0; min-width: 0; }
   .code-name { flex-direction: column; flex-wrap: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .code-line i, .code-odd button { animation: none !important; } }
