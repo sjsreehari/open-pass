@@ -8,7 +8,7 @@ import { hasRedis, redis, scoped } from "./redis";
 // KV_REST_API_TOKEN) every server copy shares one count. Without it, each
 // server copy counts only its own visitors, which is right for local work.
 
-const WINDOW = 75;
+const WINDOW = 150;
 const KEY = scoped("presence:v1");
 const FRESH = 3000;
 const local = new Map<string, number>();

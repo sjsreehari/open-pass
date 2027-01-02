@@ -68,6 +68,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The big pictures and films of our own pages. Browsers keep them for a month, so a new version needs a new file name.
+      { source: "/art/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       // Headers set here replace a route's own. Drawings bring a stricter policy
       // (no scripts at all), so everything that serves one is left out.
       {

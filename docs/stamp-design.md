@@ -9,7 +9,7 @@ The first one found is used:
 1. `.github/open-pass.json` in the repository
 2. `open-pass.json` in your organisation's or your own public `.github` repository, for all projects at once
 
-It is read from the default branch. Only people who can push there can change it, so there is no other account or password. A change shows within about an hour.
+It is read from the default branch. Only people who can push there can change it, so there is no other account or password. A change shows within a few hours.
 
 ## An example
 

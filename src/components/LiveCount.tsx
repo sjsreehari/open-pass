@@ -12,20 +12,31 @@ const tabId = () => {
   return id;
 };
 
+/** Runs `ask` now and then once every `seconds`, but never in a tab nobody is looking at: every call costs the server something. */
+function whileSeen(ask: () => void, seconds: number) {
+  let last = -Infinity;
+  // coming back to the tab asks at once, unless it just did
+  const turn = () => {
+    if (document.visibilityState !== "visible" || performance.now() - last < seconds * 1000 - 500) return;
+    last = performance.now();
+    ask();
+  };
+  turn();
+  const t = setInterval(turn, seconds * 1000);
+  document.addEventListener("visibilitychange", turn);
+  return () => {
+    clearInterval(t);
+    document.removeEventListener("visibilitychange", turn);
+  };
+}
+
 /** Tells the server this tab is open while it's visible. Renders nothing. */
 export function Heartbeat() {
   useEffect(() => {
     const id = tabId();
-    const beat = () => {
-      if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST", body: JSON.stringify({ id }), keepalive: true }).catch(() => {});
-    };
-    beat();
-    const t = setInterval(beat, 30_000);
-    document.addEventListener("visibilitychange", beat);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", beat);
-    };
+    return whileSeen(() => {
+      fetch("/api/presence", { method: "POST", body: JSON.stringify({ id }), keepalive: true }).catch(() => {});
+    }, 60);
   }, []);
   return null;
 }
@@ -36,16 +47,15 @@ export function LiveCount({ className = "", dark = false }: { className?: string
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    const read = () =>
-      fetch("/api/presence", { cache: "no-store" })
+    const stop = whileSeen(() => {
+      fetch("/api/presence")
         .then((r) => r.json())
         .then((d: { count?: number }) => live && setN(d.count ?? 0))
         .catch(() => {});
-    read();
-    const t = setInterval(read, 30_000);
+    }, 120);
     return () => {
       live = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
   if (n < 1) return null;

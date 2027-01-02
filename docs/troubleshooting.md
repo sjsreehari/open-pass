@@ -67,7 +67,7 @@ The run ends with a warning and nobody is thanked that time. Run the job again f
 ### My design doesn't show
 
 1. The file has to be `.github/open-pass.json` on the default branch, in a public repository.
-2. Wait an hour, since designs are remembered that long.
+2. Wait a few hours, since finished pictures are kept that long.
 3. Ask what Open Pass sees. `"custom": false` means it found no file it could use:
 
    ```bash

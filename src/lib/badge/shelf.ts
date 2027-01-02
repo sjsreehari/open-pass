@@ -22,8 +22,8 @@ export function shelf<T>(badges: T[]): { rows: T[][]; width: number } {
   return { rows: rows.map((n) => badges.slice(at, (at += n))), width };
 }
 
-/** One address everywhere on the passport's page, so each picture is downloaded once. */
-export const badgeSrc = (login: string, b: Badge) => `/badge/${login}/${b.kind}.svg?size=360&${ART}`;
+/** One address everywhere on the passport's page, so each picture is downloaded once. The number is in it, so a kept picture never shows an older one than the page. */
+export const badgeSrc = (login: string, b: Badge) => `/badge/${login}/${b.kind}.svg?size=360&n=${encodeURIComponent(b.value)}&${ART}`;
 
 /** The badge said in a few words: "60 PRs merged". */
 export const badgeTitle = (b: Badge) => (b.crew ? b.sentence : b.earned ? `${b.value} ${b.kind === "landmark" || b.kind === "top" ? b.line : b.label}` : b.title);

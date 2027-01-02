@@ -147,7 +147,7 @@ They are per network address and leave room for a whole office or campus behind 
 
 Asking about the same person again is free. Pictures in a README are fetched by GitHub and not by each reader, so a popular README is no problem.
 
-Pictures may be kept for an hour. Everything with an `Access-Control-Allow-Origin: *` header can be read from a browser: pictures, proofs, the key, `readme.md` and these docs. `/api/` can't, so call it from a server or a script.
+Pictures may be kept for up to six hours. Everything with an `Access-Control-Allow-Origin: *` header can be read from a browser: pictures, proofs, the key, `readme.md` and these docs. `/api/` can't, so call it from a server or a script.
 
 ## What stays the same
 

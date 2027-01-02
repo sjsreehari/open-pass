@@ -47,7 +47,7 @@ export async function GET(req: Request, { params }: Ctx) {
   const design = resolveDesign(repo, file);
   const date = new Date().toISOString();
   const count = Math.max(1, Math.min(999, Number(q.get("count")) || 1));
-  const headers = svgHeaders(300);
+  const headers = svgHeaders(300, 300);
 
   if (what === "stamp") {
     const kind = q.get("kind") ?? "feature";
