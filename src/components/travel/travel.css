@@ -76,12 +76,14 @@ html:has(.tb) { overscroll-behavior: none; }
 .tb-layout { position: absolute; inset: 66px 0 88px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 2.4vh, 26px); padding: clamp(4px, 1.6vh, 18px) clamp(18px, 3.4vw, 56px) 0; }
 .tb-words { min-width: 0; }
 .tb-title { font-size: clamp(2.1rem, 9.2vw, 3.3rem); line-height: 1; font-weight: 800; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.32s both; }
-/* the year in a title, when there are others to pick */
-.tb-year { position: relative; display: inline-block; white-space: nowrap; }
-.tb-year select { appearance: none; margin: 0; padding: 0 0.62em 0 0; border: 0; border-radius: 0.14em; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
-.tb-year option { background: #fffaf0; color: #12152e; }
-.tb-year::after { content: ""; position: absolute; right: 0.12em; top: 50%; width: 0.24em; height: 0.24em; border: solid currentColor; border-width: 0 0.08em 0.08em 0; translate: 0 -70%; rotate: 45deg; pointer-events: none; }
 .tb-sub { margin-top: 0.6em; font-size: clamp(1.02rem, 1.5vw, 1.3rem); line-height: 1.42; max-width: 31em; min-height: 2.84em; text-wrap: pretty; overflow-wrap: anywhere; animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.44s both; }
+/* the years to pick from. Many of them scroll sideways, fading out at the edge */
+.tb-years { display: flex; gap: 8px; margin: 12px -6px 0; padding: 6px 28px 6px 6px; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #0000, #000 6px calc(100% - 28px), #0000); mask: linear-gradient(90deg, #0000, #000 6px calc(100% - 28px), #0000); animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) 0.52s both; }
+.tb-years a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 18px; border-radius: 44px; background: color-mix(in srgb, var(--fg) 14%, transparent); font-weight: 700; font-size: 17px; transition: background-color 0.2s, scale 0.15s; }
+.tb-years a:hover { background: color-mix(in srgb, var(--fg) 26%, transparent); }
+.tb-years a:active { scale: 0.96; }
+.tb-years a[aria-current] { background: var(--fg); color: var(--on); }
+.tb-years a:focus-visible { outline-offset: 2px; }
 .tb-stage { position: relative; min-width: 0; min-height: 0; container-type: size; animation: rise 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) 0.38s both; }
 .tb-rise { animation: rise 0.5s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
 @keyframes rise { from { opacity: 0; translate: 0 26px; } }
@@ -296,6 +298,8 @@ html:has(.tb) { overscroll-behavior: none; }
 .tb-sun-glow { position: absolute; border-radius: 50%; pointer-events: none; }
 .tb-sun-glow { inset: -35%; }
 .tb-layout:has(.tb-sun) .tb-words { position: relative; z-index: 1; }
+/* this page has no buttons along the bottom, so on a phone the sun gets their room back from the years */
+@media (max-width: 899px) { .tb-layout:has(.tb-sun):has(.tb-years) { bottom: calc(24px + env(safe-area-inset-bottom)); } }
 .tb-scene { transition: background-color 0.4s; }
 .tb-sun canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tb-sun-in { position: absolute; inset: 28.8%; transition: color 0.4s; display: grid; place-content: center; justify-items: center; pointer-events: none; text-align: center; }

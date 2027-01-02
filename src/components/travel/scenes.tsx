@@ -109,7 +109,7 @@ export function BoardingPass({ trip, onBoard, empty }: { trip: Pick<Trip, "login
 
 function Boarding({ trip, years, next }: SceneProps) {
   return (
-    <Layout title={<>Travel Back <YearPicker login={trip.login} year={trip.year} years={years} /></>} sub={`${trip.name}, your year in open source is ready to fly again.`}>
+    <Layout title={<>Travel Back <span className="whitespace-nowrap">{trip.year}</span></>} sub={`${trip.name}, your year in open source is ready to fly again.`} extra={<YearPicker login={trip.login} year={trip.year} years={years} />}>
       <div className="grid size-full place-items-center"><BoardingPass trip={trip} onBoard={next} /></div>
     </Layout>
   );

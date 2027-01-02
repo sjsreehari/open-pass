@@ -53,7 +53,7 @@ export function Journey({ trip, years }: { trip: Trip; years: number[] }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (e.metaKey || e.ctrlKey || e.altKey || t.closest("dialog, input, select")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || t.closest("dialog, input")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !t.closest("button, a"))) {
         e.preventDefault();
         go(at + 1);
@@ -83,7 +83,7 @@ export function Journey({ trip, years }: { trip: Trip; years: number[] }) {
     <main
       data-art={JSON.stringify(trip.stamps.map((x) => x.src))}
       className={`tb ${scene.dark ? "is-dark" : "is-light"}`} style={scene.sunlit ? sunVars(sun) : undefined}
-      onTouchStart={(e) => { swipe.current = (e.target as HTMLElement).closest("[data-hold], dialog, input, select") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+      onTouchStart={(e) => { swipe.current = (e.target as HTMLElement).closest("[data-hold], dialog, input") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
       onTouchEnd={(e) => {
         const s = swipe.current, c = e.changedTouches[0];
         swipe.current = null;

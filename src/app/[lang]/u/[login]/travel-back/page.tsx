@@ -64,8 +64,9 @@ export default async function TravelBackPage({ params }: Props) {
       <Runway />
       <div className="tb-layout">
         <div className="tb-words">
-          <h1 className="tb-title">No flights in <YearPicker login={login} year={year} years={years} />{now && " yet"}</h1>
+          <h1 className="tb-title">{`No flights in ${year}${now ? " yet" : ""}`}</h1>
           <p className="tb-sub">{now ? `Nobody else's project has merged a pull request from @${login} this year. The ticket stays open, and the first merge starts the trip.` : `Nobody else's project merged a pull request from @${login} that year.`}</p>
+          <YearPicker login={login} year={year} years={years} />
           <div className="tb-actions">
             <Link href={`/@${login}`} className="tb-btn">Open the passport</Link>
             <Link href="/@demo/travel-back" className="tb-btn is-quiet">See a sample trip</Link>

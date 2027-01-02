@@ -20,8 +20,9 @@ export function YearOnly({ own, years }: { own: YearOf; years: number[] }) {
       <HeatField field={field} />
       <div className="tb-layout">
         <div className="tb-words">
-          <h1 className="tb-title">{many(activity.total, "contribution")} in <YearPicker login={login} year={year} years={years} /></h1>
+          <h1 className="tb-title">{`${many(activity.total, "contribution")} in ${year}`}</h1>
           <p className="tb-sub">Every ray is a day. Spin the sun, tap a month, or tap the middle to fly the year again.</p>
+          <YearPicker login={login} year={year} years={years} />
           <div className="tb-suns"><SunSwatches /></div>
           <div className="tb-actions">
             {visitor && <Link href="/travel-back" className="tb-btn">Make yours</Link>}

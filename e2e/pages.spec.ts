@@ -55,11 +55,13 @@ for (const path of PAGES) {
 
 test("another year can be picked on the trip", async ({ page }) => {
   await page.goto("/@demo/travel-back");
-  const year = page.getByRole("combobox", { name: "Year" });
-  await expect(year.locator("option")).toHaveText(["2026", "2025", "2024"]);
-  await year.selectOption("2024");
+  const years = page.getByRole("navigation", { name: "Year" });
+  await expect(years.getByRole("link")).toHaveText(["2026", "2025", "2024"]);
+  await expect(years.locator("[aria-current]")).toHaveText("2026");
+  await years.getByRole("link", { name: "2024" }).click();
   await expect(page).toHaveURL(/\/@demo\/travel-back\/2024$/);
   await expect(page.locator("h1")).toHaveText(/^Travel Back 2024:/);
-  await page.getByRole("combobox", { name: "Year" }).selectOption("2026");
+  await expect(years.locator("[aria-current]")).toHaveText("2024");
+  await years.getByRole("link", { name: "2026" }).click();
   await expect(page).toHaveURL(/\/@demo\/travel-back$/);
 });
