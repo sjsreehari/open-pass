@@ -86,7 +86,7 @@ ${BADGE_GUIDE.map((x) => `| ${x.name} (\`${x.kind}\`) | ${x.shows} | ${x.steps.m
 
 A badge that isn't earned yet still gives a picture: an empty place with a dashed edge that says what earns it, and no number. So check readme.md before adding one.
 
-The maintainer badge (\`maintainer\`) needs ${UPKEEP[0].people} contributors. From silver on, merged pull requests or stars on those projects are enough too: ${UPKEEP.flatMap((u, i) => (u.merges === null ? [] : [`${METAL_NAMES[i]} (${u.people} contributors, ${compact(u.merges)} merges or ${compact(u.stars)} stars)`])).join(", ")}. Whoever earns it also gets a diplomatic visa: ${b}/visa/${YOU}/diplomatic.svg
+The maintainer badge (\`maintainer\`) needs ${UPKEEP[0].people} contributors. From silver on, merged pull requests or stars on those projects are enough too: ${UPKEEP.flatMap((u, i) => (u.merges === null ? [] : [`${METAL_NAMES[i]} (${u.people} contributors, ${compact(u.merges)} merges or ${compact(u.stars)} stars)`])).join(", ")}. Whoever earns it also gets a maintainer visa: ${b}/visa/${YOU}/diplomatic.svg
 
 Crew wings (\`crew\`) count pull requests merged into ${BRAND} itself, and carry a crew number that never changes: ${CREW_RANKS.map((r) => `${r.name} (${r.min})`).join(", ")}.
 

@@ -71,21 +71,39 @@ describe("the maintainer badge", () => {
   });
 });
 
-describe("the diplomatic visa", () => {
+describe("the maintainer visa", () => {
   const open = (login: string, owner: string) => visa(new Request(`http://localhost/visa/${login}/${owner}`), { params: Promise.resolve({ login, owner }) });
 
   it("opens for the sample person, and nothing else lives at that address", async () => {
     const res = await open("demo", "diplomatic.svg"), body = await res.text();
     expect(res.status).toBe(200);
     expect(body).toMatch(/^<svg/);
+    expect(body).toContain("Maintainer visa held by @demo");
     expect(body).toContain(`${demoMaintained.people} contributors to ${demoMaintained.projects.length} projects`);
     expect((await open("demo", "tidewater")).status).toBe(404);
   });
 
-  it.each([5, 15, 40, 100, 250, 500])("draws a star for each of %i contributors", (n) => {
+  it.each([5, 15, 40, 100, 250, 500])("renders cleanly for %i contributors with matching upgrade tiers", (n) => {
     const svg = diplomaticSvg({ login: "ana", work: work(n) });
     expect(svg).not.toMatch(/NaN|undefined|Infinity/);
-    const sky = /<path d="([^"]+)" fill="#ffe9ad"\/>/.exec(svg)![1];
-    expect(sky.match(/Z/g)).toHaveLength(n);
+    expect(svg).toMatch(/^<svg[^>]+viewBox="0 0 710 1000"/);
+    expect(svg).not.toContain("<text");
+    expect(svg).toContain(`aria-label="Maintainer visa held by @ana: ${n} contributors to 1 project"`);
+  });
+
+  it("escalates visual printing upgrades across all five steps", () => {
+    const at = (n: number) => diplomaticSvg({ login: "ana", work: work(n) });
+    const [consul, general, envoy, ambassador, head] = [5, 15, 40, 100, 250].map(at);
+    // single border on Consul, double border from Consul general on
+    expect(consul.match(/<rect x="32" y="32"/g)).toBeNull();
+    expect(general.match(/<rect x="32" y="32"/g)).toHaveLength(1);
+    // gold foil border starts at Envoy
+    expect(general).not.toContain('stroke="url(#');
+    expect(envoy).toContain('stroke="url(#');
+    // dark reversed paper starts at Ambassador, aurora wash only at Head of state
+    expect(envoy).toContain('fill="#ffffff" opacity=".5"');
+    expect(ambassador).toContain('fill="#05071a" opacity=".5"');
+    expect(ambassador).not.toContain('opacity=".09"');
+    expect(head).toContain('opacity=".09"');
   });
 });

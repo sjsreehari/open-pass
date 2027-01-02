@@ -158,7 +158,7 @@ function wings(o: Poster & Wings, F: Frame): Drawing {
   return { c, svg: nested((F.w - size) / 2, top, size, size * 1.03, 400, 412, body) + a.svg + say(more, c.ink, F.pad, a.y + 34, F.w - F.pad * 2, F.story ? 66 : 58).svg + foot(o, c, F) };
 }
 
-/** The maintainer's plate with its flags out, and how many people it stands for. */
+/** The maintainer plaque and how many people it stands for. */
 function plaque(o: Poster & Plaque, F: Frame): Drawing {
   const c = MORE.pink, body = plaqueBody({ ...o.plaque, uid: "p", shine: false });
   if (F.wide) return { c, svg: head(o.login, o.sample, c, F).svg + column(o.n, o.words, c, F, F.w - F.pad - 580) + nested(F.w - F.pad - 500, F.h / 2 - 262, 520, 536, 400, 412, body) };

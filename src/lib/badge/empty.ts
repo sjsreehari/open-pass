@@ -12,7 +12,7 @@ import { SEAL, type Glyph } from "./seal";
 // it for the real thing.
 
 export type EmptyInput = {
-  /** the plate is the maintainer badge's tall oval */
+  /** the plate is the maintainer badge's notched architectural plaque */
   shape: Shape | "plate";
   ink: string;
   glyph: Glyph;
@@ -23,9 +23,33 @@ export type EmptyInput = {
 };
 
 const C = 160, CARD = "#f3f4fa", LINE = "#8f96b3", WORDS = "#414866";
+const platePts = (i: number): [number, number][] => {
+  const tabL = 122 + i * 0.4, tabR = 198 - i * 0.4, tabY = 30 + i;
+  const topY = 43 + i, shL = 106 + i * 0.4, shR = 214 - i * 0.4;
+  const upL = 42 + i, upR = 278 - i, chTop = 58 + i * 0.4;
+  const midY1 = 104 + i * 0.4, midY2 = 118 + i * 0.4;
+  const sideL = 30 + i, sideR = 290 - i;
+  const lowY = 266 - i * 0.4, lowInY = 282 - i;
+  const lowChL = 46 + i * 0.4, lowChR = 274 - i * 0.4;
+  const pedL = 68 + i, pedR = 252 - i, pedChY = 296 - i * 0.4;
+  const botL = 86 + i * 0.4, botR = 234 - i * 0.4, botY = 314 - i;
+  return [
+    [tabL, tabY], [tabR, tabY],
+    [shR, topY], [upR - 14 + i * 0.4, topY],
+    [upR, chTop], [upR, midY1],
+    [sideR, midY2], [sideR, lowY],
+    [lowChR, lowInY], [pedR, lowInY],
+    [pedR, pedChY], [botR, botY],
+    [botL, botY], [pedL, pedChY],
+    [pedL, lowInY], [lowChL, lowInY],
+    [sideL, lowY], [sideL, midY2],
+    [upL, midY1], [upL, chTop],
+    [upL + 14 - i * 0.4, topY], [shL, topY],
+  ];
+};
 const PLATE = {
-  path: (i: number) => { const a = 115 - i, b = 138 - i; return `M${C - a} 172a${a} ${b} 0 1 0 ${2 * a} 0a${a} ${b} 0 1 0 ${-2 * a} 0Z`; },
-  half: (y: number) => 100 * Math.sqrt(Math.max(0, 1 - ((y - 172) / 123) ** 2)),
+  path: (i: number) => `${platePts(i).map(([x, y], k) => `${k ? "L" : "M"}${r2(x)} ${r2(y)}`).join("")}Z`,
+  half: () => 121,
 };
 
 export function emptyBody({ shape, ink, glyph, ribbon, need }: EmptyInput): string {

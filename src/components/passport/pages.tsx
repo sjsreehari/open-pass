@@ -14,6 +14,7 @@ import { isDemo } from "@/lib/demo";
 import type { Maintained } from "@/lib/maintainer";
 import { compact, tally, type Passport, type Visa } from "@/lib/passport";
 import { rosette } from "@/lib/stamp/crest";
+import { maintainerStyle } from "@/lib/visa/maintainer-style";
 import type { Activity } from "@/lib/travel/ring";
 import { TRAVEL_YEAR } from "@/lib/travel/trip";
 import { did, KIND_INFO, LEVELS } from "@/lib/work";
@@ -110,7 +111,7 @@ function Identity({ t, p, year }: { t: T; p: Passport; year: Activity | null }) 
   );
 }
 
-function Contents({ t, total, entries, firstVisa, restPage, mission }: { t: T; total: number; entries: Entry[]; firstVisa: number; restPage: number; mission: { name: string; page: number } | null }) {
+function Contents({ t, total, entries, firstVisa, restPage, mission }: { t: T; total: number; entries: Entry[]; firstVisa: number; restPage: number; mission: { name: string; page: number; dot: string; ring?: string } | null }) {
   if (!entries.length && !mission) {
     return (
       <div className="pg pg-paper flex flex-col justify-center">
@@ -148,8 +149,8 @@ function Contents({ t, total, entries, firstVisa, restPage, mission }: { t: T; t
         {mission && (
           <li className="border-b border-[#d3d6e6]">
             <OpenAt page={mission.page} className={row}>
-              <span className="size-[2.8cqw] shrink-0 rounded-full bg-[#8a1140] shadow-[0_0_0_0.5cqw_#e8c670]" />
-              <span className="pg-value min-w-0 flex-1 truncate">{t("Diplomatic visa")}</span>
+              <span className="size-[2.8cqw] shrink-0 rounded-full" style={{ background: mission.dot, boxShadow: mission.ring }} />
+              <span className="pg-value min-w-0 flex-1 truncate">{t("Maintainer visa")}</span>
               <span className="shrink-0 text-[2.9cqw] text-ink-soft">{mission.name}</span>
               <span className="w-[5cqw] shrink-0 text-right font-mono text-[2.7cqw] text-ink-soft">{mission.page - 1}</span>
             </OpenAt>
@@ -275,14 +276,15 @@ function FurtherEntries({ t, login, entries }: { t: T; login: string; entries: E
   );
 }
 
-/** `badges` are the earned ones, and `readme` the code for them. `year` is only needed for a passport without visas, and `work` for people who earned a diplomatic visa. */
+/** `badges` are the earned ones, and `readme` the code for them. `year` is only needed for a passport without visas, and `work` for people who earned a maintainer visa. */
 export function buildPages(t: T, p: Passport, designs: Map<string, Design>, badges: Badge[], readme: string, year: Activity | null, work: Maintained | null = null): BookPage[] {
   const { login, name } = p.profile;
   const { cloth, deep, foil } = coverStyle(login);
   const all = p.visas.map((visa) => ({ visa, design: designs.get(visa.repo)! }));
   const full = all.slice(0, FULL_SPREADS), rest = all.slice(FULL_SPREADS);
   const firstVisa = 5, restPage = firstVisa + full.length * 2, more = Math.ceil(rest.length / PER_PAGE);
-  const mission = work && { name: t(missionName(work)), page: restPage + more + (more % 2) };
+  const mStyle = work && maintainerStyle(login, work);
+  const mission = work && mStyle && { name: t(missionName(work)), page: restPage + more + (more % 2), dot: mStyle.inks[0], ring: mStyle.foil ? "0 0 0 0.5cqw #e8c670" : undefined };
   const pledge = all.length ? t("The projects named in this book read the holder's work, accepted it, and stamped it themselves.") : t("This book fills itself. Every project that accepts the holder's work adds a page.");
   // most people stop at the first pages, so those say what comes after them
   const inside = t.list(tally(p, null, t).slice(1).map(([n, l]) => `${compact(n)} ${l}`));
@@ -323,19 +325,19 @@ export function buildPages(t: T, p: Passport, designs: Map<string, Design>, badg
       </div>
     ),
   };
-  // the diplomatic visa comes after every other one, and opens on the left like they do
+  // the maintainer visa comes after every other one, and opens on the left like they do
   if (mission && pages.length < mission.page) pages.push(reserved);
   if (work && mission) {
     pages.push(
       {
-        label: t("Diplomatic visa"),
+        label: t("Maintainer visa"),
         node: (
           <div className="sheen size-full" style={wait(0.7)}>
-            <img src={diplomaticSrc(login, work)} alt={t("Diplomatic visa, {name}: {n} contributors to the holder's own projects", { name: mission.name, n: work.people })} className="size-full object-cover" />
+            <img src={diplomaticSrc(login, work)} alt={t("Maintainer visa, {name}: {n} contributors to the holder's own projects", { name: mission.name, n: work.people })} className="size-full object-cover" />
           </div>
         ),
       },
-      { label: t("Diplomatic visa"), node: <Mission t={t} login={login} work={work} sample={isDemo(login)} /> },
+      { label: t("Maintainer visa"), node: <Mission t={t} login={login} work={work} sample={isDemo(login)} /> },
     );
   }
   // the last leaf is an endpaper with the back cover behind it, so it has to start on the right

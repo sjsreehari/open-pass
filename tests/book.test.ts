@@ -15,9 +15,9 @@ const book = (visas: number, runs: boolean) => {
 
 describe("the order of the passport", () => {
   // with 13 to 18 visas the compact pages end on the left, with 19 to 24 on the right
-  it.each([0, 1, 6, 12, 13, 18, 19, 24, 25])("puts the diplomatic visa after all of %i others", (n) => {
-    const pages = book(n, true), labels = pages.map((p) => p.label), at = labels.indexOf("Diplomatic visa");
-    expect(labels[at + 1]).toBe("Diplomatic visa");
+  it.each([0, 1, 6, 12, 13, 18, 19, 24, 25])("puts the maintainer visa after all of %i others", (n) => {
+    const pages = book(n, true), labels = pages.map((p) => p.label), at = labels.indexOf("Maintainer visa");
+    expect(labels[at + 1]).toBe("Maintainer visa");
     expect(at % 2, "opens on the left").toBe(1);
     expect(labels.slice(at + 2)).toEqual(["Next visa", "Last page", "Back cover"]);
     expect(labels.slice(0, at).filter((l) => l.startsWith("acme/"))).toHaveLength(Math.min(n, 12) * 2);

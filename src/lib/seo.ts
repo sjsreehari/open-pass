@@ -10,7 +10,7 @@ export const ACTION = "sjsreehari/open-pass@v1";
 export const ACTION_URL = "https://github.com/sjsreehari/open-pass/tree/main/action";
 export const SITE_PICTURE = "/brand/og.png";
 /** When the written pages last changed. Raise it when their words change. */
-export const WRITTEN = "2027-01-01";
+export const WRITTEN = "2027-01-02";
 
 type Page = { t?: T; title: string; description: string; path: string; image?: string; index?: boolean; whole?: boolean };
 
