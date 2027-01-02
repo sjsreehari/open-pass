@@ -50,6 +50,11 @@ export function speak(lang: Lang, words: Dict = {}, at = lang) {
     day: (iso: string) => date(iso, { day: "numeric", month: "short", year: "numeric" }),
     /** 9 February */
     dayMonth: (iso: string) => date(iso, { day: "numeric", month: "long" }),
+    /** "2 hours ago", from a number of minutes */
+    ago: (minutes: number) => {
+      const [n, unit] = minutes < 60 ? [minutes, "minute" as const] : minutes < 1440 ? [minutes / 60, "hour" as const] : [minutes / 1440, "day" as const];
+      return new Intl.RelativeTimeFormat(lang).format(-Math.floor(n), unit);
+    },
     /** 0 is January */
     month: (m: number) => date(Date.UTC(2026, m, 1), { month: "long" }),
   });

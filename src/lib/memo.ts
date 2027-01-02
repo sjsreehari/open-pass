@@ -49,9 +49,6 @@ export function memo<T>(key: string, ttl: number, fn: () => Promise<T>): Promise
   return value;
 }
 
-/** When the cached value for `key` was fetched, for honest "checked at" copy. */
-export const fetchedAt = (key: string) => store.get(key)?.at ?? null;
-
 // The last good answer for each key, kept for when GitHub says "slow down".
 const lastGood = once("last-good", () => new Map<string, unknown>());
 

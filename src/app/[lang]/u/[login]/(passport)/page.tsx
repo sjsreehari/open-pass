@@ -7,6 +7,7 @@ import { KindGlyph } from "@/components/KindGlyph";
 import { BadgeTray } from "@/components/passport/BadgePage";
 import { Book } from "@/components/passport/Book";
 import { FirstBadges } from "@/components/FirstBadges";
+import { CheckMerges } from "@/components/passport/CheckMerges";
 import { FirstStamp } from "@/components/passport/FirstStamp";
 import { MakeYoursLink } from "@/components/passport/MakeYours";
 import { buildPages, diplomaticSrc, proofUrl, stampSrc, visaSrc } from "@/components/passport/pages";
@@ -25,7 +26,7 @@ import { isDemo } from "@/lib/demo";
 import { opened } from "@/lib/community";
 import { getDesign } from "@/lib/design/store";
 import { loadPassport } from "@/lib/documents";
-import { getActivity, getMaintained, GitHubError } from "@/lib/github";
+import { getActivity, getMaintained, getMerges, GitHubError } from "@/lib/github";
 import { upkeepStep } from "@/lib/maintainer";
 import { compact } from "@/lib/passport";
 import { record } from "@/lib/share";
@@ -78,7 +79,7 @@ export default async function PassportPage({ params }: Props) {
 
   const { login, name } = p.profile;
   const fresh = !p.visas.length;
-  const [designs, badges, english, work, year] = await Promise.all([
+  const [designs, badges, english, work, year, { readAt }] = await Promise.all([
     Promise.all(p.visas.map(async (v) => [v.repo, await getDesign(v.repo, v.ownerAvatar)] as const)).then((l) => new Map(l)),
     careerBadges(login, t).catch((): Badge[] => []),
     // code for a README is in English, whoever copies it
@@ -87,6 +88,8 @@ export default async function PassportPage({ params }: Props) {
     getMaintained(login).then((w) => (upkeepStep(w) < 0 ? null : w), () => null),
     // nothing to count yet, so show the year they did have; the page does without if GitHub won't say
     fresh ? getActivity(login, TRAVEL_YEAR).catch(() => null) : null,
+    // the passport was made from this same answer
+    getMerges(asked),
   ]);
   const share = { image: `/share/${login}/passport`, url: `${appUrl()}/@${login}`, text: t("{record}. Here's my open source passport:", { record: record(p, t) }), name: `${login}-passport` };
   const art = [...p.visas.slice(0, 8).flatMap((v) => [visaSrc(login, v), ...v.work.slice(0, 2).map((w) => stampSrc(login, v.repo, w))]), ...(work ? [diplomaticSrc(login, work)] : [])].slice(0, 18);
@@ -128,6 +131,7 @@ export default async function PassportPage({ params }: Props) {
               {/* badges for issues and reviews can come before the first stamp */}
               {!fresh ? <Link href={`/@${login}/embed`} className="btn-quiet !text-white">{t("Add to README")}</Link> : earned.length > 0 && <Link href={`/@${login}/badges`} className="btn-quiet !text-white">{t("See the badges")}</Link>}
             </div>
+            {!isDemo(login) && <CheckMerges login={login} merges={p.total} readAt={readAt} />}
             <MakeYoursLink login={login} />
           </div>
         </div>

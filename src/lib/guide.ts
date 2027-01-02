@@ -66,7 +66,7 @@ Show me the changes before you commit anything.`;
 // ── The rules ───────────────────────────────────────────────────────────
 export const RULES: { name: string; text: string }[] = [
   { name: "Someone else's project", text: "Your own changes to a repository you own never count. What other people get merged there counts toward the Maintainer badge." },
-  { name: "Someone else's decision", text: "In projects with fewer than 50 stars, merging your own pull request doesn't count either." },
+  { name: "Someone else's decision", text: "Small projects count the same as big ones, even with no stars at all. Only if you merge your own pull request does the project need 50 stars or more." },
   { name: "A real change", text: "Pull requests that change fewer than 3 lines don't earn stamps, and neither do small typo or whitespace fixes." },
   { name: "Read from GitHub", text: "Every stamp and badge is drawn from GitHub's public record, not from anything typed in here." },
 ];
@@ -78,8 +78,8 @@ export const FAQ: { q: string; a: string }[] = [
   { q: `What is ${BRAND}?`, a: `${BRAND} is a free website that turns the pull requests other open source projects merged into a passport. Each project gives you a visa and stamps, and the totals become badges for your GitHub README, LinkedIn or X.` },
   { q: "How do I add a badge to my GitHub README?", a: "Copy the badge's code from the README badges page, put your GitHub username in it and paste it into README.md. GitHub shows it as soon as you commit. There is no workflow, token or file to set up." },
   { q: "Do I need an account or a token?", a: "No. Type a GitHub username and the passport opens. Only public GitHub data is read, and you never sign in or give any access." },
-  { q: "Do the badges update on their own?", a: "Yes. They are drawn from GitHub's record, which is read again every few hours, and GitHub keeps its own copy of README pictures for a while too. A new merge usually shows within a day." },
-  { q: "Which pull requests count?", a: "Merged pull requests in public repositories you don't own. Changes of fewer than 3 lines, small typo and whitespace fixes, and pull requests you merged yourself in projects with fewer than 50 stars are left out." },
+  { q: "Do the badges update on their own?", a: "Yes. They are drawn from GitHub's record, which is read again every few hours, and GitHub keeps its own copy of README pictures for a while too. To see a new merge in your passport right away, press \"Check for new merges\" under it. README pictures usually follow within a day." },
+  { q: "Which pull requests count?", a: "Merged pull requests in public repositories you don't own, however small the project. Left out are changes of fewer than 3 lines, small typo and whitespace fixes, and pull requests you merged yourself in a project with fewer than 50 stars." },
   { q: "Do private or work contributions count?", a: "No. Only public repositories are read, so nothing private can show up." },
   { q: "How is this different from GitHub's stats cards and achievements?", a: "Most stats cards add up everything in your account, including commits to your own repositories. GitHub's achievements stay on your GitHub profile. These badges count work that another project accepted, or that you accepted from others, can go in any README, and link to the pull requests behind them." },
   { q: "Can someone fake a badge?", a: "Anyone can copy a picture, so every badge links to a page that reads the record again. Stamps also come as a credential signed with a public key, which you can check yourself on the Verify page." },

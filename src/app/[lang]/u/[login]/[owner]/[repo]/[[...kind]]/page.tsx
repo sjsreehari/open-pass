@@ -15,7 +15,7 @@ import { signStamp, verifyCredential } from "@/lib/credential";
 import { isDemo } from "@/lib/demo";
 import { getDesign } from "@/lib/design/store";
 import { loadVisa } from "@/lib/documents";
-import { GitHubError, pullsCheckedAt } from "@/lib/github";
+import { getMerges, GitHubError } from "@/lib/github";
 import { did, isKind, KIND_INFO, LEVELS, nextLevel } from "@/lib/work";
 import { rich } from "@/components/Rich";
 import { EN, lower, upper } from "@/lib/lang";
@@ -84,7 +84,7 @@ export default async function ProofPage({ params }: Props) {
   const pulls = stamp ? stamp.pulls : visa.pulls;
   const others = [...new Set(pulls.map((p) => p.mergedBy).filter((m): m is string => !!m && m.toLowerCase() !== login.toLowerCase()))];
   const next = stamp && nextLevel(stamp.count);
-  const checked = pullsCheckedAt(login);
+  const checked = (await getMerges(login)).readAt;
   const page = `${appUrl()}${proofUrl(login, visa.repo, stamp?.kind)}`;
   const credential = stamp && !demo ? `/credential/${login}/${visa.repo}/${stamp.kind}` : null;
   const signed = stamp && !demo ? verifyCredential(signStamp(login, visa.repo, stamp)) : false;

@@ -85,6 +85,6 @@ The row, project badges and stamps need something to show, so they answer 404 un
 
 ## When numbers change
 
-A passport is read from GitHub again about every six hours, and reviews, issues and ranks about every twelve. GitHub also keeps its own copy of pictures in a README. A new merge usually shows within a day.
+A passport is read from GitHub again about every six hours, and reviews, issues and ranks about every twelve. GitHub also keeps its own copy of pictures in a README. A new merge usually shows within a day. To see it in your passport sooner, press "Check for new merges" under it.
 
 Something looks wrong? See [Troubleshooting](troubleshooting.md).

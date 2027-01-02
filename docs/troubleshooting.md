@@ -4,7 +4,7 @@
 
 ### My new merge isn't on my badge
 
-Give it a day. Open Pass reads your merges again about every six hours, and GitHub keeps its own copy of README pictures on top of that. If the pull request was merged in a project with our GitHub Action, your passport is read again right away.
+Open your passport and press "Check for new merges" under it. That shows a new merge there right away. The badge in your README can take a day: finished pictures are kept for about six hours, and GitHub keeps its own copy on top of that. If the pull request was merged in a project with our GitHub Action, your passport is read again right away.
 
 Still missing? Check the pull request on the [Verify page](https://getopenpass.dev/verify). It says whether it counts, and why not.
 

@@ -6,7 +6,7 @@ A stamp means that somebody else looked at your work and accepted it. These are 
 
 1. **It was merged** into a public repository.
 2. **You don't own that repository.** What others get merged into your own projects counts toward the Maintainer badge instead.
-3. **Someone else merged it**, if the project has fewer than 50 stars. In bigger projects you may merge your own.
+3. **Someone else merged it.** The size of the project doesn't matter: a merge in a project with 12 stars counts the same as one with 3,000. Merging your own pull request only counts in a project with 50 stars or more, so nobody can stamp their own work in an empty repository.
 4. **It changed 3 lines or more**, counting added and deleted ones together.
 5. **It isn't a small typo or whitespace fix.** Below 20 changed lines, a title that starts with "typo", "fix typo" or "fixed a typo", or that mentions whitespace, doesn't count.
 

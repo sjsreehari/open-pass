@@ -6,7 +6,7 @@ import { askGitHub } from "./github-ask";
 import { githubToken } from "./github-auth";
 import { GitHubError } from "./github-error";
 import { maintained, type Maintained } from "./maintainer";
-import { fetchedAt, forget, shared } from "./memo";
+import { forget, memo, shared } from "./memo";
 import { REPO_URL } from "./seo";
 import { dayOf, daysIn, summarise, type Activity } from "./travel/ring";
 import { admit } from "./visitor";
@@ -52,9 +52,6 @@ const HOUR = 60 * 60;
 const REPO = REPO_URL.replace("https://github.com/", "");
 // How long each answer is served before a fresh one is fetched in the background.
 const cached = <T,>(key: string, fn: () => Promise<T>, seconds = 6 * HOUR) => shared(key, seconds, fn);
-
-/** When we last read this person's merges from GitHub. */
-export const pullsCheckedAt = (login: string) => fetchedAt(`merges:${login.toLowerCase()}`);
 
 /** Their merges are read again the next time someone asks. */
 export const forgetMerges = (login: string) => forget(`merges:${login.toLowerCase()}`);
@@ -182,6 +179,9 @@ export type Merges = {
   total: number;
   /** false when there are more than we read */
   complete: boolean;
+  /** when GitHub gave this answer, in ms, and how many its search had then. Answers kept from before we wrote these down don't say. */
+  readAt?: number;
+  found?: number;
 };
 
 export async function getMerges(login: string): Promise<Merges> {
@@ -189,6 +189,29 @@ export async function getMerges(login: string): Promise<Merges> {
   if (isDemo(login)) return { pulls: demoPulls, total: demoPulls.length, complete: true };
   await admit(login);
   return cached(`merges:${login.toLowerCase()}`, () => searchMerges(login, "", 500));
+}
+
+const mergesOf = (login: string) => `is:pr is:merged is:public author:${login} -user:${login}`;
+const JUST_ASKED = 5 * 60_000;
+
+/**
+ * Looks for merges newer than the ones we remember. It only counts them, which costs
+ * GitHub and us next to nothing, and throws the old answer away when the count moved.
+ * One person is counted once in five minutes, however often anyone asks.
+ * Returns how many more there are.
+ */
+export async function lookForMerges(login: string): Promise<number> {
+  const known = await getMerges(login);
+  if (isDemo(login)) return 0;
+  const key = login.toLowerCase();
+  const now = await memo(`count-now:${key}`, JUST_ASKED, async () => {
+    const data = await gql<{ search: { issueCount: number } }>(`query($q:String!){ search(query:$q, type:ISSUE, first:1){ issueCount } }`, { q: mergesOf(login) });
+    return data.search.issueCount;
+  });
+  if (known.found !== undefined && now <= known.found) return 0;
+  // GitHub's search can waver, so one count never empties the same passport twice
+  await memo(`moved:${key}:${now}`, JUST_ASKED, async () => forgetMerges(login));
+  return Math.max(0, now - (known.found ?? now));
 }
 
 /**
@@ -296,9 +319,9 @@ const TOGETHER = 10;
 const cursorAt = (n: number) => Buffer.from(`cursor:${n}`).toString("base64");
 
 async function searchMerges(login: string, extra: string, most: number): Promise<Merges> {
-  const read = await readPulls(`is:pr is:merged is:public author:${login} -user:${login} ${extra} sort:created-desc`, most);
+  const read = await readPulls(`${mergesOf(login)} ${extra} sort:created-desc`, most);
   const pulls = read.pulls.filter((p) => p.author?.login.toLowerCase() === login.toLowerCase()).map(toPull);
-  return { pulls, total: read.whole ? pulls.length : Math.max(read.total, pulls.length), complete: read.whole };
+  return { pulls, total: read.whole ? pulls.length : Math.max(read.total, pulls.length), complete: read.whole, readAt: Date.now(), found: read.total };
 }
 
 /** Every public merged pull request a search finds, up to `most`. `whole` is false when there are more. */

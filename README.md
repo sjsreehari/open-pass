@@ -149,8 +149,8 @@ They are on the website too, at [getopenpass.dev/docs](https://getopenpass.dev/d
 
 ## What counts
 
-- Merged pull requests in public repositories you don't own
-- Not your own merges in projects with fewer than 50 stars
+- Merged pull requests in public repositories you don't own, however small the project
+- Not pull requests you merged yourself, unless the project has 50 stars or more
 - Not changes of fewer than 3 lines, or small typo and whitespace fixes
 
 The rule is one function, `rejection()` in [`src/lib/passport.ts`](src/lib/passport.ts).
