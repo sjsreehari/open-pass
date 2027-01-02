@@ -34,13 +34,13 @@ export function VerifyForm() {
           spellCheck={false}
           aria-invalid={!!error}
           aria-describedby="proof-error"
-          className="min-w-0 flex-1 rounded-xl bg-white px-4 py-3.5 text-lg ring-1 ring-[#ccd0e0] outline-none placeholder:text-[#70758f] focus:ring-2 focus:ring-cover"
+          className="min-w-0 flex-1 rounded-xl bg-card px-4 py-3.5 text-lg ring-1 ring-edge outline-none placeholder:text-hint focus:ring-2 focus:ring-cover"
         />
         <button disabled={pending} className="rounded-xl bg-cover px-6 py-3.5 font-semibold text-white transition hover:bg-[#6930cd] disabled:opacity-70">
           {pending ? t("Checking…") : t("Check it")}
         </button>
       </div>
-      <p id="proof-error" role="alert" className="mt-2 min-h-6 text-sm text-[#b42318]">{error}</p>
+      <p id="proof-error" role="alert" className="mt-2 min-h-6 text-sm text-bad">{error}</p>
     </form>
   );
 }

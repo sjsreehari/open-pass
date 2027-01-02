@@ -28,7 +28,7 @@ export function LangMenu({ className = "" }: { className?: string }) {
 
 /** For the phone menu: one of its lines, which folds open. */
 export function LangFold({ light, onPick }: { light: boolean; onPick: () => void }) {
-  const t = useT(), row = "flex items-center rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-offset-[-2px]";
+  const t = useT(), row = "flex items-center rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-ink/5 focus-visible:outline-offset-[-2px]";
   return (
     <details className="group">
       <summary className={`${row} cursor-pointer list-none gap-2 [&::-webkit-details-marker]:hidden`}>
@@ -36,7 +36,7 @@ export function LangFold({ light, onPick }: { light: boolean; onPick: () => void
         <span className="ml-auto pl-3 font-normal">{LANGS[t.lang]}</span>
         <svg viewBox="0 0 24 24" className="size-4 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 9 7 7 7-7" /></svg>
       </summary>
-      <ul><Languages onPick={onPick} className={`${row} justify-between pl-10 ${light ? "aria-[current]:text-[#a571ff]" : "aria-[current]:text-cover"}`} /></ul>
+      <ul><Languages onPick={onPick} className={`${row} justify-between pl-10 ${light ? "aria-[current]:text-[#a571ff]" : "aria-[current]:text-accent"}`} /></ul>
     </details>
   );
 }

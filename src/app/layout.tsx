@@ -1,7 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { appUrl, BRAND } from "@/lib/config";
+import { appUrl, BRAND, DARK_KEY } from "@/lib/config";
 import { SITE_PICTURE } from "@/lib/seo";
 import "./globals.css";
 
@@ -50,10 +50,14 @@ export const viewport: Viewport = {
   themeColor: "#f6f8fa",
 };
 
+// runs before the page is drawn, so a dark page never flashes light
+const DARK = `try { if (localStorage.getItem("${DARK_KEY}") === "yes") document.documentElement.dataset.dark = "" } catch {}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${sans.variable} ${sansExt.variable} ${mono.variable} ${foil.variable} ${print.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${sansExt.variable} ${mono.variable} ${foil.variable} ${print.variable}`}>
       <body className="min-h-dvh">
+        <script dangerouslySetInnerHTML={{ __html: DARK }} />
         {children}
         {/* page views, without cookies. Only Vercel serves the script, so copies running elsewhere leave it out */}
         {process.env.VERCEL && <Analytics />}

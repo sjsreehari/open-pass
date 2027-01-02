@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- generated SVGs, nothing for the optimiser to do */
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
@@ -111,7 +112,7 @@ export default async function ProofPage({ params }: Props) {
             {stamp ? (
               <StrikeOnArrival>
                 <Shared id={stampId(login, visa.repo, stamp.kind)}>
-                  <img src={stampSrc(login, visa.repo, stamp)} alt={t("{name} stamp from {repo}, level {numeral}", { name: t(design.stamps[stamp.kind].name), repo: visa.repo, numeral: LEVELS[stamp.level].numeral })} className={`w-full ${stamp.level === 4 ? "" : "ink"}`} />
+                  <img src={stampSrc(login, visa.repo, stamp)} alt={t("{name} stamp from {repo}, level {numeral}", { name: t(design.stamps[stamp.kind].name), repo: visa.repo, numeral: LEVELS[stamp.level].numeral })} className={`w-full ${stamp.level === 4 ? "" : "ink loose-ink"}`} />
                 </Shared>
               </StrikeOnArrival>
             ) : (
@@ -125,7 +126,7 @@ export default async function ProofPage({ params }: Props) {
 
           <div>
             {demo ? (
-              <p className="inline-block rounded-full bg-[#ffe9a3] px-3.5 py-1.5 font-semibold">{t("Sample, not verified")}</p>
+              <p className="inline-block rounded-full bg-[#ffe9a3] px-3.5 py-1.5 font-semibold text-[#0d1117]">{t("Sample, not verified")}</p>
             ) : (
               <p className="inline-flex items-center gap-2 rounded-full bg-[#156043] px-3.5 py-1.5 font-semibold text-white">
                 <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
@@ -137,7 +138,7 @@ export default async function ProofPage({ params }: Props) {
             <h1 className="mt-5 text-[clamp(2rem,4.4vw,3.4rem)] leading-[1.03]">
               {rich(stamp ? t("{who} {did} in {repo}", { did: did(t, stamp.kind, stamp.count) }) : t.n(pulls.length, "{who} got {n} pull request merged in {repo}", "{who} got {n} pull requests merged in {repo}"), {
                 who: <Link href={`/@${login}`} className="hover:underline">@{login}</Link>,
-                repo: <span className="break-words" style={{ color: ink }}>{visa.repo}</span>,
+                repo: <span className="own-ink break-words" style={{ "--own": ink } as CSSProperties}>{visa.repo}</span>,
               })}
             </h1>
             <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-soft">
@@ -165,7 +166,7 @@ export default async function ProofPage({ params }: Props) {
 
         <section className="mt-16" aria-labelledby="evidence">
           <h2 id="evidence" className="text-3xl">{pulls.length === 1 ? t("The pull request") : t("The {n} pull requests", { n: pulls.length })}</h2>
-          <ul className="mt-5 divide-y divide-line border-y border-line bg-white/50">
+          <ul className="mt-5 divide-y divide-line border-y border-line bg-card/50">
             {pulls.map((p) => {
               const row = (
                 <>
@@ -176,14 +177,14 @@ export default async function ProofPage({ params }: Props) {
                     </span>
                   </span>
                   <span className="shrink-0 font-mono text-[13px]">
-                    <span className="text-[#156043]">+{p.additions}</span> <span className="text-[#b42318]">−{p.deletions}</span>
+                    <span className="text-good">+{p.additions}</span> <span className="text-bad">−{p.deletions}</span>
                   </span>
                 </>
               );
               const cls = "flex items-center gap-6 px-3 py-3.5 sm:px-5";
               return (
                 <li key={p.number}>
-                  {demo ? <div className={cls}>{row}</div> : <a href={p.url} target="_blank" rel="noopener noreferrer" className={`${cls} transition-colors hover:bg-white`}>{row}</a>}
+                  {demo ? <div className={cls}>{row}</div> : <a href={p.url} target="_blank" rel="noopener noreferrer" className={`${cls} transition-colors hover:bg-card`}>{row}</a>}
                 </li>
               );
             })}
@@ -204,7 +205,7 @@ export default async function ProofPage({ params }: Props) {
               {visa.work.filter((w) => w !== stamp).map((w) => (
                 <Link key={w.kind} href={proofUrl(login, visa.repo, w.kind)} className="w-[124px] transition-transform hover:scale-105">
                   <Shared id={stampId(login, visa.repo, w.kind)}>
-                    <img src={stampSrc(login, visa.repo, w)} alt={t("{name} stamp, {n} merged", { name: t(design.stamps[w.kind].name), n: w.count })} loading="lazy" className={`w-full ${w.level === 4 ? "" : "ink"}`} />
+                    <img src={stampSrc(login, visa.repo, w)} alt={t("{name} stamp, {n} merged", { name: t(design.stamps[w.kind].name), n: w.count })} loading="lazy" className={`w-full ${w.level === 4 ? "" : "ink loose-ink"}`} />
                   </Shared>
                 </Link>
               ))}

@@ -52,7 +52,7 @@ export function UsernameForm({ size = "lg", autoFocus = false, to }: { size?: "l
         />
         <button type="submit" disabled={pending} className="btn">{pending ? t("Opening…") : to ? t("Board") : t("Open passport")}</button>
       </div>
-      <p id="login-error" role="alert" className="mt-2 min-h-5 pl-2 text-sm text-[#b42318]">{error}</p>
+      <p id="login-error" role="alert" className="mt-2 min-h-5 pl-2 text-sm text-bad">{error}</p>
     </form>
   );
 }

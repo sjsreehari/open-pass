@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DarkSwitch } from "@/components/DarkSwitch";
 import { LangFold } from "@/components/LangMenu";
 import Link from "@/components/Link";
 import { useT } from "@/components/Words";
@@ -40,7 +41,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
     <div className="relative lg:hidden">
       <button
         type="button"
-        className={`grid size-9 place-items-center rounded-lg ${ink} hover:bg-black/5 focus-visible:outline-offset-2`}
+        className={`grid size-9 place-items-center rounded-lg ${ink} hover:bg-ink/5 focus-visible:outline-offset-2`}
         aria-label={open ? t("Close navigation menu") : t("Open navigation menu")}
         aria-expanded={open}
         aria-controls="mobile-site-navigation"
@@ -67,7 +68,7 @@ export function MobileNav({ light = false }: MobileNavProps) {
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-offset-[-2px]"
+              className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-ink/5 focus-visible:outline-offset-[-2px]"
             >
               {t(label)}
             </Link>
@@ -75,10 +76,11 @@ export function MobileNav({ light = false }: MobileNavProps) {
           <a
             href={REPO_URL}
             onClick={() => setOpen(false)}
-            className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-black/5 focus-visible:outline-offset-[-2px]"
+            className="rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-ink/5 focus-visible:outline-offset-[-2px]"
           >
             {t("Source code on GitHub")}
           </a>
+          <DarkSwitch line className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-ink/5 focus-visible:outline-offset-[-2px]" />
           <LangFold light={light} onPick={() => setOpen(false)} />
       </nav>
     </div>

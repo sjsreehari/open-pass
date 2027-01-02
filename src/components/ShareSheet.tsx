@@ -27,7 +27,7 @@ const TABS: Format[] = ["story", "post", "linkedin", "x"];
 const FULL: Record<Format, string> = { story: msg("Instagram story"), post: msg("Instagram post"), linkedin: "LinkedIn", x: "X" };
 const btn = "flex w-full cursor-pointer items-center justify-center rounded-xl px-4 py-3 text-center font-semibold transition active:scale-[.99] disabled:opacity-60";
 const solid = `${btn} bg-cover text-white hover:bg-[#6930cd]`;
-const quiet = `${btn} bg-white text-ink ring-1 ring-[#ccd0e0] hover:ring-cover`;
+const quiet = `${btn} bg-card text-ink ring-1 ring-edge hover:ring-cover`;
 
 /** A button that opens every way to share one thing. */
 export function ShareSheet({ item, label, className, first }: { item: Shareable; label?: string; className?: string; first?: Format }) {
@@ -35,7 +35,7 @@ export function ShareSheet({ item, label, className, first }: { item: Shareable;
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className ?? "cursor-pointer rounded-xl bg-white px-5 py-3 font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover"}>
+      <button type="button" onClick={() => setOpen(true)} className={className ?? "cursor-pointer rounded-xl bg-card px-5 py-3 font-semibold text-ink ring-1 ring-edge transition hover:ring-cover"}>
         {label ?? t("Share")}
       </button>
       {open && <Sheet item={item} first={first} onClose={() => setOpen(false)} />}
@@ -224,13 +224,13 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
         <div className="flex flex-col p-5 sm:p-7">
           <div className="flex items-center justify-between">
             <h2 className="text-3xl">{t("Share it")}</h2>
-            <button type="button" onClick={onClose} aria-label={t("Close")} className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white">
+            <button type="button" onClick={onClose} aria-label={t("Close")} className="grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-card">
               <svg viewBox="0 0 24 24" className="size-5" aria-hidden><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
             </button>
           </div>
           <div role="group" aria-label={t("Where")} className="mt-4 grid grid-cols-2 gap-1.5">
             {TABS.map((tab) => (
-              <button key={tab} type="button" aria-pressed={tab === format} onClick={() => { setFormat(tab); setNote(""); setFailed(false); setAll(null); }} className={`cursor-pointer rounded-xl px-3 py-2.5 text-[15px] font-semibold transition ${tab === format ? "bg-cover text-white" : "bg-white ring-1 ring-line hover:ring-cover"}`}>
+              <button key={tab} type="button" aria-pressed={tab === format} onClick={() => { setFormat(tab); setNote(""); setFailed(false); setAll(null); }} className={`cursor-pointer rounded-xl px-3 py-2.5 text-[15px] font-semibold transition ${tab === format ? "bg-cover text-white" : "bg-card ring-1 ring-line hover:ring-cover"}`}>
                 {t(FULL[tab])}
               </button>
             ))}
@@ -247,7 +247,7 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
             {format === "linkedin" && <a href={li} onClick={() => setShared(true)} target="_blank" rel="noopener noreferrer" className={quiet}>{t("Post the link on LinkedIn")}</a>}
           </div>
           {instagram && code ? (
-            <div className="mt-4 flex items-center gap-4 rounded-xl bg-white p-3 ring-1 ring-line">
+            <div className="mt-4 flex items-center gap-4 rounded-xl bg-card p-3 ring-1 ring-line">
               <img src={code} alt={t("Code that opens this on your phone")} width={84} height={84} className="size-[84px] shrink-0" />
               <p className="text-[15px] leading-snug"><b className="block font-semibold">{t("Post it from your phone")}</b><span className="text-ink-soft">{t("Scan this with the camera, then tap Share.")}</span></p>
             </div>
@@ -259,11 +259,11 @@ export function Sheet({ item, onClose, first = "story" }: { item: Shareable; onC
             </p>
           )}
           <div className="mt-auto pt-5">
-            <p className="rounded-xl bg-white px-4 py-3 text-[15px] leading-snug ring-1 ring-line">{item.text}</p>
+            <p className="rounded-xl bg-card px-4 py-3 text-[15px] leading-snug ring-1 ring-line">{item.text}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] font-semibold">
               <button type="button" onClick={() => copy(caption, t("Caption"))} className="cursor-pointer underline underline-offset-4">{t("Copy caption")}</button>
               <button type="button" onClick={() => copy(item.url, t("Link"))} className="cursor-pointer underline underline-offset-4">{t("Copy link")}</button>
-              <span role="status" className="font-medium text-[#1b6542]">{note}</span>
+              <span role="status" className="font-medium text-good">{note}</span>
             </div>
             {shared && !starred && (
               <p className="mt-3 text-[15px] text-ink-soft">{t("Like it?")} <a href={REPO_URL} onClick={markStarred} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">{t("Star us on GitHub")}</a></p>

@@ -47,11 +47,11 @@ export function Hero() {
   }, [name, first]);
 
   // the photo is there first; the film of the same passport takes over once it plays.
-  // Where it can't (less motion asked for, battery saver), the photo simply stays.
+  // Where it can't (less motion asked for, battery saver, a dark page), the photo simply stays.
   const [film, setFilm] = useState("");
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if ("dark" in document.documentElement.dataset || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setTimeout(() => setFilm(matchMedia("(max-width: 767px)").matches ? "/art/hero-s.mp4" : "/art/hero.mp4"), 0);
     return () => clearTimeout(t);
   }, []);
@@ -115,7 +115,7 @@ export function Hero() {
             />
             <button className="btn" disabled={pending}>{pending ? t("Opening…") : t("Open passport")}</button>
           </div>
-          <p id="hero-error" role="alert" className="mt-2 text-[15px] text-[#b42318]">{error}</p>
+          <p id="hero-error" role="alert" className="mt-2 text-[15px] text-bad">{error}</p>
           <p className="hero-note">{t("No sign-up required. We only use publicly available GitHub data.")}</p>
         </form>
         <p className="hero-links">

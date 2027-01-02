@@ -20,7 +20,7 @@ export function FirstStamp({ login, contributions }: { login: string; contributi
             <li key={step} className="flex gap-4 text-[17px] leading-relaxed"><span className="display w-6 shrink-0 text-[1.7rem] leading-none" aria-hidden>{i + 1}</span>{t(step)}</li>
           ))}
         </ol>
-        <a href={FIRST_ISSUES} target="_blank" rel="noopener noreferrer" className="btn-quiet mt-8 bg-white">{t("Find a good first issue")}</a>
+        <a href={FIRST_ISSUES} target="_blank" rel="noopener noreferrer" className="btn-quiet mt-8 bg-card">{t("Find a good first issue")}</a>
       </div>
       {contributions > 0 && (
         <Link href={`/@${login}/travel-back`} className="group mx-auto block w-[min(250px,64vw)] text-center">

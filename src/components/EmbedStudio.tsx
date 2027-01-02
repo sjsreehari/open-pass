@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CopyField } from "./CopyField";
 import { useT } from "@/components/Words";
 import { msg } from "@/lib/lang";
+import { LEVELS } from "@/lib/work";
 
 export type EmbedStamp = { repo: string; kind: string; name: string; level: string; count: number; line: string };
 type Format = "badge" | "svg" | "gif" | "banner";
@@ -31,7 +32,7 @@ export function EmbedStudio({ login, base, stamps }: { login: string; base: stri
       ? `[![@${login}'s open source passport](${base}/passport/${login}.svg)](${base}/@${login})`
       : chosen.map((s) => `<a href="${base}/@${login}/${key(s)}"><img src="${base}${src(s)}" alt="${alt(s)}" width="${size}"></a>`).join("\n");
 
-  const seg = (on: boolean) => `rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-white"}`;
+  const seg = (on: boolean) => `rounded-lg px-4 py-2 text-sm font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-card"}`;
 
   return (
     <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
@@ -41,9 +42,9 @@ export function EmbedStudio({ login, base, stamps }: { login: string; base: stri
           {stamps.map((s) => {
             const on = picked.includes(key(s));
             return (
-              <label key={key(s)} className={`relative cursor-pointer rounded-xl p-2 text-center transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#5a3fd1] ${on ? "bg-white ring-2 ring-cover" : "ring-1 ring-line hover:bg-white/70"}`}>
+              <label key={key(s)} className={`relative cursor-pointer rounded-xl p-2 text-center transition has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${on ? "bg-card ring-2 ring-cover" : "ring-1 ring-line hover:bg-card/70"}`}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => setPicked((p) => (on ? p.filter((k) => k !== key(s)) : [...p, key(s)]))} />
-                <img src={format === "badge" ? `/badge/${login}/${key(s)}.svg?still=1` : `/stamp/${login}/${key(s)}.svg?bare=1&n=${s.count}`} alt="" loading="lazy" className="w-full" />
+                <img src={format === "badge" ? `/badge/${login}/${key(s)}.svg?still=1` : `/stamp/${login}/${key(s)}.svg?bare=1&n=${s.count}`} alt="" loading="lazy" className={`w-full ${format === "badge" || s.count >= LEVELS[4].min ? "" : "loose-ink"}`} />
                 <span className="mt-1 block truncate text-[13px] font-semibold">{s.name}</span>
                 <span className="block truncate text-xs text-ink-soft">{s.repo.split("/")[1]}</span>
               </label>
@@ -54,7 +55,7 @@ export function EmbedStudio({ login, base, stamps }: { login: string; base: stri
 
       <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div role="group" aria-label={t("Format")} className="flex gap-1 rounded-xl bg-white/60 p-1 ring-1 ring-line">
+          <div role="group" aria-label={t("Format")} className="flex gap-1 rounded-xl bg-card/60 p-1 ring-1 ring-line">
             {FORMATS.map(([f, l]) => (
               <button key={f} type="button" aria-pressed={format === f} onClick={() => setFormat(f)} className={seg(format === f)}>{t(l)}</button>
             ))}

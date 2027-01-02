@@ -50,7 +50,7 @@ export function LiveCount({ className = "", dark = false }: { className?: string
   }, []);
   if (n < 1) return null;
   return (
-    <p className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold ${dark ? "bg-white/12 text-white" : "bg-white text-ink ring-1 ring-line"} ${className}`} aria-live="polite">
+    <p className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold ${dark ? "bg-white/12 text-white" : "bg-card text-ink ring-1 ring-line"} ${className}`} aria-live="polite">
       <span className="live-dot" aria-hidden />
       {t("{n} opening their passport right now", { n: t.num(n) })}
     </p>

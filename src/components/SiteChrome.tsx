@@ -6,6 +6,7 @@ import { CHECK_PATH, HEX_PATH, MARK_INK, MARK_WIDTH } from "@/lib/logo";
 import { REPO_URL } from "@/lib/seo";
 import { CodeFooter } from "./CodeFooter";
 import { Cover } from "./Cover";
+import { DarkSwitch } from "./DarkSwitch";
 import { LangMenu } from "./LangMenu";
 import { MobileNav } from "./MobileNav";
 import { SoundButton } from "./SoundButton";
@@ -27,7 +28,7 @@ const GITHUB = "M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.1
 
 export function SiteHeader({ light = false, sound = false }: { light?: boolean; sound?: boolean }) {
   const t = useT();
-  const hover = light ? "hover:text-white" : "hover:text-cover";
+  const hover = light ? "hover:text-white" : "hover:text-accent";
   return (
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-8">
       <Logo light={light} />
@@ -38,6 +39,7 @@ export function SiteHeader({ light = false, sound = false }: { light?: boolean; 
         <Link href="/studio" className={`hidden lg:inline ${hover}`}>{t("For maintainers")}</Link>
         <Link href="/verify" className={`hidden sm:inline ${hover}`}>{t("Verify")}</Link>
         <LangMenu className={hover} />
+        <DarkSwitch className={`-mx-1 grid size-8 place-items-center max-lg:hidden ${hover}`} />
         <a href={REPO_URL} aria-label={t("Open Pass on GitHub")} title={t("Source code on GitHub")} className={`-mx-1 grid size-8 place-items-center max-lg:hidden ${hover}`}>
           <svg viewBox="0 0 16 16" className="size-[21px]" fill="currentColor" aria-hidden><path d={GITHUB} /></svg>
         </a>

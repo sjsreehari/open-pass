@@ -44,7 +44,7 @@ export default async function ReadmeBadges({ params }: Props) {
             <p className="mt-5 text-lg leading-relaxed text-ink-soft">{t("Show the work other projects accepted. A badge is one picture with your username in its address, so there is no token, workflow or sign-up, and the number goes up on its own.")}</p>
             <ol className="mt-8 grid gap-3 text-lg">
               {[t("Type your username and pick a badge."), t("Copy the code."), t("Paste it into README.md and commit.")].map((s, i) => (
-                <li key={s} className="flex items-baseline gap-4"><span className="display w-5 text-2xl text-cover">{i + 1}</span>{s}</li>
+                <li key={s} className="flex items-baseline gap-4"><span className="display w-5 text-2xl text-accent">{i + 1}</span>{s}</li>
               ))}
             </ol>
             <p className="mt-8 text-ink-soft">{t("New to profile READMEs?")} <Link href="/github-profile-readme" className="link font-semibold text-ink">{t("Start with the guide")}</Link></p>

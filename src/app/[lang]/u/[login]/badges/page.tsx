@@ -101,7 +101,7 @@ export default async function BadgesPage({ params, searchParams }: Props) {
               {any
                 ? t("Your totals across open source come first, then a badge from each project. Put them in a README, or share them anywhere.")
                 : t("Any one of these gets you the first. It shows up here by itself.")}
-              {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-ink">{t("Sample badges, made-up projects")}</span>}
+              {isDemo(login) && <span className="ml-1.5 rounded bg-[#ffe9a3] px-1.5 py-0.5 text-[15px] text-[#0d1117]">{t("Sample badges, made-up projects")}</span>}
             </p>
           </div>
           <Link href={`/@${login}`} className="font-semibold underline decoration-lilac decoration-2 underline-offset-4 hover:decoration-cover">{t("Back to the passport")}</Link>

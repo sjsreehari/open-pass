@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
@@ -147,7 +148,7 @@ export default async function PassportPage({ params }: Props) {
                   <p className="mt-2 font-bold">{b.title}</p>
                   <p className={`text-sm text-ink-soft ${b.crew ? "" : "capitalize"}`}>{b.crew?.rank ?? t(upper(b.level))}</p>
                   <div className="mt-3">
-                    <ShareSheet label={t("Share")} className="cursor-pointer rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover"
+                    <ShareSheet label={t("Share")} className="cursor-pointer rounded-full bg-card px-4 py-1.5 text-sm font-semibold text-ink ring-1 ring-edge transition hover:ring-cover"
                       item={{ image: `/share/${login}/career/${b.kind}`, url: `${appUrl()}/@${login}/badges?badge=${b.kind}`, text: b.crew && !b.crew.number ? `${b.sentence}:` : t("{sentence}. Checked against GitHub:", { sentence: upper(b.sentence) }), name: `${login}-${b.kind}-badge` }} />
                   </div>
                 </li>
@@ -168,7 +169,7 @@ export default async function PassportPage({ params }: Props) {
 
         {earned.length > 0 && more.length > 0 && (
           <details className={`group mx-auto mt-12 max-w-6xl px-4 sm:px-8 ${fresh ? "pb-20" : ""}`}>
-            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-ink ring-1 ring-[#ccd0e0] transition hover:ring-cover [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl bg-card px-5 py-3 font-semibold text-ink ring-1 ring-edge transition hover:ring-cover [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">{t.n(more.length, "Show {n} more badge to earn", "Show {n} more badges to earn")}</span>
               <span className="hidden group-open:inline">{t("Hide badges to earn")}</span>
             </summary>
@@ -188,9 +189,9 @@ export default async function PassportPage({ params }: Props) {
           <details className="group mx-auto max-w-6xl px-4 pt-16 pb-24 sm:px-8">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 border-y border-line py-5 [&::-webkit-details-marker]:hidden">
               <h2 className="text-2xl">{t("Every project, with the evidence ({n})", { n: p.visas.length })}</h2>
-              <span className="shrink-0 rounded-xl bg-white px-4 py-2 font-semibold text-ink ring-1 ring-[#ccd0e0]"><span className="group-open:hidden">{t("Show details")}</span><span className="hidden group-open:inline">{t("Hide details")}</span></span>
+              <span className="shrink-0 rounded-xl bg-card px-4 py-2 font-semibold text-ink ring-1 ring-edge"><span className="group-open:hidden">{t("Show details")}</span><span className="hidden group-open:inline">{t("Hide details")}</span></span>
             </summary>
-            <ul className="mt-6 divide-y divide-line border-y border-line bg-white/50">
+            <ul className="mt-6 divide-y divide-line border-y border-line bg-card/50">
               {p.visas.map((v) => {
                 const d = designs.get(v.repo)!;
                 const dates = v.pulls.length === 1 ? t.day(v.firstMergedAt) : t("{from} to {until}", { from: t.day(v.firstMergedAt), until: t.day(v.pulls[0].mergedAt) });
@@ -198,7 +199,7 @@ export default async function PassportPage({ params }: Props) {
                   <li key={v.repo} className="grid items-center gap-x-8 gap-y-4 px-3 py-6 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto]">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Link href={proofUrl(login, v.repo)} className="text-xl font-bold break-all hover:underline" style={{ color: d.inks[0] }}>
+                        <Link href={proofUrl(login, v.repo)} className="own-ink text-xl font-bold break-all hover:underline" style={{ "--own": d.inks[0] } as CSSProperties}>
                           {v.repo}
                         </Link>
                         <span className="rounded-full px-2.5 py-0.5 text-[13px] font-semibold text-white" style={{ background: d.inks[0] }}>
@@ -216,7 +217,7 @@ export default async function PassportPage({ params }: Props) {
                           key={w.kind}
                           href={proofUrl(login, v.repo, w.kind)}
                           title={t("{name}, level {numeral}", { name: t(d.stamps[w.kind].name), numeral: LEVELS[w.level].numeral })}
-                          className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-sm font-semibold ring-1 ring-line transition hover:ring-cover"
+                          className="flex items-center gap-1.5 rounded-lg bg-card px-2.5 py-1.5 text-sm font-semibold ring-1 ring-line transition hover:ring-cover"
                         >
                           <KindGlyph kind={w.kind} className="size-3.5" />
                           {t(KIND_INFO[w.kind].label)}

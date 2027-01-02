@@ -1,8 +1,9 @@
 import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { DARK_KEY } from "../src/lib/config";
 import { inLang, LANG_LIST } from "../src/lib/lang";
 
-// Every page opens without an error, and nothing on it is wider than the screen.
+// Every page opens without an error, nothing on it is wider than the screen, and the main ones can be read in the dark.
 // Nothing here may depend on a real person: @demo is always the same.
 
 const WRITTEN = ["/", "/readme-badges", "/github-profile-readme", "/how-it-works", "/studio", "/verify"];
@@ -64,4 +65,66 @@ test("another year can be picked on the trip", async ({ page }) => {
   await expect(years.locator("[aria-current]")).toHaveText("2024");
   await years.getByRole("link", { name: "2026" }).click();
   await expect(page).toHaveURL(/\/@demo\/travel-back$/);
+});
+
+// Only text on a plain ground is measured: what is under text on a picture can't be read from the page.
+for (const path of ["/", "/readme-badges", "/studio", "/verify", "/docs/badges", "/@demo", "/@demo/badges", "/@demo/embed", "/@demo/tidewater/tide/fix"]) {
+  test(`${path} can be read in the dark`, async ({ page, baseURL }) => {
+    await page.route((url) => url.origin !== baseURL, (route) => route.fulfill({ contentType: "image/gif", body: PIXEL }));
+    await page.addInitScript((key) => localStorage.setItem(key, "yes"), DARK_KEY);
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+
+    const { ground, faint } = await page.evaluate(() => {
+      const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const rgba = (color: string) => {
+        pen.clearRect(0, 0, 1, 1);
+        pen.fillStyle = color;
+        pen.fillRect(0, 0, 1, 1);
+        return [...pen.getImageData(0, 0, 1, 1).data];
+      };
+      const light = (color: number[]) => {
+        const [r, g, b] = color.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const under = (el: Element | null): number[] | null => {
+        for (let up = el; up; up = up.parentElement) {
+          const style = getComputedStyle(up), color = rgba(style.backgroundColor);
+          if (style.backgroundImage !== "none") return null;
+          if (color[3] > 200) return color;
+        }
+        return null;
+      };
+      const faint = [...document.body.querySelectorAll("*")].flatMap((el) => {
+        const text = [...el.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent!.trim()).join("");
+        const ground = text && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && under(el);
+        if (!ground) return [];
+        const [dim, bright] = [light(rgba(getComputedStyle(el).color)), light(ground)].sort((a, b) => a - b);
+        const contrast = (bright + 0.05) / (dim + 0.05);
+        return contrast < 4.5 ? [`${contrast.toFixed(1)} <${el.localName} class="${el.getAttribute("class") ?? ""}"> ${text.slice(0, 60)}`] : [];
+      });
+      return { ground: light(rgba(getComputedStyle(document.documentElement).backgroundColor)), faint };
+    });
+    expect(ground).toBeLessThan(0.05);
+    expect(faint).toEqual([]);
+  });
+}
+
+test("a page is dark only after someone switches it, and stays that way", async ({ page, viewport }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/readme-badges");
+  const html = page.locator("html"), dark = "rgb(10, 12, 17)", light = "rgb(246, 248, 250)";
+  const press = async () => {
+    if (viewport!.width < 1024) await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await page.getByRole("button", { name: "Dark mode" }).click();
+  };
+  await expect(html).toHaveCSS("background-color", light);
+  await press();
+  await expect(html).toHaveCSS("background-color", dark);
+  await page.goto("/verify");
+  await expect(html).toHaveCSS("background-color", dark);
+  await press();
+  await expect(html).toHaveCSS("background-color", light);
+  await page.reload();
+  await expect(html).toHaveCSS("background-color", light);
 });

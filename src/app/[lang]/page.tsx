@@ -51,7 +51,7 @@ export default async function Home({ params }: Props) {
 
         <SoFar t={t} />
 
-        <section id="how" className="scroll-mt-6 border-b border-line bg-white py-20">
+        <section id="how" className="scroll-mt-6 border-b border-line bg-card py-20">
           <div className={wrap}>
             <h2 className={h2}>{t("As easy as 1, 2, 3")}</h2>
             <Steps t={t} />
@@ -88,7 +88,7 @@ export default async function Home({ params }: Props) {
           </div>
         </section>
 
-        <section id="trust" className="scroll-mt-6 border-t border-line bg-white py-24">
+        <section id="trust" className="scroll-mt-6 border-t border-line bg-card py-24">
           <div className={`${wrap} grid items-center gap-x-16 gap-y-14 lg:grid-cols-2`}>
             <div>
               <h2 className={h2}>{t("Nobody can stamp their own passport")}</h2>
@@ -107,7 +107,7 @@ export default async function Home({ params }: Props) {
             <p className={lead}>{t("Here is the same bug fix, stamped by five projects. Pick your inks, crest, shapes and words, then commit one file to your repository.")}</p>
             <InView className="stamp-row">
               {PROJECTS.map((r, i) => (
-                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={t("Bug fix stamp designed by {repo}", { repo: r })} loading="lazy" className="strike-seen aspect-square w-full" style={{ "--d": `${0.1 + i * 0.1}s` } as CSSProperties} />
+                <img key={r} src={`/press/stamp.svg?repo=${r}&kind=fix&count=${[11, 4, 24, 11, 4][i]}`} alt={t("Bug fix stamp designed by {repo}", { repo: r })} loading="lazy" className="strike-seen loose-ink aspect-square w-full" style={{ "--d": `${0.1 + i * 0.1}s` } as CSSProperties} />
               ))}
             </InView>
             <Link href="/studio" className="btn mt-10">{t("Design your stamps")}</Link>

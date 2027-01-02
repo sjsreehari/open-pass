@@ -23,7 +23,7 @@ const Pages = ({ here }: { here: string }) =>
       <p className="text-sm font-semibold text-ink-soft">{group}</p>
       <ul className="mt-1.5">
         {DOCS.filter((d) => d.group === group).map((d) => (
-          <li key={d.slug}><Link href={docPath(d.slug)} aria-current={d.slug === here ? "page" : undefined} className="block py-1 font-semibold hover:text-cover aria-[current]:text-cover">{d.title}</Link></li>
+          <li key={d.slug}><Link href={docPath(d.slug)} aria-current={d.slug === here ? "page" : undefined} className="block py-1 font-semibold hover:text-accent aria-[current]:text-accent">{d.title}</Link></li>
         ))}
       </ul>
     </div>
@@ -37,7 +37,7 @@ export function DocPage({ slug }: { slug: string }) {
       <InEnglish>
         <main lang="en" className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-8 px-4 pt-6 pb-24 sm:px-8 lg:grid-cols-[210px_minmax(0,1fr)]">
           <nav aria-label="Documentation" className="max-lg:hidden"><Pages here={slug} /></nav>
-          <details className="rounded-xl border border-line bg-white px-4 lg:hidden">
+          <details className="rounded-xl border border-line bg-card px-4 lg:hidden">
             <summary className="cursor-pointer py-3 font-semibold">All pages</summary>
             <nav aria-label="Documentation" className="pb-4"><Pages here={slug} /></nav>
           </details>

@@ -97,7 +97,7 @@ ${bannerCode(base, "YOUR_USERNAME")}
           </article>
           <nav aria-label={t("On this page")} className="hidden pt-16 lg:block">
             <ul className="sticky top-8 grid gap-2.5 border-l border-line pl-5 text-[15px] font-semibold text-ink-soft">
-              {PARTS.map(([id, name]) => <li key={id}><a href={`#${id}`} className="hover:text-cover">{t(name)}</a></li>)}
+              {PARTS.map(([id, name]) => <li key={id}><a href={`#${id}`} className="hover:text-accent">{t(name)}</a></li>)}
             </ul>
           </nav>
         </div>

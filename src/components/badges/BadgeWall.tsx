@@ -66,7 +66,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
           <div className="mt-4 space-y-4">
             <div className="grid grid-cols-2 gap-2.5">
               <ShareSheet key={b.id} label={t("Share")} item={{ image: b.share, url: `${base}${b.page}`, text: b.text, name: `${login}-${b.id.replaceAll("/", "-")}` }} className="cursor-pointer rounded-xl bg-cover px-4 py-3 font-semibold text-white transition hover:bg-[#6930cd]" />
-              <button type="button" aria-pressed={inRow} onClick={() => setReadme(inRow ? readme.filter((k) => k !== b.id) : [...readme, b.id])} className="cursor-pointer rounded-xl bg-white px-4 py-3 font-semibold ring-1 ring-[#ccd0e0] transition hover:ring-cover">
+              <button type="button" aria-pressed={inRow} onClick={() => setReadme(inRow ? readme.filter((k) => k !== b.id) : [...readme, b.id])} className="cursor-pointer rounded-xl bg-card px-4 py-3 font-semibold ring-1 ring-edge transition hover:ring-cover">
                 {inRow ? t("Remove from README") : t("Add to README")}
               </button>
             </div>
@@ -91,7 +91,7 @@ export function BadgeWall({ login, base, badges, initial }: { login: string; bas
             <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
               {badges.filter((x) => x.group === g).map((x) => (
                 <li key={x.id}>
-                  <button type="button" aria-pressed={x.id === b.id} onClick={() => pick(x.id)} className={`badge-pick block w-full cursor-pointer rounded-2xl p-2 transition ${x.id === b.id ? "bg-white shadow-[0_0_0_2px_var(--cover)]" : "hover:bg-white/70"}`}>
+                  <button type="button" aria-pressed={x.id === b.id} onClick={() => pick(x.id)} className={`badge-pick block w-full cursor-pointer rounded-2xl p-2 transition ${x.id === b.id ? "bg-card shadow-[0_0_0_2px_var(--cover)]" : "hover:bg-card/70"}`}>
                     <img src={`${x.src}.svg?still=1&size=300&${ART}`} alt={x.title} loading="lazy" className="w-full" />
                     <span className="mt-1 block pb-1 text-center text-[13px] font-semibold text-ink-soft">{x.earned ? x.tag ?? t(RANKS[x.rank].name) : t("Not yet")}</span>
                   </button>

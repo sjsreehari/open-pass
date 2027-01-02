@@ -81,7 +81,7 @@ export function BadgeMaker({ base }: { base: string }) {
           <input id="maker-login" value={value} placeholder="username" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? "maker-error" : undefined} onChange={(e) => { setValue(e.target.value); setError(""); }} />
           <button type="submit" className="btn">{t("Show my badges")}</button>
         </div>
-        <p id="maker-error" role="alert" className="mt-1 min-h-6 text-sm text-[#b42318]">{error}</p>
+        <p id="maker-error" role="alert" className="mt-1 min-h-6 text-sm text-bad">{error}</p>
       </form>
 
       {nothing ? <NoBadges login={login} missing={found === "missing"} /> : <>

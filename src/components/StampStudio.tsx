@@ -13,7 +13,7 @@ import { msg } from "@/lib/lang";
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const MOTIF_LABEL: Record<Motif, string> = { ridges: msg("Ridges"), tides: msg("Tides"), orbits: msg("Orbits"), contours: msg("Contours"), skyline: msg("Skyline") };
-const field = "w-full min-w-0 rounded-lg bg-white px-3 py-2 text-[15px] ring-1 ring-[#ccd0e0] outline-none focus:ring-2 focus:ring-cover";
+const field = "w-full min-w-0 rounded-lg bg-card px-3 py-2 text-[15px] ring-1 ring-edge outline-none focus:ring-2 focus:ring-cover";
 const validRepo = (s: string) => s.split("/").length === 2 && s.split("/").every((p) => REPO_PART_RE.test(p));
 
 /** Only what differs from the automatic design goes in the file. */
@@ -109,7 +109,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
         <Group title={t("Inks")}>
           <div className="grid grid-cols-2 gap-3">
             {([0, 1] as const).map((i) => (
-              <label key={i} className="flex items-center gap-2.5 rounded-lg bg-white p-2 ring-1 ring-[#ccd0e0]">
+              <label key={i} className="flex items-center gap-2.5 rounded-lg bg-card p-2 ring-1 ring-edge">
                 <input
                   type="color"
                   value={design.inks[i]}
@@ -125,18 +125,18 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
 
         <Group title={t("Crest")}>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => set({ crest: `${repo.split("/")[0].toLowerCase()}-${Math.floor(Math.random() * 9999)}`.slice(-32), crestPath: null })} className="rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[#ccd0e0] hover:ring-cover">
+            <button type="button" onClick={() => set({ crest: `${repo.split("/")[0].toLowerCase()}-${Math.floor(Math.random() * 9999)}`.slice(-32), crestPath: null })} className="rounded-lg bg-card px-4 py-2 text-sm font-semibold ring-1 ring-edge hover:ring-cover">
               {t("Draw another")}
             </button>
             <span className="text-sm text-ink-soft">{t("or use your own mark")}</span>
           </div>
           <label htmlFor="path" className="mt-3 mb-1 block text-sm">{t("SVG path data in a 100 × 100 box")}</label>
           <textarea id="path" rows={2} value={design.crestPath ?? ""} onChange={(e) => set({ crestPath: e.target.value || null })} placeholder="M50 5L95 95H5Z" spellCheck={false} className={`${field} font-mono text-xs`} />
-          {design.crestPath && !file.crestPath && <p className="mt-1 text-sm text-[#b42318]">{t("That isn't path data. Paste only what's inside d=\"…\".")}</p>}
+          {design.crestPath && !file.crestPath && <p className="mt-1 text-sm text-bad">{t("That isn't path data. Paste only what's inside d=\"…\".")}</p>}
         </Group>
 
         <Group title={t("Stamps")}>
-          <div className="divide-y divide-line rounded-xl bg-white ring-1 ring-[#ccd0e0]">
+          <div className="divide-y divide-line rounded-xl bg-card ring-1 ring-edge">
             {KINDS.map((k) => (
               <div key={k}>
                 <button type="button" aria-expanded={open === k} onClick={() => setOpen(k)} className="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left text-[15px]">
@@ -183,8 +183,8 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
             <p className="mt-2 text-sm text-ink-soft">{t.n(LEVELS[level].min, "{finish}, from {n} merge of one kind", "{finish}, from {n} merges of one kind", { finish: t(LEVELS[level].finish) })}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-3">
               {KINDS.map((k) => (
-                <button key={k} type="button" onClick={() => setOpen(k)} aria-label={t("Edit the {label} stamp", { label: t(KIND_INFO[k].label) })} className={`cursor-pointer rounded-xl p-1.5 transition ${open === k ? "bg-white ring-2 ring-cover" : "hover:bg-white/60"}`}>
-                  <img src={`/press/stamp.svg?${q}&kind=${k}&count=${LEVELS[level].min}`} alt="" className="aspect-square w-full" />
+                <button key={k} type="button" onClick={() => setOpen(k)} aria-label={t("Edit the {label} stamp", { label: t(KIND_INFO[k].label) })} className={`cursor-pointer rounded-xl p-1.5 transition ${open === k ? "bg-card ring-2 ring-cover" : "hover:bg-card/60"}`}>
+                  <img src={`/press/stamp.svg?${q}&kind=${k}&count=${LEVELS[level].min}`} alt="" className={`aspect-square w-full ${level === 4 ? "" : "loose-ink"}`} />
                 </button>
               ))}
             </div>
@@ -196,7 +196,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
           </div>
         </div>
 
-        <div className="mt-10 rounded-2xl bg-white p-5 ring-1 ring-[#ccd0e0] sm:p-6">
+        <div className="mt-10 rounded-2xl bg-card p-5 ring-1 ring-edge sm:p-6">
           <h2 className="text-xl font-bold">{t("Make it official")}</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">
             {rich(t("Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within an hour."), { file: <Code>.github/open-pass.json</Code>, shared: <Code>open-pass.json</Code>, repo: <Code>.github</Code> })}
@@ -224,9 +224,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function Tabs<T extends string | number>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl bg-white/70 p-1 ring-1 ring-line">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl bg-card/70 p-1 ring-1 ring-line">
       {options.map(([v, l]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold ${v === value ? "bg-cover text-white" : "hover:bg-white"}`}>
+        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)} className={`cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold ${v === value ? "bg-cover text-white" : "hover:bg-card"}`}>
           {l}
         </button>
       ))}

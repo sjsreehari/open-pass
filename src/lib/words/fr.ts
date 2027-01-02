@@ -3,6 +3,7 @@ import type { Words } from ".";
 export const fr: Words = {
   ui: {
     "Language": "Langue",
+    "Dark mode": "Mode sombre",
     "This page went somewhere else": "Cette page est partie ailleurs",
     "The address doesn't lead anywhere. Type a GitHub username to open that person's passport.": "Cette adresse ne mène nulle part. Saisissez un nom d'utilisateur GitHub pour ouvrir son passeport.",
     "This page didn't load": "Cette page ne s'est pas chargée",
