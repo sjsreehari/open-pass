@@ -318,6 +318,7 @@ export const fr: Words = {
     "Show my badges": "Voir mes badges",
     "What to add": "Que voulez-vous ajouter",
     "Which badge": "Quel badge",
+    "Pick up to {n} projects, in the order you want. Without a pick, you get your best ones.": "Choisissez jusqu'à {n} projets, dans l'ordre que vous voulez. Sans choix, vous aurez vos meilleurs.",
     "Nothing to show for @{login} yet. Check the spelling, or come back after a project merges your work.": "Rien à montrer pour @{login} pour l'instant. Vérifiez l'orthographe, ou revenez quand un projet aura fusionné votre travail.",
     "{name} badge for @{login}": "Badge {name} de @{login}",
     "Project badges for @{login}": "Badges de projet de @{login}",

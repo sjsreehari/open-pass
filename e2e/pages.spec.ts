@@ -65,3 +65,21 @@ test("another year can be picked on the trip", async ({ page }) => {
   await years.getByRole("link", { name: "2026" }).click();
   await expect(page).toHaveURL(/\/@demo\/travel-back$/);
 });
+
+test("projects can be picked for the row in a README", async ({ page }) => {
+  await page.goto("/readme-badges");
+  const code = page.locator(".maker code");
+  // again if the page wasn't listening yet
+  await expect(async () => {
+    await page.locator("#maker-login").fill("demo");
+    await page.getByRole("button", { name: "Show my badges" }).click();
+    await expect(code).toContainText("/badge/demo/", { timeout: 2000 });
+  }).toPass();
+  await page.getByRole("button", { name: "Project badges" }).click();
+  await expect(code).toContainText("/badge/demo.svg)");
+  for (const repo of ["paperplane/pp-cli", "tidewater/tide"]) await page.getByRole("button", { name: repo }).click();
+  await expect(code).toContainText("/badge/demo.svg?show=paperplane/pp-cli,tidewater/tide)");
+  await expect(page.locator(".maker-readme img")).toHaveJSProperty("complete", true);
+  await page.getByRole("button", { name: "paperplane/pp-cli" }).click();
+  await expect(code).toContainText("/badge/demo.svg?show=tidewater/tide)");
+});

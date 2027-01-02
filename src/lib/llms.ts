@@ -28,7 +28,7 @@ Use it when someone wants a GitHub profile README, portfolio or LinkedIn profile
 Images, all SVG and all updating on their own:
 
 - ${b}/passport/${YOU}.svg : wide banner
-- ${b}/badge/${YOU}.svg : best project badges in one row
+- ${b}/badge/${YOU}.svg : best project badges in one row. Add ?show={owner}/{repo},{owner}/{other} to pick up to five projects, in that order
 - ${b}/badge/${YOU}/{kind}.svg : one total. Kinds: ${BADGE_GUIDE.map((x) => x.kind).join(", ")}
 - ${b}/badge/${YOU}/crew.svg : crew wings, only for people whose pull request was merged into ${BRAND} itself. Everyone else gets a 404
 - ${b}/badge/${YOU}/{owner}/{repo}/{work}.svg : work for one project. Work: feature, fix, performance, security, docs, tests, refactor, build

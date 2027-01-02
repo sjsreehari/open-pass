@@ -35,6 +35,14 @@ Up to five, side by side, as one picture:
 [![My open source badges](https://getopenpass.dev/badge/USERNAME.svg)](https://getopenpass.dev/@USERNAME/badges)
 ```
 
+To pick the projects yourself, list up to five of them in the order you want:
+
+```md
+[![My open source badges](https://getopenpass.dev/badge/USERNAME.svg?show=OWNER/REPO,OWNER/OTHER)](https://getopenpass.dev/@USERNAME/badges)
+```
+
+Each project shows its best badge. One you have no badge for is left out. The [badge page](https://getopenpass.dev/readme-badges) writes the list for you, under *Project badges*.
+
 ## The passport banner
 
 A wide picture for the top of a README:

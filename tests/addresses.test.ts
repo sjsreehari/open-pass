@@ -63,6 +63,30 @@ describe("addresses in people's READMEs", () => {
     expect((await open(address)).status).toBe(404);
   });
 
+  describe("the row of project badges", () => {
+    const row = async (query: string) => [...(await (await open(`badge/demo.svg${query}`)).text()).split("<title>")[1].split("</title>")[0].matchAll(/badge from ([^:]+):/g)].map((m) => m[1]);
+
+    it.each([
+      ["in the order asked for", "paperplane/pp-cli,tidewater/tide", ["paperplane/pp-cli", "tidewater/tide"]],
+      ["in any letter case, each once", "Paperplane/PP-CLI,paperplane/pp-cli", ["paperplane/pp-cli"]],
+      ["without one they have no badge for", "torvalds/linux,fernwood/docs-kit", ["fernwood/docs-kit"]],
+      ["at most five", "paperplane/pp-cli,torvalds/linux,fernwood/docs-kit,orbital-labs/flightdeck,quill-js/quill-core,lumen-org/lumen,tidewater/tide", ["paperplane/pp-cli", "fernwood/docs-kit", "orbital-labs/flightdeck", "quill-js/quill-core", "lumen-org/lumen"]],
+    ])("shows the projects in the address, %s", async (_, show, repos) => expect(await row(`?show=${show}`)).toEqual(repos));
+
+    it("shows a project's best badge", async () => {
+      const all = await (await open("badge/demo.svg")).text(), one = await (await open("badge/demo.svg?show=tidewater/tide")).text();
+      expect(one.match(/<title>[^:]+: ([^<]+)</)![1]).toBe(all.match(/<title>[^:]+: ([^<]+?)(?:, \w+ badge from|<)/)![1]);
+    });
+
+    it("is the same as ever without a list", async () => {
+      const plain = await (await open("badge/demo.svg")).text();
+      expect(await row("")).toHaveLength(5);
+      for (const query of ["?show=", "?v=8"]) expect(await (await open(`badge/demo.svg${query}`)).text()).toBe(plain);
+    });
+
+    it("is nothing when they have no badge from any of them", async () => expect((await open("badge/demo.svg?show=torvalds/linux,nonsense")).status).toBe(404));
+  });
+
   it("shows every badge the readme lists", () => {
     const listed = [...readFileSync("README.md", "utf8").matchAll(/^\| [^|]+ \| `\/(\w+)\.svg` \|/gm)].map((m) => m[1]);
     expect(listed.sort()).toEqual([...CAREER].sort());

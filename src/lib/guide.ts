@@ -28,7 +28,9 @@ export const METAL_NAMES = METALS.map((m) => m[0].toUpperCase() + m.slice(1));
 const img = (src: string, alt: string, width?: number) => `<img src="${src}" alt="${alt}"${width ? ` width="${width}"` : ""}>`;
 
 export const bannerCode = (base: string, login: string) => `[![@${login}'s open source passport](${base}/passport/${login}.svg)](${base}/@${login})`;
-export const rowCode = (base: string, login: string) => `[![@${login}'s open source badges](${base}/badge/${login}.svg)](${base}/@${login}/badges)`;
+/** The row of project badges. Without `show` the best ones are picked. */
+export const rowSrc = (login: string, show: string[] = []) => `/badge/${login}.svg${show.length ? `?show=${show.join(",")}` : ""}`;
+export const rowCode = (base: string, login: string, show?: string[]) => `[![@${login}'s open source badges](${base}${rowSrc(login, show)})](${base}/@${login}/badges)`;
 export const badgeCode = (base: string, login: string, kind: string, alt: string) =>
   `<a href="${base}/@${login}/badges?badge=${kind}">${img(`${base}/badge/${login}/${kind}.svg`, alt, 160)}</a>`;
 

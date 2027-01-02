@@ -65,11 +65,23 @@ export function mergedSeal(count: number): SealInput {
 
 export type ProjectBadge = { repo: string; kind: Kind; count: number; rank: Rank; seal: SealInput; title: string; next: ReturnType<typeof nextRank> };
 
+const grandest = (p: Passport) => p.visas.flatMap((v) => v.work.map((w) => ({ v, w }))).sort((a, b) => rankFor(b.w.count) - rankFor(a.w.count) || b.w.count - a.w.count);
+
 /** Project badges, the grandest first. Pass `most` when only the best are needed: each project's design is a download. */
 export async function projectBadges(p: Passport, most = Infinity): Promise<ProjectBadge[]> {
-  const best = p.visas.flatMap((v) => v.work.map((w) => ({ v, w }))).sort((a, b) => rankFor(b.w.count) - rankFor(a.w.count) || b.w.count - a.w.count).slice(0, most);
-  return Promise.all(best.map(async ({ v, w }) => toBadge(v.repo, w.kind, w.count, await getDesign(v.repo, v.ownerAvatar))));
+  return drawn(grandest(p).slice(0, most));
 }
+
+/** The best badge of each project named, in that order. A project without one is left out. */
+export async function chosenBadges(p: Passport, repos: string[], most: number): Promise<ProjectBadge[]> {
+  const all = grandest(p), names = [...new Set(repos.map((r) => r.trim().toLowerCase()))];
+  return drawn(names.flatMap((name) => all.find(({ v }) => v.repo.toLowerCase() === name) ?? []).slice(0, most));
+}
+
+/** The projects someone has a badge from, the one with the grandest first. */
+export const badgeProjects = (p: Passport) => [...new Set(grandest(p).map(({ v }) => v.repo))];
+
+const drawn = (best: ReturnType<typeof grandest>) => Promise.all(best.map(async ({ v, w }) => toBadge(v.repo, w.kind, w.count, await getDesign(v.repo, v.ownerAvatar))));
 
 const toBadge = (repo: string, kind: Kind, count: number, design: Design): ProjectBadge => ({
   repo, kind, count, rank: rankFor(count), seal: projectSeal(repo, kind, count, design), title: `${RANKS[rankFor(count)].name} badge from ${repo}: ${forWhat(EN, kind, count)}`, next: nextRank(count),

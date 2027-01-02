@@ -11,7 +11,7 @@ Names in capitals are for you to fill in. `WORK` is one of `feature`, `fix`, `pe
 | Address | What it is |
 | --- | --- |
 | `/passport/LOGIN.svg` | The wide passport banner |
-| `/badge/LOGIN.svg` | Up to five project badges in a row |
+| `/badge/LOGIN.svg` | Up to five project badges in a row. `?show=OWNER/REPO,OWNER/REPO` picks the projects |
 | `/badge/LOGIN/KIND.svg` | One total. `KIND` is `merged`, `projects`, `top`, `issues`, `reviews`, `landmark`, `years`, `maintainer` or `crew` |
 | `/badge/LOGIN/OWNER/REPO/WORK.svg` | Work of one kind in one project |
 | `/stamp/LOGIN/OWNER/REPO/WORK.svg` | The same as an ink stamp. `.gif` moves |
@@ -77,10 +77,10 @@ curl -sL https://getopenpass.dev/api/badges/demo
 ```
 
 ```json
-{"stamps":6,"earned":["merged","projects","top","issues","reviews","landmark","years","maintainer"]}
+{"stamps":6,"earned":["merged","projects","top","issues","reviews","landmark","years","maintainer"],"projects":["tidewater/tide","lumen-org/lumen","quill-js/quill-core","orbital-labs/flightdeck","fernwood/docs-kit","paperplane/pp-cli"]}
 ```
 
-`stamps` is the number of projects that merged their work. `earned` lists the totals they have, by the names used in badge addresses.
+`stamps` is the number of projects that merged their work. `earned` lists the totals they have, by the names used in badge addresses. `projects` lists the projects they have a badge from, the best first.
 
 ### Does a pull request earn a stamp
 

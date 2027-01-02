@@ -5,15 +5,15 @@ import Link from "@/components/Link";
 import { useRef, useState } from "react";
 import { CopyField } from "@/components/CopyField";
 import { FirstBadges } from "@/components/FirstBadges";
-import { ART, LOGIN_RE } from "@/lib/config";
-import { assistantPrompt, badgeCode, BADGE_GUIDE, bannerCode, CREW_GUIDE, FIRST_ISSUES, rowCode } from "@/lib/guide";
+import { ART, LOGIN_RE, ROW_MAX } from "@/lib/config";
+import { assistantPrompt, badgeCode, BADGE_GUIDE, bannerCode, CREW_GUIDE, FIRST_ISSUES, rowCode, rowSrc } from "@/lib/guide";
 import { cleanLogin } from "@/lib/lookup";
 import { useT } from "@/components/Words";
 import { msg } from "@/lib/lang";
 
 type Pick = "banner" | "row" | "one";
 /** What someone has earned. "unknown" when GitHub won't say: then every badge is offered. */
-type Found = { stamps: number; earned: string[] } | "missing" | "unknown";
+type Found = { stamps: number; earned: string[]; /** not in an answer the browser kept from before */ projects?: string[] } | "missing" | "unknown";
 const PICKS: [Pick, string][] = [["one", msg("One badge")], ["row", msg("Project badges")], ["banner", msg("Banner")]];
 const ALL = [...BADGE_GUIDE, CREW_GUIDE];
 const seg = (on: boolean) => `cursor-pointer rounded-lg px-4 py-2 text-[15px] font-semibold transition ${on ? "bg-cover text-white" : "text-ink hover:bg-paper"}`;
@@ -26,6 +26,7 @@ export function BadgeMaker({ base }: { base: string }) {
   const [error, setError] = useState("");
   const [pick, setPick] = useState<Pick>("one");
   const [kind, setKind] = useState("merged");
+  const [show, setShow] = useState<string[]>([]);
   const [broken, setBroken] = useState("");
   const [ready, setReady] = useState("");
   const [found, setFound] = useState<Found | null>(null);
@@ -36,6 +37,7 @@ export function BadgeMaker({ base }: { base: string }) {
     setError("");
     setBroken("");
     setFound(null);
+    setShow([]);
     setLogin(next);
     let f: Found = "unknown";
     try {
@@ -53,6 +55,7 @@ export function BadgeMaker({ base }: { base: string }) {
   }
 
   const has = found && typeof found === "object" ? found : null;
+  const projects = has?.projects ?? [];
   const reading = !!login && !found;
   const nothing = found === "missing" || (!!has && !has.stamps && !has.earned.length);
   // nobody wants a badge that says 0, so only the earned ones are offered
@@ -61,8 +64,8 @@ export function BadgeMaker({ base }: { base: string }) {
 
   const shown = login || "demo", written = login || "YOUR_USERNAME";
   const badge = ALL.find((b) => b.kind === kind)!;
-  const src = pick === "banner" ? `/passport/${shown}.svg` : pick === "row" ? `/badge/${shown}.svg` : `/badge/${shown}/${kind}.svg`;
-  const code = pick === "banner" ? bannerCode(base, written) : pick === "row" ? rowCode(base, written) : badgeCode(base, written, kind, badge.shows);
+  const src = pick === "banner" ? `/passport/${shown}.svg` : pick === "row" ? rowSrc(shown, show) : `/badge/${shown}/${kind}.svg`;
+  const code = pick === "banner" ? bannerCode(base, written) : pick === "row" ? rowCode(base, written, show) : badgeCode(base, written, kind, badge.shows);
 
   return (
     <div className="maker">
@@ -95,13 +98,24 @@ export function BadgeMaker({ base }: { base: string }) {
           ))}
         </div>
       )}
+      {pick === "row" && projects.length > 1 && (
+        <>
+          <p id="maker-projects" className="mt-3 text-[15px] text-ink-soft">{t("Pick up to {n} projects, in the order you want. Without a pick, you get your best ones.", { n: ROW_MAX })}</p>
+          <div role="group" aria-labelledby="maker-projects" className="mt-1 flex max-h-40 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
+            {projects.map((repo) => {
+              const on = show.includes(repo);
+              return <button key={repo} type="button" aria-pressed={on} disabled={!on && show.length >= ROW_MAX} onClick={() => { setShow(on ? show.filter((r) => r !== repo) : [...show, repo]); setBroken(""); }} className={`cursor-pointer py-1.5 text-left text-[15px] font-semibold [overflow-wrap:anywhere] disabled:cursor-default disabled:opacity-50 ${on ? "text-ink underline decoration-cover decoration-2 underline-offset-4" : "text-ink-soft enabled:hover:text-ink"}`}>{repo}</button>;
+            })}
+          </div>
+        </>
+      )}
 
       <div className="maker-readme">
         <p className="font-mono text-[13px] text-ink-soft">{`${login || "you"} / README.md`}</p>
         <div className="grid min-h-[190px] place-items-center py-4">
           {reading ? null : broken === src
             ? <p className="max-w-sm text-center text-ink-soft">{t("Nothing to show for @{login} yet. Check the spelling, or come back after a project merges your work.", { login: shown })}</p>
-            : <img key={src} src={`${src}?${ART}`} alt={pick === "one" ? t("{name} badge for @{login}", { name: t(badge.name), login: shown }) : pick === "row" ? t("Project badges for @{login}", { login: shown }) : t("Passport banner for @{login}", { login: shown })} ref={(el) => { if (el?.complete && el.naturalWidth) setReady(src); }} onLoad={() => setReady(src)} onError={() => setBroken(src)} className={`[grid-area:1/1] ${pick === "one" ? "w-40" : "max-h-44 w-full object-contain"}`} />}
+            : <img key={src} src={`${src}${src.includes("?") ? "&" : "?"}${ART}`} alt={pick === "one" ? t("{name} badge for @{login}", { name: t(badge.name), login: shown }) : pick === "row" ? t("Project badges for @{login}", { login: shown }) : t("Passport banner for @{login}", { login: shown })} ref={(el) => { if (el?.complete && el.naturalWidth) setReady(src); }} onLoad={() => setReady(src)} onError={() => setBroken(src)} className={`[grid-area:1/1] ${pick === "one" ? "w-40" : "max-h-44 w-full object-contain"}`} />}
           {login && (reading || (broken !== src && ready !== src)) && <p role="status" className="text-center text-ink-soft [grid-area:1/1]">{t("Reading GitHub. Big records take a little longer.")}</p>}
         </div>
       </div>

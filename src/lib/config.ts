@@ -14,6 +14,9 @@ export function appUrl(): string {
 export const LOGIN_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
 export const REPO_PART_RE = /^[a-zA-Z0-9._-]{1,100}$/;
 
+/** How many project badges fit in the row for a README. */
+export const ROW_MAX = 5;
+
 export function isValidLogin(s: string): boolean {
   return LOGIN_RE.test(s);
 }

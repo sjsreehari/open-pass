@@ -40,6 +40,7 @@ describe("the badges someone is offered", () => {
     expect(res.status).toBe(200);
     expect(body.stamps).toBeGreaterThan(0);
     expect(body.earned).toContain("merged");
+    expect(body.projects).toEqual(["tidewater/tide", "lumen-org/lumen", "quill-js/quill-core", "orbital-labs/flightdeck", "fernwood/docs-kit", "paperplane/pp-cli"]);
   });
   it("are not looked up for something that isn't a username", async () => expect((await ask("not--valid")).status).toBe(400));
 });
