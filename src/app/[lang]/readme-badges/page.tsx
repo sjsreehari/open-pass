@@ -74,7 +74,7 @@ export default async function ReadmeBadges({ params }: Props) {
 
         <section id="maintainers" className="mt-24 scroll-mt-6">
           <h2 className={h2}>{t("For people who run projects")}</h2>
-          <p className={lead}>{t("Reviewing and merging other people's work is open source too. Once five people have contributed to your own projects, you get this badge and a diplomatic visa in your passport.")}</p>
+          <p className={lead}>{t("Reviewing and merging other people's work is open source too. Once five people have contributed to your own projects, you get this badge and a maintainer visa in your passport.")}</p>
           <ol className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
             {UPKEEP.map((u) => (
               <li key={u.name} className="text-center">

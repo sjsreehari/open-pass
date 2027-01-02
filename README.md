@@ -55,7 +55,7 @@ Put your username in place of `USERNAME` and paste. The number goes up on its ow
 | Years | `/years.svg` | 1 | 2 | 4 | 7 | 10 |
 | Maintainer (contributors to your own projects) | `/maintainer.svg` | 5 | 15 | 40 | 100 | 250 |
 
-The maintainer badge can also climb by merged pull requests (50, 200, 1k, 5k) or stars (100, 1k, 10k, 50k), once five people have contributed. It comes with a diplomatic visa in your passport.
+The maintainer badge can also climb by merged pull requests (50, 200, 1k, 5k) or stars (100, 1k, 10k, 50k), once five people have contributed. It comes with a maintainer visa in your passport.
 
 **Nothing earned yet?** The address already works. Until you get there it shows an empty place with what the badge takes, never a 0, and it turns into the real badge by itself.
 
