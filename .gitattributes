@@ -1,0 +1,2 @@
+# shell scripts break with Windows line ends
+*.sh text eol=lf

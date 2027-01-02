@@ -12,8 +12,16 @@ export const svgHeaders = (maxAge = 3600, keep = KEEP) => ({
   "Access-Control-Allow-Origin": "*",
 });
 
+/**
+ * A drawing made ready for our server to paint. The torn edge of a stamp's ink
+ * moves it by about a pixel and is most of the work, so a PNG goes without.
+ * An SVG keeps it: there the reader's own browser does the painting.
+ */
+export const forPaint = (svg: string) =>
+  Buffer.from(svg.replace(/<feTurbulence[^>]*result="warp"\/>\s*<feDisplacementMap[^>]*result="rough"\/>/g, "").replaceAll('in="rough"', 'in="SourceGraphic"'));
+
 export async function toPng(svg: string, width: number): Promise<Buffer> {
-  return sharp(Buffer.from(svg), { density: 144 }).resize({ width }).png().toBuffer();
+  return sharp(forPaint(svg), { density: 144 }).resize({ width }).png().toBuffer();
 }
 
 export const imageResponse = (buf: Buffer, type: "image/png" | "image/gif" | "image/webp") =>

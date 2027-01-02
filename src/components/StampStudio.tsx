@@ -199,7 +199,7 @@ export function StampStudio({ initialRepo }: { initialRepo: string }) {
         <div className="mt-10 rounded-2xl bg-white p-5 ring-1 ring-[#ccd0e0] sm:p-6">
           <h2 className="text-xl font-bold">{t("Make it official")}</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">
-            {rich(t("Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within an hour."), { file: <Code>.github/open-pass.json</Code>, shared: <Code>open-pass.json</Code>, repo: <Code>.github</Code> })}
+            {rich(t("Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within a few hours."), { file: <Code>.github/open-pass.json</Code>, shared: <Code>open-pass.json</Code>, repo: <Code>.github</Code> })}
           </p>
           <div className="mt-4"><CopyField value={json} /></div>
           <a href={commit} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-xl bg-cover px-5 py-3 font-semibold text-white transition hover:bg-[#6930cd]">

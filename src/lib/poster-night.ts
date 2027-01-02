@@ -34,7 +34,7 @@ function backdrop(w: number, h: number, inks: [string, string], seed: string, su
     const room = w > h * 1.2 ? 1.1 - Math.abs(x + step / 2 - sun.x) / (w * 0.36) : (h * 0.8 - cy) / (h * 0.32);
     const calm = Math.max(0, Math.min(1, room));
     const on = r() < 0.34, level = 0.18 + r() * 0.62, ink = r() < 0.3 ? other : bright;
-    tiles += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(size)}" height="${r2(size)}" rx="${r2(size * 0.18)}" fill="${on ? ink : "#ffffff"}" opacity="${r2(on ? level * (0.1 + 0.9 * calm) : 0.022 + 0.022 * calm)}"/>`;
+    tiles += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(size)}" height="${r2(size)}" rx="${r2(size * 0.18)}" fill="${on ? ink : "#ffffff"}" fill-opacity="${r2(on ? level * (0.1 + 0.9 * calm) : 0.022 + 0.022 * calm)}"/>`;
   }
   return `<defs><radialGradient id="bs"><stop offset="0" stop-color="${bright}" stop-opacity=".5"/><stop offset="1" stop-color="${base}" stop-opacity="0"/></radialGradient></defs>
     <rect width="${w}" height="${h}" fill="${base}"/>${tiles}<circle cx="${sun.x}" cy="${sun.y}" r="${sun.r * 1.7}" fill="url(#bs)"/>`;

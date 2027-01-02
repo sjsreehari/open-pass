@@ -21,6 +21,7 @@ import { crest } from "./stamp/crest";
 import { fonts, measure } from "./stamp/glyphs";
 import { GLYPHS } from "./stamp/kind-glyphs";
 import { fit, stampBody, type StampInput } from "./stamp/render";
+import { forPaint } from "./svg";
 import { PALETTE, type Ink } from "./travel/looks";
 import { left, visaBody, type VisaInput } from "./visa/render";
 import type { Kind } from "./work";
@@ -228,7 +229,7 @@ export async function posterSvg(o: Poster | Night, format: Format): Promise<stri
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${r2(F.w)} ${F.h}"><rect width="${r2(F.w + 1)}" height="${F.h}" fill="${c.bg}"/>${engraving(o.login, c, F)}${svg}</svg>`;
 }
 
-export const toPoster = (svg: string) => sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer();
+export const toPoster = (svg: string) => sharp(forPaint(svg)).png({ compressionLevel: 8 }).toBuffer();
 
 // ── what can be on a poster ──
 /** "20 bugs fixed" as the number and the rest, broken where it reads best. */

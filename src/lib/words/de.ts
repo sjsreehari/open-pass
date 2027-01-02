@@ -298,7 +298,7 @@ export const de: Words = {
     "Visa after {n} merges": "Visum nach {n} Merges",
     "{name} visa preview": "Vorschau des Visums „{name}“",
     "Make it official": "Mach es offiziell",
-    "Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within an hour.": "Committe das als {file}. Für alle deine Repositorys leg stattdessen {shared} in dein Repository {repo}. Die Pässe übernehmen es innerhalb einer Stunde.",
+    "Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within a few hours.": "Committe das als {file}. Für alle deine Repositorys leg stattdessen {shared} in dein Repository {repo}. Die Pässe übernehmen es innerhalb weniger Stunden.",
     "Commit it on GitHub": "Auf GitHub committen",
     "GitHub username": "GitHub-Name",
     "Opening…": "Wird geöffnet…",

@@ -59,7 +59,7 @@ function heat(t: YearOf, c: SunInk, F: Frame, sun: { x: number; y: number; R: nu
     // near the sun and under words the lights are off, and the squares stay green
     const bulb = busy && calm > 0.5 ? c.lights?.[day % LIGHTS] : undefined, ink = mix(c.bg, bulb ?? c.heat, (bulb ? BULB : SHADES)[busy] * calm);
     // bulbs go on top of the light they throw, so they stay sharp
-    if (bulb) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.8 + busy * 0.12))}" fill="url(#bulb${day % LIGHTS})" opacity="${r2((calm * busy) / 4)}"/>`;
+    if (bulb) glow += `<circle cx="${r2(mx)}" cy="${r2(my)}" r="${r2(size * (0.8 + busy * 0.12))}" fill="url(#bulb${day % LIGHTS})" fill-opacity="${r2((calm * busy) / 4)}"/>`;
     const on = bulb ? bulbs : byInk;
     on.set(ink, `${on.get(ink) ?? ""}M${r2(x + size * 0.08 + s * 0.2)} ${r2(y + size * 0.08)}h${r2(s * 0.6)}q${r2(s * 0.2)} 0 ${r2(s * 0.2)} ${r2(s * 0.2)}v${r2(s * 0.6)}q0 ${r2(s * 0.2)} ${r2(-s * 0.2)} ${r2(s * 0.2)}h${r2(-s * 0.6)}q${r2(-s * 0.2)} 0 ${r2(-s * 0.2)} ${r2(-s * 0.2)}v${r2(-s * 0.6)}q0 ${r2(-s * 0.2)} ${r2(s * 0.2)} ${r2(-s * 0.2)}Z`);
   }

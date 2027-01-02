@@ -39,13 +39,13 @@ async function bestStamps(p: Passport, n: number): Promise<StampInput[]> {
 }
 
 const at = (x: number, y: number, size: number, body: string, box = 320) => `<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 ${box} ${box}">${body}</svg>`;
-/** Light ground with a faint contribution graph fading in from the right. */
+/** Light ground with a faint contribution graph fading in from the right. Hundreds of squares: `fill-opacity` looks the same as `opacity`, which gives each one a layer of its own and is ten times the work. */
 const paper = (id: string, w: number, h: number, tint: string) => {
   const step = 34, r = rng(hash(`${id}${tint}${w}`));
   let tiles = "";
   for (let y = 8; y < h; y += step) for (let x = 8; x < w; x += step) {
     const lit = r() < 0.13;
-    tiles += `<rect x="${x}" y="${y}" width="27" height="27" rx="6" fill="${lit ? "#8250df" : "#59636e"}" opacity="${((lit ? 0.12 : 0.035) * (0.25 + 0.75 * (x / w))).toFixed(3)}"/>`;
+    tiles += `<rect x="${x}" y="${y}" width="27" height="27" rx="6" fill="${lit ? "#8250df" : "#59636e"}" fill-opacity="${((lit ? 0.12 : 0.035) * (0.25 + 0.75 * (x / w))).toFixed(3)}"/>`;
   }
   return `<rect width="${w}" height="${h}" fill="#f6f8fa"/>${tiles}`;
 };

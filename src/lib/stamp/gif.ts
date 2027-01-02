@@ -1,6 +1,7 @@
 import "server-only";
 import sharp from "sharp";
 import { hash } from "../rand";
+import { forPaint } from "../svg";
 import { stampBody, TILE, tileBody, type StampInput } from "./render";
 
 // The README GIF: the finished stamp rests for a few seconds, lifts away, and
@@ -24,7 +25,7 @@ export async function strikeGif(o: StampInput & { login: string }): Promise<Buff
   const uid = `g${hash(o.login).toString(36)}`;
   const [paper, stamp] = await Promise.all([
     sharp(Buffer.from(wrap(tileBody({ ...o, uid }, false)))).png().toBuffer(),
-    sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">${stampBody({ ...o, uid })}</svg>`)).png().toBuffer(),
+    sharp(forPaint(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">${stampBody({ ...o, uid })}</svg>`)).png().toBuffer(),
   ]);
   const [bg, art] = [uri(paper), uri(stamp)];
   const frames = await Promise.all(

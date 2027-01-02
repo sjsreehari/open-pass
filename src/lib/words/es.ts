@@ -298,7 +298,7 @@ export const es: Words = {
     "Visa after {n} merges": "Visado tras {n} fusiones",
     "{name} visa preview": "Vista previa del visado {name}",
     "Make it official": "Hazlo oficial",
-    "Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within an hour.": "Haz commit de esto como {file}. Para cubrir todos tus repositorios, pon {shared} en tu repositorio {repo}. Los pasaportes lo recogen en menos de una hora.",
+    "Commit this as {file}. To cover every repository you own, put {shared} in your {repo} repository instead. Passports pick it up within a few hours.": "Haz commit de esto como {file}. Para cubrir todos tus repositorios, pon {shared} en tu repositorio {repo}. Los pasaportes lo recogen en unas horas.",
     "Commit it on GitHub": "Hacer commit en GitHub",
     "GitHub username": "Usuario de GitHub",
     "Opening…": "Abriendo…",
