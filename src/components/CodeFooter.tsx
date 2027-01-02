@@ -51,7 +51,7 @@ export function CodeFooter() {
       if (!e.isIntersecting) return;
       el.dataset.scan = "go";
       seen.disconnect();
-    }, { threshold: 0.45 });
+    }, { threshold: 0.1 });
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
